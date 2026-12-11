@@ -1,0 +1,149 @@
+package com.mahyay.app.ui.today
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.booleanResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.mahyay.app.R
+import com.mahyay.app.ui.theme.MahyayTheme
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+private data class TodaySection(
+    @StringRes val title: Int,
+    @StringRes val body: Int,
+)
+
+private val todaySections = listOf(
+    TodaySection(R.string.section_prayer_title, R.string.section_prayer_body),
+    TodaySection(R.string.section_adhkar_title, R.string.section_adhkar_body),
+    TodaySection(R.string.section_wird_title, R.string.section_wird_body),
+    TodaySection(R.string.section_log_title, R.string.section_log_body),
+)
+
+/**
+ * شاشة «اليوم»: نقطة البداية في M00. محتواها ثابت مؤقتًا؛
+ * المواقيت والأذكار والورد والسجل الفعلية تأتي في مراحل لاحقة.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(modifier: Modifier = Modifier) {
+    val isDevBuild = booleanResource(R.bool.is_dev_build)
+    val todayText = remember {
+        LocalDate.now().format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+                .withLocale(Locale.forLanguageTag("ar")),
+        )
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.today_title),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.today_greeting),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Text(
+                        text = todayText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (isDevBuild) {
+                    Spacer(Modifier.width(8.dp))
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(stringResource(R.string.dev_build_badge)) },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.today_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            todaySections.forEach { section ->
+                TodaySectionCard(section)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodaySectionCard(section: TodaySection, modifier: Modifier = Modifier) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(section.title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.coming_soon),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Text(
+                text = stringResource(section.body),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, locale = "ar")
+@Composable
+private fun TodayScreenPreview() {
+    MahyayTheme {
+        TodayScreen()
+    }
+}
