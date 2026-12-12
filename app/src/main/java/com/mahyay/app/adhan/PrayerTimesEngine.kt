@@ -8,6 +8,8 @@ import com.batoulapps.adhan.data.DateComponents
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.Date
 
 data class GeoPoint(val latitude: Double, val longitude: Double) {
     companion object {
@@ -31,13 +33,16 @@ class PrayerTimesEngine(private val zoneProvider: () -> ZoneId = { ZoneId.system
             params,
         )
         return mapOf(
-            AdhanPrayer.FAJR to times.fajr.toInstant(),
-            AdhanPrayer.DHUHR to times.dhuhr.toInstant(),
-            AdhanPrayer.ASR to times.asr.toInstant(),
-            AdhanPrayer.MAGHRIB to times.maghrib.toInstant(),
-            AdhanPrayer.ISHA to times.isha.toInstant(),
+            AdhanPrayer.FAJR to times.fajr.minute(),
+            AdhanPrayer.DHUHR to times.dhuhr.minute(),
+            AdhanPrayer.ASR to times.asr.minute(),
+            AdhanPrayer.MAGHRIB to times.maghrib.minute(),
+            AdhanPrayer.ISHA to times.isha.minute(),
         )
     }
+
+    /** المكتبة تقرّب للدقيقة لكنها تترك أجزاء الثانية من ساعة الجهاز؛ نثبّتها. */
+    private fun Date.minute(): Instant = toInstant().plusSeconds(30).truncatedTo(ChronoUnit.MINUTES)
 
     /** أقرب موعد قادم لهذه الصلاة بعد [now] (اليوم أو غدًا أو بعد غد). */
     fun nextOccurrence(prayer: AdhanPrayer, location: GeoPoint, now: Instant): Instant {
