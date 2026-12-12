@@ -138,7 +138,6 @@ service cloud.firestore {
     match /groups/{groupId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.adminId || isAdmin());
-      // Allow update if user is admin, OR if user is joined/leaving (updating members array)
       allow update: if isAuthenticated(); 
       allow delete: if isAuthenticated() && (request.auth.uid == resource.data.adminId || isAdmin());
     }
@@ -154,20 +153,15 @@ service cloud.firestore {
     match /group_challenges/{challengeId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      // Members need to be able to increment the currentValue
       allow update: if isAuthenticated();
       allow delete: if isAuthenticated();
     }
     
     // Community: Friend Requests
     match /friend_requests/{requestId} {
-      // Allow authenticated users to read friend requests (queries filter by senderId/receiverId)
       allow read: if isAuthenticated();
-      // Sender can create
       allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.senderId || isAdmin());
-      // Receiver can update (accept)
       allow update: if isAuthenticated() && (request.auth.uid == resource.data.receiverId || isAdmin());
-      // Receiver can delete (reject) or sender can delete (cancel)
       allow delete: if isAuthenticated() && (request.auth.uid == resource.data.receiverId || request.auth.uid == resource.data.senderId || isAdmin());
     }
     
@@ -185,7 +179,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
-    // Feedbacks collection - Users can only create their own. Admins can read, update, delete.
+    // Feedbacks collection - Users can only submit their own. Admins can read all, update, delete.
     match /feedbacks/{feedbackId} {
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isAdmin();
