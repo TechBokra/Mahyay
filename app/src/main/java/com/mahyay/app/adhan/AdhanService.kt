@@ -1,0 +1,145 @@
+package com.mahyay.app.adhan
+
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.util.Log
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+
+/**
+ * خدمة أمامية من نوع mediaPlayback تشغّل صوت الأذان على مسار المنبّه
+ * (USAGE_ALARM). أندرويد 17 يستثني من قيود الصوت في الخلفية التطبيق الذي
+ * يملك إذن التنبيه الدقيق ويشغّل صوتًا بخاصية المنبّه.
+ */
+class AdhanService : Service() {
+
+    private var player: MediaPlayer? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopEverything()
+            return START_NOT_STICKY
+        }
+        val prayer = AdhanPrayer.fromName(intent?.getStringExtra(EXTRA_PRAYER)) ?: AdhanPrayer.DHUHR
+        val mode = runCatching { AdhanMode.valueOf(intent?.getStringExtra(EXTRA_MODE) ?: "") }
+            .getOrDefault(AdhanMode.TAKBIR)
+
+        val notification = AdhanNotifications.playingNotification(this, prayer)
+        ServiceCompat.startForeground(
+            this, AdhanNotifications.PLAYING_NOTIFICATION_ID, notification,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
+        )
+        play(prayer, mode)
+        return START_NOT_STICKY
+    }
+
+    private fun play(prayer: AdhanPrayer, mode: AdhanMode) {
+        releasePlayer()
+        val pm = getSystemService(PowerManager::class.java)
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mahyay:adhan").apply {
+            setReferenceCounted(false)
+            acquire(MAX_PLAY_MS)
+        }
+        val uri = soundUri(this, prayer, mode)
+        val mp = MediaPlayer()
+        try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            mp.setDataSource(this, uri)
+            mp.setOnCompletionListener { stopEverything() }
+            mp.setOnErrorListener { _, what, extra ->
+                Log.e(TAG, "player error $what/$extra"); stopEverything(); true
+            }
+            mp.prepare()
+            mp.start()
+            player = mp
+        } catch (e: Exception) {
+            Log.e(TAG, "cannot play $uri", e)
+            mp.release()
+            stopEverything()
+        }
+    }
+
+    private fun releasePlayer() {
+        player?.runCatching { if (isPlaying) stop(); release() }
+        player = null
+    }
+
+    private fun stopEverything() {
+        releasePlayer()
+        wakeLock?.runCatching { if (isHeld) release() }
+        wakeLock = null
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        releasePlayer()
+        wakeLock?.runCatching { if (isHeld) release() }
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val TAG = "AdhanService"
+        const val ACTION_PLAY = "com.mahyay.app.adhan.PLAY"
+        const val ACTION_STOP = "com.mahyay.app.adhan.STOP"
+        const val EXTRA_PRAYER = "prayer"
+        const val EXTRA_MODE = "mode"
+        private const val MAX_PLAY_MS = 6 * 60 * 1000L
+
+        /** يعيد false إذا منعت المنظومة تشغيل الخدمة الأمامية (مثلاً بلا إذن دقيق على أندرويد 12+). */
+        fun start(context: Context, prayer: AdhanPrayer, mode: AdhanMode, source: String): Boolean {
+            val intent = Intent(context, AdhanService::class.java)
+                .setAction(ACTION_PLAY)
+                .putExtra(EXTRA_PRAYER, prayer.name)
+                .putExtra(EXTRA_MODE, mode.name)
+            return try {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            } catch (e: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException (31+) يرث IllegalStateException.
+                val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    e is ForegroundServiceStartNotAllowedException
+                Log.w(TAG, "FGS start refused source=$source blocked=$blocked", e)
+                false
+            }
+        }
+
+        fun stopIntent(context: Context): Intent =
+            Intent(context, AdhanService::class.java).setAction(ACTION_STOP)
+
+        /**
+         * الصوت: res/raw/adhan_full_<صلاة> للأذان الكامل (مؤجل لحين حسم الحقوق)،
+         * ثم res/raw/takbir، ثم نغمة المنبّه الافتراضية في النظام.
+         */
+        fun soundUri(context: Context, prayer: AdhanPrayer, mode: AdhanMode): Uri {
+            val names = buildList {
+                if (mode == AdhanMode.FULL) add("adhan_full_${prayer.name.lowercase()}")
+                add("takbir")
+            }
+            for (name in names) {
+                val id = context.resources.getIdentifier(name, "raw", context.packageName)
+                if (id != 0) return Uri.parse("android.resource://${context.packageName}/$id")
+            }
+            return RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        }
+    }
+}

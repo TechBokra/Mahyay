@@ -19,7 +19,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.mahyay.app.adhan.AdhanHealth
+import com.mahyay.app.adhan.HealthLevel
+import com.mahyay.app.ui.adhan.StatusDot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.booleanResource
@@ -41,7 +49,6 @@ private data class TodaySection(
 )
 
 private val todaySections = listOf(
-    TodaySection(R.string.section_prayer_title, R.string.section_prayer_body),
     TodaySection(R.string.section_adhkar_title, R.string.section_adhkar_body),
     TodaySection(R.string.section_wird_title, R.string.section_wird_body),
     TodaySection(R.string.section_log_title, R.string.section_log_body),
@@ -53,7 +60,7 @@ private val todaySections = listOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayScreen(modifier: Modifier = Modifier) {
+fun TodayScreen(modifier: Modifier = Modifier, onOpenAdhan: () -> Unit = {}) {
     val isDevBuild = booleanResource(R.bool.is_dev_build)
     val todayText = remember {
         LocalDate.now().format(
@@ -108,8 +115,37 @@ fun TodayScreen(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            AdhanCard(onOpenAdhan)
             todaySections.forEach { section ->
                 TodaySectionCard(section)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdhanCard(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        refresh++
+        onPauseOrDispose { }
+    }
+    val level = remember(refresh) { AdhanHealth.overall(AdhanHealth.checks(context)) }
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatusDot(level)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.section_prayer_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    when (level) {
+                        HealthLevel.OK -> stringResource(R.string.adhan_card_ok)
+                        HealthLevel.WARN -> stringResource(R.string.adhan_card_warn)
+                        HealthLevel.BAD -> stringResource(R.string.adhan_card_bad)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }
