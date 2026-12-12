@@ -63,7 +63,7 @@ class PrayerTimesEngineTest {
         val next = engine.nextOccurrence(AdhanPrayer.ISHA, GeoPoint.CAIRO, isha.plusSeconds(30))
         assertEquals(today.plusDays(1), next.atZone(zone).toLocalDate())
         val sameDay = engine.nextOccurrence(AdhanPrayer.ISHA, GeoPoint.CAIRO, isha.minusSeconds(60))
-        assertEquals(isha, sameDay)
+        assertEquals("isha=$isha sameDay=$sameDay", isha, sameDay)
     }
 
     /** خوارزمية PrayTimes (Hamid Zarrabi-Zadeh) مبسطة، مستقلة عن مكتبة Adhan. */
