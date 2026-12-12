@@ -282,11 +282,28 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
   });
 
   it('A3b user forces themselves (or a third person) into someone\'s friends list', async () => {
-    await assertFails(updateDoc(doc(as(CAROL), 'users', BOB), { friends: arrayUnion(CAROL) })); // own list not updated
-    const b = writeBatch(as(CAROL));
-    b.update(doc(as(CAROL), 'users', CAROL), { friends: arrayUnion(BOB) });
-    b.update(doc(as(CAROL), 'users', BOB), { friends: arrayUnion(CAROL, ALICE) });
+    const db = as(CAROL);
+    await assertFails(updateDoc(doc(db, 'users', BOB), { friends: arrayUnion(CAROL) })); // own list not updated
+    const b = writeBatch(db);
+    b.update(doc(db, 'users', CAROL), { friends: arrayUnion(BOB) });
+    b.update(doc(db, 'users', BOB), { friends: arrayUnion(CAROL, ALICE) });
     await assertFails(b.commit());
+    const b2 = writeBatch(db);
+    b2.update(doc(db, 'users', CAROL), { friends: arrayUnion(BOB) });
+    b2.update(doc(db, 'users', BOB), { friends: arrayUnion(CAROL), displayName: 'x' });
+    await assertFails(b2.commit());
+  });
+
+  // Known residual, documented on purpose: the rules cannot tie this write to a
+  // pending friend request (its id is random), so a signed-in user can still add
+  // themselves to someone's friends list in one batch. Fixed in 2.0 by moving
+  // friendship to a server-side function or to a request id the rules can check.
+  it('R1 [residual] mutual self-add without a request is still possible', async () => {
+    const db = as(CAROL);
+    const b = writeBatch(db);
+    b.update(doc(db, 'users', CAROL), { friends: arrayUnion(BOB) });
+    b.update(doc(db, 'users', BOB), { friends: arrayUnion(CAROL) });
+    await assertSucceeds(b.commit());
   });
 
   it('A4 user reads or hijacks another user\'s challenges', async () => {
