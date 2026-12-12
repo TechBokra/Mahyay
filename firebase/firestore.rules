@@ -1,0 +1,349 @@
+rules_version = '2';
+
+// =====================================================================
+// مَحيّاي — قواعد أمان Firestore المصحّحة (المشروع mahyay-445fd)
+// النسخة: 2026-12-12-r1  (مسودة للمراجعة — لم تُنشر)
+//
+// الهدف: سد ثغرات الإنتاج مع بقاء النسخة 1.3.1 (versionCode 27) تعمل
+// كما هي، دون أي تحديث للتطبيق.
+// كل تغيير عن القواعد المنشورة معلَّم بـ [CHANGE n] ومشروح في
+// docs/security/FIRESTORE_RULES_CHANGES.md
+// =====================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // دوال مساعدة
+    // ------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function userDoc(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // [CHANGE 1] يبقى المدير معرَّفًا بالحقل role في مستند المستخدم،
+    // لكن الحقل نفسه صار غير قابل للتعديل إلا من مدير (انظر users).
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.get('role', 'user') == 'admin';
+    }
+
+    // الحقول التي تغيّرت في عملية update
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function onlyChanged(keys) {
+      return changedKeys().hasOnly(keys);
+    }
+
+    function groupPath(groupId) {
+      return /databases/$(database)/documents/groups/$(groupId);
+    }
+
+    function isGroupMember(groupId) {
+      return isAuthenticated()
+        && groupId is string
+        && exists(groupPath(groupId))
+        && request.auth.uid in get(groupPath(groupId)).data.get('members', []);
+    }
+
+    function isGroupAdmin(groupId) {
+      return isAuthenticated()
+        && groupId is string
+        && exists(groupPath(groupId))
+        && get(groupPath(groupId)).data.get('adminId', '') == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // users/{userId}
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+
+      function roleUnchangedOrBackfilledToUser() {
+        return !('role' in changedKeys())
+          || (!('role' in resource.data) && request.resource.data.role == 'user');
+      }
+
+      // [CHANGE 4] قبول/حذف صديق في 1.3.1 يكتب في مستند الطرف الآخر.
+      // نسمح لغير المالك بتغيير الحقل friends وحده، وبإضافة أو إزالة
+      // معرّفه هو فقط، وبشرط أن يتغير مستنده هو بالمثل في نفس الدفعة.
+      function friendsFieldUpdateByFriend(targetId) {
+        let me = request.auth.uid;
+        let before = resource.data.get('friends', []).toSet();
+        let after = request.resource.data.get('friends', []).toSet();
+        let myAfter = getAfter(userDoc(me)).data.get('friends', []);
+        return me != targetId
+          && onlyChanged(['friends'])
+          && ((after == before.union([me].toSet()) && targetId in myAfter)
+              || (after == before.difference([me].toSet()) && !(targetId in myAfter)));
+      }
+
+      // [CHANGE 2] كان: allow read: if true  (أي شخص على الإنترنت يقرأ كل
+      // المستخدمين). صار: للمسجّلين فقط. 1.3.1 تقرأ مستندات الآخرين في
+      // لوحة المتصدرين وقائمة الأصدقاء والبحث بالبريد، فالقراءة بين
+      // المستخدمين المسجّلين باقية مؤقتًا (تُحل في 2.0 بملف عام منفصل).
+      allow get, list: if isAuthenticated();
+
+      // [CHANGE 3] منع رفع الصلاحية: صاحب المستند لا يكتب role إلا 'user'
+      // عند الإنشاء أو عند ملء الحقل الغائب لأول مرة، ولا يغيّره بعدها.
+      allow create: if isAdmin()
+        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user');
+
+      allow update: if isAdmin()
+        || (isSelf(userId) && roleUnchangedOrBackfilledToUser())
+        || (isAuthenticated() && friendsFieldUpdateByFriend(userId));
+
+      allow delete: if isSelf(userId) || isAdmin();
+
+      // أهداف المستخدم الشخصية (بدون تغيير)
+      match /goals/{goalId} {
+        allow read, write: if isSelf(userId) || isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // التحديات العامة (يكتبها المدير فقط) — بدون تغيير
+    // ------------------------------------------------------------------
+    match /challenges/{challengeId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // [CHANGE 5] user_challenges: كانت مقروءة لكل مسجّل، وكان يمكن نقل
+    // ملكية سجل بتغيير userId. صار القراءة للمالك والمدير فقط، ولا يتغير
+    // userId. (عدّاد الإحصاءات للمستخدم العادي يفشل بصمت كما صُمم.)
+    match /user_challenges/{userChallengeId} {
+      allow read: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated()
+        && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated()
+        && (isAdmin()
+            || (resource.data.userId == request.auth.uid
+                && request.resource.data.userId == request.auth.uid));
+      allow delete: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // [CHANGE 6] مجموعات قديمة لا يستخدمها كود 1.3.1 إلا عند حذف الحساب
+    // من لوحة المدير. كانت prayers مفتوحة لكل مسجّل قراءةً وكتابة.
+    match /prayers/{prayerId} {
+      allow read, write: if isAdmin();
+    }
+    match /user_stats/{userId} {
+      allow read, write: if isSelf(userId) || isAdmin();
+    }
+    match /quran_progress/{userId} {
+      allow read, write: if isSelf(userId) || isAdmin();
+    }
+    match /user_azkar/{userId} {
+      allow read, write: if isSelf(userId) || isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // المحتوى العام (يقرؤه الضيف) — بدون تغيير
+    // ------------------------------------------------------------------
+    match /azkar/{azkarId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /azkar/{azkarId}/items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // collectionGroup('items') في شاشة الأذكار
+    match /{path=**}/items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /nawafil_items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /appSettings/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // الإشعارات
+    // ------------------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // [CHANGE 7] كانت مقروءة لأي شخص بلا تسجيل. كود 1.3.1 لا يقرؤها.
+    match /scheduled_notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /user_notification_states/{userId} {
+      allow read, write: if isSelf(userId) || isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // [CHANGE 8] app_statistics/global_stats: كان أي مسجّل يكتب أي قيمة.
+    // صار غير المدير يستطيع فقط الزيادات التي يرسلها 1.3.1:
+    // totalUsers +1 عند التسجيل، activeChallenges +1 عند بدء تحدٍ،
+    // وعند إكمال تحدٍ: completedChallenges +1 و activeChallenges -1 (أو 0).
+    // ------------------------------------------------------------------
+    match /app_statistics/{statId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+
+      allow create: if isAuthenticated()
+        && request.resource.data.keys().hasOnly(['totalUsers', 'activeChallenges', 'completedChallenges'])
+        && request.resource.data.get('totalUsers', 0) in [0, 1]
+        && request.resource.data.get('activeChallenges', 0) in [0, 1]
+        && request.resource.data.get('completedChallenges', 0) in [0, 1];
+
+      allow update: if isAuthenticated()
+        && onlyChanged(['totalUsers', 'activeChallenges', 'completedChallenges'])
+        && (
+          (onlyChanged(['totalUsers'])
+            && request.resource.data.totalUsers == resource.data.get('totalUsers', 0) + 1)
+          || (onlyChanged(['activeChallenges'])
+            && request.resource.data.activeChallenges == resource.data.get('activeChallenges', 0) + 1)
+          || (request.resource.data.get('completedChallenges', 0) == resource.data.get('completedChallenges', 0) + 1
+            && (request.resource.data.get('activeChallenges', 0) == resource.data.get('activeChallenges', 0) - 1
+                || request.resource.data.get('activeChallenges', 0) == 0))
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // طلبات حذف الحساب — بدون تغيير جوهري
+    // ------------------------------------------------------------------
+    match /account_deletion_requests/{requestId} {
+      allow read: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    match /occasions/{occasionId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // المجتمع
+    // ------------------------------------------------------------------
+
+    // [CHANGE 9] groups: كان أي مسجّل يعدّل أو يفرّغ أي مجموعة.
+    // صار: المنشئ = adminId وعضو فيها. غير المشرف يغيّر members فقط،
+    // بإضافة نفسه (انضمام بالكود) أو إزالة نفسه (مغادرة). المشرف لا
+    // ينقل الإشراف لغيره.
+    match /groups/{groupId} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated()
+        && (request.auth.uid in resource.data.members || isAdmin());
+
+      allow create: if isAuthenticated()
+        && (isAdmin()
+            || (request.resource.data.adminId == request.auth.uid
+                && request.resource.data.members == [request.auth.uid]));
+
+      allow update: if isAuthenticated()
+        && (isAdmin()
+            || (resource.data.adminId == request.auth.uid
+                && request.resource.data.adminId == request.auth.uid)
+            || (onlyChanged(['members'])
+                && (request.resource.data.members.toSet()
+                      == resource.data.members.toSet().union([request.auth.uid].toSet())
+                    || request.resource.data.members.toSet()
+                      == resource.data.members.toSet().difference([request.auth.uid].toSet()))));
+
+      allow delete: if isAuthenticated()
+        && (resource.data.adminId == request.auth.uid || isAdmin());
+    }
+
+    // [CHANGE 10] activities: كانت مقروءة لكل مسجّل (سجل عبادة الجميع).
+    // صار: يقرؤها صاحبها وأعضاء نفس المجموعة. ولا يُنشأ نشاط إلا باسمك
+    // وفي مجموعة أنت عضو فيها.
+    match /activities/{activityId} {
+      allow read: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid
+            || isGroupMember(resource.data.groupId)
+            || isAdmin());
+      allow create: if isAuthenticated()
+        && (isAdmin()
+            || (request.resource.data.userId == request.auth.uid
+                && isGroupMember(request.resource.data.groupId)));
+      allow update: if isAuthenticated()
+        && (isAdmin()
+            || (resource.data.userId == request.auth.uid
+                && request.resource.data.userId == request.auth.uid));
+      allow delete: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // [CHANGE 11] group_challenges: كانت مفتوحة بالكامل (إنشاء وتعديل
+    // وحذف لأي مسجّل). صار: يقرؤها أعضاء المجموعة، ينشئها ويحذفها مشرف
+    // المجموعة، والعضو يحدّث memberProgress الخاص به فقط.
+    match /group_challenges/{challengeId} {
+      allow read: if isAuthenticated()
+        && (isGroupMember(resource.data.groupId) || isAdmin());
+      allow create: if isAuthenticated()
+        && (isGroupAdmin(request.resource.data.groupId) || isAdmin());
+      allow update: if isAuthenticated()
+        && (isAdmin()
+            || isGroupAdmin(resource.data.groupId)
+            || (isGroupMember(resource.data.groupId)
+                && onlyChanged(['memberProgress'])
+                && request.resource.data.memberProgress
+                     .diff(resource.data.get('memberProgress', {}))
+                     .affectedKeys().hasOnly([request.auth.uid])));
+      allow delete: if isAuthenticated()
+        && (isGroupAdmin(resource.data.groupId) || isAdmin());
+    }
+
+    // [CHANGE 12] friend_requests: كانت مقروءة لكل مسجّل، وكان المستقبِل
+    // يعدّل أي حقل. صار: يقرؤها المرسِل والمستقبِل فقط، والطلب يبدأ
+    // pending، والمستقبِل يغيّر status فقط.
+    match /friend_requests/{requestId} {
+      allow read: if isAuthenticated()
+        && (resource.data.senderId == request.auth.uid
+            || resource.data.receiverId == request.auth.uid
+            || isAdmin());
+      allow create: if isAuthenticated()
+        && (isAdmin()
+            || (request.resource.data.senderId == request.auth.uid
+                && request.resource.data.receiverId != request.auth.uid
+                && request.resource.data.status == 'pending'));
+      allow update: if isAuthenticated()
+        && (isAdmin()
+            || (resource.data.receiverId == request.auth.uid
+                && onlyChanged(['status'])));
+      allow delete: if isAuthenticated()
+        && (resource.data.receiverId == request.auth.uid
+            || resource.data.senderId == request.auth.uid
+            || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // الملاحظات — بدون تغيير
+    // ------------------------------------------------------------------
+    match /feedbacks/{feedbackId} {
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // كل ما عدا ذلك مرفوض
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
