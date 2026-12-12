@@ -39,6 +39,11 @@ jobs:
       - name: Candidate — fixed rules, compat + attack suites
         run: npm test
 
+      # 2b) للتوثيق: قبول/حذف صديق معطّل في الإنتاج الآن (متوقع أن يفشل)
+      - name: Report — friend accept/remove on deployed rules (expected to fail)
+        continue-on-error: true
+        run: npm run test:baseline-broken
+
       # 3) للتوثيق فقط: كم هجومًا تسمح به القواعد المنشورة الآن
       - name: Report — attacks allowed by deployed rules (expected to fail)
         continue-on-error: true

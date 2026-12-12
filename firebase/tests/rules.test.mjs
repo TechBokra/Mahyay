@@ -5,6 +5,9 @@
 //
 // RULES_FILE  path of the rules to test (default ../firestore.rules)
 // SUITE       "all" (default) | "compat"  — the deployed baseline only runs compat
+// Cases tagged [prod-broken] already fail on the deployed rules (1.3.1 writes
+// the other user's doc, which the deployed rules deny); the baseline run skips
+// them and a separate step proves they fail there today.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -118,7 +121,7 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
     await assertSucceeds(getDocs(query(collection(as(ALICE), 'friend_requests'), where('receiverId', '==', ALICE), where('status', '==', 'pending'))));
   });
 
-  it('friends: accept request (batch writes both users) then delete request', async () => {
+  it('friends: accept request (batch writes both users) then delete request [prod-broken]', async () => {
     const db = as(ALICE);
     const b = writeBatch(db);
     b.update(doc(db, 'friend_requests', 'fr1'), { status: 'accepted' });
@@ -134,7 +137,7 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
     await assertSucceeds(deleteDoc(doc(as(BOB), 'friend_requests', 'fr1')));
   });
 
-  it('friends: remove friend (batch writes both users) and list friends by documentId whereIn', async () => {
+  it('friends: remove friend (batch writes both users) and list friends by documentId whereIn [prod-broken]', async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await updateDoc(doc(c.firestore(), 'users', ALICE), { friends: [BOB] });
       await updateDoc(doc(c.firestore(), 'users', BOB), { friends: [ALICE] });

@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"mocha --timeout 20000 tests/rules.test.mjs\"",
-    "test:baseline": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules SUITE=compat mocha --timeout 20000 tests/rules.test.mjs\"",
-    "test:deployed-attacks": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules mocha --timeout 20000 tests/rules.test.mjs\""
+    "test:baseline": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules SUITE=compat mocha --timeout 20000 --grep prod-broken --invert tests/rules.test.mjs\"",
+    "test:deployed-attacks": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules mocha --timeout 20000 tests/rules.test.mjs\"",
+    "test:baseline-broken": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules SUITE=compat mocha --timeout 20000 --grep prod-broken tests/rules.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
