@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مَحيّاي</string>
+
+    <!-- شاشة «اليوم» -->
+    <string name="today_title">اليوم</string>
+    <string name="today_greeting">السلام عليكم</string>
+    <string name="today_subtitle">رفيقك في عبادتك اليومية</string>
+    <string name="dev_build_badge">نسخة تطوير</string>
+    <string name="coming_soon">قريبًا</string>
+
+    <string name="section_prayer_title">الصلاة</string>
+    <string name="section_prayer_body">مواقيت الصلاة والأذان تُضاف في مرحلة لاحقة.</string>
+    <string name="section_adhkar_title">الأذكار</string>
+    <string name="section_adhkar_body">أذكار الصباح والمساء وما بعد الصلاة.</string>
+    <string name="section_wird_title">الورد اليومي</string>
+    <string name="section_wird_body">وردك من القرآن ومتابعة تقدّمك.</string>
+    <string name="section_log_title">سجلّي</string>
+    <string name="section_log_body">سجل استخدامك الشخصي على جهازك.</string>
+</resources>
