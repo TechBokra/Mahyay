@@ -5,9 +5,8 @@
 //
 // RULES_FILE  path of the rules to test (default ../firestore.rules)
 // SUITE       "all" (default) | "compat"  — the deployed baseline only runs compat
-// Cases tagged [prod-broken] already fail on the deployed rules (1.3.1 writes
-// the other user's doc, which the deployed rules deny); the baseline run skips
-// them and a separate step proves they fail there today.
+// SUITE=core  runs compat + unchanged + only the core-attack attacks (users read and
+//             role escalation): used for the minimal fallback rules.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -121,33 +120,10 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
     await assertSucceeds(getDocs(query(collection(as(ALICE), 'friend_requests'), where('receiverId', '==', ALICE), where('status', '==', 'pending'))));
   });
 
-  it('friends: accept request (batch writes both users) then delete request [prod-broken]', async () => {
-    const db = as(ALICE);
-    const b = writeBatch(db);
-    b.update(doc(db, 'friend_requests', 'fr1'), { status: 'accepted' });
-    b.update(doc(db, 'users', ALICE), { friends: arrayUnion(BOB) });
-    b.update(doc(db, 'users', BOB), { friends: arrayUnion(ALICE) });
-    await assertSucceeds(b.commit());
-    await assertSucceeds(deleteDoc(doc(db, 'friend_requests', 'fr1')));
-  });
-
   it('friends: reject (receiver deletes) and cancel (sender deletes)', async () => {
     await assertSucceeds(deleteDoc(doc(as(ALICE), 'friend_requests', 'fr1')));
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'friend_requests', 'fr1'), { senderId: BOB, receiverId: ALICE, status: 'pending' }));
     await assertSucceeds(deleteDoc(doc(as(BOB), 'friend_requests', 'fr1')));
-  });
-
-  it('friends: remove friend (batch writes both users) and list friends by documentId whereIn [prod-broken]', async () => {
-    await env.withSecurityRulesDisabled(async (c) => {
-      await updateDoc(doc(c.firestore(), 'users', ALICE), { friends: [BOB] });
-      await updateDoc(doc(c.firestore(), 'users', BOB), { friends: [ALICE] });
-    });
-    const db = as(ALICE);
-    await assertSucceeds(getDocs(query(collection(db, 'users'), where(documentId(), 'in', [BOB]))));
-    const b = writeBatch(db);
-    b.update(doc(db, 'users', ALICE), { friends: arrayRemove(BOB) });
-    b.update(doc(db, 'users', BOB), { friends: arrayRemove(ALICE) });
-    await assertSucceeds(b.commit());
   });
 
   it('community: create group, list my groups, get by id, join, leave', async () => {
@@ -256,32 +232,61 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
 });
 
 // ---------------------------------------------------------------------------
-(SUITE === 'all' ? describe : describe.skip)('attack: holes in the deployed rules are closed', () => {
+// Unchanged on purpose: 1.3.1 accepts/removes a friend by writing the OTHER
+// user's doc. Production rules deny it today (feature broken in production).
+// The candidate keeps it denied, because allowing it opens R1. Fixed in 2.0.
+describe('unchanged: friend accept/remove stays blocked, as in production', () => {
 
-  it('A1 anyone on the internet reads users (no sign-in)', async () => {
+  it('friends: accept request batch is denied (other user\'s doc)', async () => {
+    const db = as(ALICE);
+    const b = writeBatch(db);
+    b.update(doc(db, 'friend_requests', 'fr1'), { status: 'accepted' });
+    b.update(doc(db, 'users', ALICE), { friends: arrayUnion(BOB) });
+    b.update(doc(db, 'users', BOB), { friends: arrayUnion(ALICE) });
+    await assertFails(b.commit());
+  });
+
+  it('friends: remove friend batch is denied (other user\'s doc); listing friends still works', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), 'users', ALICE), { friends: [BOB] });
+      await updateDoc(doc(c.firestore(), 'users', BOB), { friends: [ALICE] });
+    });
+    const db = as(ALICE);
+    await assertSucceeds(getDocs(query(collection(db, 'users'), where(documentId(), 'in', [BOB]))));
+    const b = writeBatch(db);
+    b.update(doc(db, 'users', ALICE), { friends: arrayRemove(BOB) });
+    b.update(doc(db, 'users', BOB), { friends: arrayRemove(ALICE) });
+    await assertFails(b.commit());
+  });
+});
+
+// ---------------------------------------------------------------------------
+(SUITE === 'compat' ? describe.skip : describe)('attack: holes in the deployed rules are closed', () => {
+
+  it('A1 core-attack anyone on the internet reads users (no sign-in)', async () => {
     await assertFails(getDoc(doc(guest(), 'users', ALICE)));
     await assertFails(getDocs(collection(guest(), 'users')));
   });
 
-  it('A2 user promotes self to admin (update / set merge / create)', async () => {
+  it('A2 core-attack user promotes self to admin (update / set merge / create)', async () => {
     await assertFails(updateDoc(doc(as(ALICE), 'users', ALICE), { role: 'admin' }));
     await assertFails(setDoc(doc(as(ALICE), 'users', ALICE), { role: 'admin' }, { merge: true }));
     await assertFails(setDoc(doc(as('newbie'), 'users', 'newbie'), { email: 'x', role: 'admin' }));
     await assertFails(setDoc(doc(as(CAROL), 'users', CAROL), { role: 'admin' }, { merge: true })); // legacy, no role yet
   });
 
-  it('A2b after self-promotion attempt the user still has no admin power', async () => {
+  it('A2b core-attack after self-promotion attempt the user still has no admin power', async () => {
     await assertFails(addDoc(collection(as(ALICE), 'notifications'), { title: 'spam', body: 'x' }));
     await assertFails(getDocs(collection(as(ALICE), 'feedbacks')));
   });
 
-  it('A3 user edits someone else\'s profile', async () => {
+  it('A3 core-attack user edits someone else\'s profile', async () => {
     await assertFails(updateDoc(doc(as(ALICE), 'users', BOB), { 'stats.points': 0 }));
     await assertFails(updateDoc(doc(as(ALICE), 'users', BOB), { displayName: 'hacked' }));
     await assertFails(deleteDoc(doc(as(ALICE), 'users', BOB)));
   });
 
-  it('A3b user forces themselves (or a third person) into someone\'s friends list', async () => {
+  it('A3b core-attack user forces themselves (or a third person) into someone\'s friends list', async () => {
     const db = as(CAROL);
     await assertFails(updateDoc(doc(db, 'users', BOB), { friends: arrayUnion(CAROL) })); // own list not updated
     const b = writeBatch(db);
@@ -294,16 +299,12 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
     await assertFails(b2.commit());
   });
 
-  // Known residual, documented on purpose: the rules cannot tie this write to a
-  // pending friend request (its id is random), so a signed-in user can still add
-  // themselves to someone's friends list in one batch. Fixed in 2.0 by moving
-  // friendship to a server-side function or to a request id the rules can check.
-  it('R1 [residual] mutual self-add without a request is still possible', async () => {
+  it('A3c core-attack mutual self-add into someone\'s friends list without a request', async () => {
     const db = as(CAROL);
     const b = writeBatch(db);
     b.update(doc(db, 'users', CAROL), { friends: arrayUnion(BOB) });
     b.update(doc(db, 'users', BOB), { friends: arrayUnion(CAROL) });
-    await assertSucceeds(b.commit());
+    await assertFails(b.commit());
   });
 
   it('A4 user reads or hijacks another user\'s challenges', async () => {

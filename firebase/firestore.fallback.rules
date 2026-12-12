@@ -1,0 +1,213 @@
+// =====================================================================
+// مَحيّاي — الخطة الاحتياطية (أقل تغيير ممكن عن القواعد المنشورة)
+// تُستخدم إذا ظهرت مشكلة غير متوقعة في القواعد الكاملة firestore.rules:
+// تُغلق القراءة العامة لـ users ورفع الصلاحية إلى مدير فقط، وكل ما عداها
+// مطابق حرفيًا لـ firestore.deployed.rules.
+// =====================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin';
+    }
+    
+    // [FALLBACK] users: تغييران فقط عن القواعد المنشورة
+    //  1) القراءة للمسجّلين بدل أي شخص على الإنترنت
+    //  2) صاحب المستند لا يغيّر role (يُسمح بـ 'user' عند الإنشاء أو عند ملئه لأول مرة)
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin()
+        || (isAuthenticated() && request.auth.uid == userId
+            && request.resource.data.get('role', 'user') == 'user');
+      allow update: if isAdmin()
+        || (isAuthenticated() && request.auth.uid == userId
+            && (!('role' in request.resource.data.diff(resource.data).affectedKeys())
+                || (!('role' in resource.data) && request.resource.data.role == 'user')));
+      allow delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Challenges collection - Read by all authenticated users, write by admins only
+    match /challenges/{challengeId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // User Challenges collection - Users can read all (needed for collection-level count queries in statistics)
+    // - Users and Admins can create/update/delete records
+    match /user_challenges/{userChallengeId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+    
+    // Prayer data
+    match /prayers/{prayerId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // User stats
+    match /user_stats/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Quran progress
+    match /quran_progress/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Azkar - publicly readable so guests can browse without authentication
+    match /azkar/{azkarId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /azkar/{azkarId}/items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Collection Group rule for Azkar items across all categories
+    match /{path=**}/items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // User azkar progress
+    match /user_azkar/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Notifications collection - Read all, write only by admins
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Scheduled notifications collection - Read by all, write only by admins
+    match /scheduled_notifications/{notificationId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Per-user notification read/unread state
+    match /user_notification_states/{userId} {
+      allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+
+    // App statistics - Read by all authenticated users.
+    // Write allowed for any authenticated user so that the signup and challenge flows
+    // can increment counts. Admins can also write (e.g. reset/sync).
+    match /app_statistics/{statId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+
+    // Account deletion requests
+    match /account_deletion_requests/{requestId} {
+      allow read: if isAuthenticated() &&
+                    (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() &&
+                      request.resource.data.userId == request.auth.uid &&
+                      request.resource.data.status == 'pending';
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Occasions collection - Read by all authenticated users, write by admins only
+    match /occasions/{occasionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // User goals collection - Users can only read/write their own goals
+    match /users/{userId}/goals/{goalId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Community: Groups
+    match /groups/{groupId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.adminId || isAdmin());
+      // Allow update if user is admin, OR if user is joined/leaving (updating members array)
+      allow update: if isAuthenticated(); 
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.adminId || isAdmin());
+    }
+
+    // Community: Activities
+    match /activities/{activityId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.userId || isAdmin());
+      allow update, delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+    }
+
+    // Community: Group Challenges
+    match /group_challenges/{challengeId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      // Members need to be able to increment the currentValue
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
+    }
+    
+    // Community: Friend Requests
+    match /friend_requests/{requestId} {
+      // Allow authenticated users to read friend requests (queries filter by senderId/receiverId)
+      allow read: if isAuthenticated();
+      // Sender can create
+      allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.senderId || isAdmin());
+      // Receiver can update (accept)
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.receiverId || isAdmin());
+      // Receiver can delete (reject) or sender can delete (cancel)
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.receiverId || request.auth.uid == resource.data.senderId || isAdmin());
+    }
+    
+    // Nawafil items - Publicly readable so guests can browse, write by admins only
+    match /nawafil_items/{itemId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // App settings - publicly readable, write by admins only
+    match /appSettings/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // Feedbacks collection - Users can only create their own. Admins can read, update, delete.
+    match /feedbacks/{feedbackId} {
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+    
+    // Default deny all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -2,7 +2,7 @@ rules_version = '2';
 
 // =====================================================================
 // مَحيّاي — قواعد أمان Firestore المصحّحة (المشروع mahyay-445fd)
-// النسخة: 2026-12-12-r1  (مسودة للمراجعة — لم تُنشر)
+// النسخة: 2026-12-12-r2  (مرشحة للنشر — بانتظار الموافقة، لم تُنشر)
 //
 // الهدف: سد ثغرات الإنتاج مع بقاء النسخة 1.3.1 (versionCode 27) تعمل
 // كما هي، دون أي تحديث للتطبيق.
@@ -73,19 +73,9 @@ service cloud.firestore {
           || (!('role' in resource.data) && request.resource.data.role == 'user');
       }
 
-      // [CHANGE 4] قبول/حذف صديق في 1.3.1 يكتب في مستند الطرف الآخر.
-      // نسمح لغير المالك بتغيير الحقل friends وحده، وبإضافة أو إزالة
-      // معرّفه هو فقط، وبشرط أن يتغير مستنده هو بالمثل في نفس الدفعة.
-      function friendsFieldUpdateByFriend(targetId) {
-        let me = request.auth.uid;
-        let before = resource.data.get('friends', []).toSet();
-        let after = request.resource.data.get('friends', []).toSet();
-        let myAfter = getAfter(userDoc(me)).data.get('friends', []);
-        return me != targetId
-          && onlyChanged(['friends'])
-          && ((after == before.union([me].toSet()) && targetId in myAfter)
-              || (after == before.difference([me].toSet()) && !(targetId in myAfter)));
-      }
+      // [CHANGE 4 — غير مُدرج] قبول/حذف الصديق في 1.3.1 يكتب في مستند الطرف
+      // الآخر، والقواعد المنشورة تمنعه، فالميزة معطّلة في الإنتاج. تُترك
+      // معطّلة كما هي: السماح بها يفتح ثغرة (R1). الإصلاح في 2.0 من الخادم.
 
       // [CHANGE 2] كان: allow read: if true  (أي شخص على الإنترنت يقرأ كل
       // المستخدمين). صار: للمسجّلين فقط. 1.3.1 تقرأ مستندات الآخرين في
@@ -99,8 +89,7 @@ service cloud.firestore {
         || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user');
 
       allow update: if isAdmin()
-        || (isSelf(userId) && roleUnchangedOrBackfilledToUser())
-        || (isAuthenticated() && friendsFieldUpdateByFriend(userId));
+        || (isSelf(userId) && roleUnchangedOrBackfilledToUser());
 
       allow delete: if isSelf(userId) || isAdmin();
 
