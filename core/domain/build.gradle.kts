@@ -17,7 +17,10 @@ dependencies {
     testImplementation(libs.junit)
 }
 
+// adhan2 (JVM) مبنية لـ Java 21 (class file 65)، فالاختبارات تعمل على Java 21.
+// على أندرويد يحوّلها D8 كأي مكتبة، فلا أثر لذلك على التطبيق.
 tasks.withType<Test>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
