@@ -15,6 +15,8 @@
 | المكتبة | الترخيص | الاستخدام |
 | --- | --- | --- |
 | [adhan-kotlin](https://github.com/batoulapps/adhan-kotlin) (adhan2 0.0.6) | MIT | حساب المواقيت والقبلة |
+| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) 1.9.3 | Apache 2.0 | الواجهة المشتركة لأندرويد والويب |
+| [@js-joda/timezone](https://github.com/js-joda/js-joda) | BSD-3-Clause | المناطق الزمنية في نسخة الويب |
 
 ## الخطوط
 
