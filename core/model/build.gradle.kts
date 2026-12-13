@@ -1,16 +1,24 @@
-// Kotlin خالص بلا أي اعتماد على Android، جاهز للنقل إلى Kotlin Multiplatform (ق4).
+// Kotlin خالص بلا أي اعتماد على Android: يعمل على أندرويد (jvm) وفي المتصفح (wasmJs).
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.multiplatform)
 }
 
 kotlin {
     jvmToolchain(17)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
     }
-}
 
-dependencies {
-    api(libs.kotlinx.datetime)
-    testImplementation(libs.junit)
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.datetime)
+        }
+        jvmTest.dependencies {
+            implementation(libs.junit)
+        }
+    }
 }

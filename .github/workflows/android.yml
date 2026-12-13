@@ -39,7 +39,7 @@ jobs:
       # core:model وcore:domain يجب أن تبقيا Kotlin خالصاً (جاهزتين لـ iOS): لا android.* ولا java.time
       - name: Check pure-Kotlin core modules
         run: |
-          if grep -rnE '^import (android\.|java\.time)' core/model/src/main core/domain/src/main; then
+          if grep -rnE '^import (android\.|java\.time)' core/model/src/commonMain core/domain/src/commonMain; then
             echo "::error::android.* or java.time imported in core:model/core:domain"
             exit 1
           fi
@@ -51,7 +51,11 @@ jobs:
         run: ./gradlew lintDebug --stacktrace
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest :core:model:test :core:domain:test --stacktrace
+        run: ./gradlew testDebugUnitTest :core:model:jvmTest :core:domain:jvmTest --stacktrace
+
+      # الحساب نفسه يُبنى للمتصفح (نسخة الويب)
+      - name: Compile core for Web (wasmJs)
+        run: ./gradlew :core:domain:compileKotlinWasmJs --stacktrace
 
       - name: Upload unit test report
         if: always()

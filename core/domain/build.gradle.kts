@@ -1,20 +1,28 @@
-// Kotlin خالص بلا أي اعتماد على Android، جاهز للنقل إلى Kotlin Multiplatform (ق4).
+// Kotlin خالص بلا أي اعتماد على Android: الحساب نفسه يعمل على أندرويد (jvm) وفي المتصفح (wasmJs).
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.multiplatform)
 }
 
 kotlin {
     jvmToolchain(17)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
     }
-}
 
-dependencies {
-    api(project(":core:model"))
-    // Batoul Apps — Kotlin Multiplatform، ترخيص MIT. 0.0.7 مبنية بـ Kotlin 2.4 فلا تُقرأ بمترجمنا (2.2).
-    implementation(libs.adhan2)
-    testImplementation(libs.junit)
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core:model"))
+            // Batoul Apps — Kotlin Multiplatform (JVM وWasm)، ترخيص MIT. 0.0.7 مبنية بـ Kotlin 2.4 فلا تُقرأ بمترجمنا (2.2).
+            implementation(libs.adhan2)
+        }
+        jvmTest.dependencies {
+            implementation(libs.junit)
+        }
+    }
 }
 
 // adhan2 (JVM) مبنية لـ Java 21 (class file 65)، فالاختبارات تعمل على Java 21.
