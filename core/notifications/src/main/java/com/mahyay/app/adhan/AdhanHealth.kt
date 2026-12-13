@@ -9,7 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import com.mahyay.app.R
+import com.mahyay.core.notifications.R
 
 enum class HealthLevel { OK, WARN, BAD }
 

@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.mahyay.app.AthanAlarmReceiver
 import com.mahyay.core.domain.LegacyHijriSetting
 import org.json.JSONObject
 
@@ -70,7 +69,7 @@ object LegacyMigration {
         var nativeCancelled = 0
         var pluginCancelled = 0
         for (id in ids) {
-            val native = Intent(context, AthanAlarmReceiver::class.java).setAction(AthanAlarmReceiver.ACTION_PLAY_ATHAN)
+            val native = AppIntents.athanAlarm(context)
             PendingIntent.getBroadcast(context, id, native, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
                 ?.let { am.cancel(it); it.cancel(); nativeCancelled++ }
 

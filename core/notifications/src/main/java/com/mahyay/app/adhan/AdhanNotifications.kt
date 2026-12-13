@@ -15,8 +15,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.mahyay.app.MainActivity
-import com.mahyay.app.R
+import com.mahyay.core.notifications.R
 
 object AdhanNotifications {
     /**
@@ -80,7 +79,7 @@ object AdhanNotifications {
     private fun openAppIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context, 1,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            AppIntents.launch(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
 

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نصوص محرك الأذان: الإشعارات والقنوات وصحة الأذان وإرشاد البطارية -->
+<resources>
+    <string name="adhan_now_title">حان الآن موعد أذان %1$s</string>
+    <string name="adhan_now_text">مَحيّاي</string>
+    <string name="adhan_stop">إيقاف</string>
+    <string name="channel_adhan_takbir">الأذان: تكبير</string>
+    <string name="channel_adhan_takbir_desc">للصلوات المضبوطة على التكبير. إشعار الأذان وزر الإيقاف.</string>
+    <string name="channel_adhan_full">الأذان: أذان كامل</string>
+    <string name="channel_adhan_full_desc">للصلوات المضبوطة على الأذان الكامل. إشعار الأذان وزر الإيقاف.</string>
+    <string name="channel_adhan_silent">الأذان: إشعار صامت</string>
+    <string name="channel_adhan_silent_desc">للصلوات المضبوطة على إشعار بلا صوت.</string>
+    <string name="channel_announcements">إعلانات مَحيّاي</string>
+    <string name="channel_announcements_desc">إعلانات عامة من فريق مَحيّاي. إسكاتها لا يؤثر على الأذان.</string>
+    <string name="health_notifications">الإشعارات</string>
+    <string name="health_notifications_off">الإشعارات متوقفة لمَحيّاي، فلن يظهر إشعار الأذان ولا زر الإيقاف.</string>
+    <string name="health_channel_off">قناة «الأذان» متوقفة في إعدادات الإشعارات.</string>
+    <string name="health_allowed">مسموح بها.</string>
+    <string name="health_open_notification_settings">فتح إعدادات الإشعارات</string>
+    <string name="health_exact">التنبيه الدقيق</string>
+    <string name="health_exact_ok">مسموح. الأذان يُضبط على الدقيقة.</string>
+    <string name="health_exact_bad">غير مسموح. الأذان سيصل كإشعار متأخر وبلا صوت الأذان، وقد يتأخر دقائق.</string>
+    <string name="health_allow_exact">السماح بالتنبيه الدقيق</string>
+    <string name="health_battery">تحسين البطارية</string>
+    <string name="health_battery_ok">مَحيّاي مستثنى.</string>
+    <string name="health_battery_warn">غير مستثنى. على بعض الأجهزة يؤخر هذا المنبّهات أو يلغيها.</string>
+    <string name="health_open_battery_list">فتح قائمة الاستثناءات</string>
+    <string name="health_background">العمل في الخلفية</string>
+    <string name="health_background_bad">مقيّد. لن يعمل الأذان والتطبيق مغلق.</string>
+    <string name="health_background_ok">غير مقيّد.</string>
+    <string name="health_open_app_page">فتح صفحة التطبيق</string>
+    <string name="health_volume">صوت المنبّه</string>
+    <string name="health_volume_zero">صوت المنبّه صفر، فلن يُسمع الأذان.</string>
+    <string name="health_next">الأذان القادم</string>
+    <string name="health_all_off">كل الصلوات مطفأة.</string>
+    <string name="health_approx">" (تقريبي)"</string>
+    <string name="health_last">آخر أذان</string>
+    <string name="health_last_none">لم يُسجَّل أذان بعد على هذه النسخة.</string>
+    <string name="health_no_sound">، بلا صوت</string>
+    <string name="tip_xiaomi">شاومي: الإعدادات ← التطبيقات ← مَحيّاي ← التشغيل التلقائي (فعّله)، ثم «توفير البطارية» ← «بلا قيود». ولا تسحب التطبيق من قائمة التطبيقات الأخيرة؛ اقفله بأيقونة القفل.</string>
+    <string name="tip_oppo">أوبو وريلمي: الإعدادات ← البطارية ← مَحيّاي ← السماح بالنشاط في الخلفية والتشغيل التلقائي.</string>
+    <string name="tip_vivo">فيفو: الإعدادات ← البطارية ← استهلاك الطاقة في الخلفية ← مَحيّاي ← السماح.</string>
+    <string name="tip_huawei">هواوي: الإعدادات ← البطارية ← تشغيل التطبيق ← مَحيّاي ← إدارة يدوية وفعّل الخيارات الثلاثة.</string>
+    <string name="tip_samsung">سامسونج: الإعدادات ← البطارية ← حدود استخدام الخلفية ← أضف مَحيّاي إلى «التطبيقات التي لا تخلد للنوم أبدًا».</string>
+    <string name="tip_transsion">إنفينكس وتكنو: مدير الهاتف ← إدارة التشغيل التلقائي ← فعّل مَحيّاي، وأوقف «تنظيف الخلفية» له.</string>
+    <string name="health_volume_level">مستوى %1$d من %2$d.</string>
+    <string name="health_sched_missing">%1$d من الصلوات غير مجدولة. اضغط «أعد الجدولة الآن».</string>
+    <string name="health_late_min">، متأخر %1$d دقيقة</string>
+</resources>

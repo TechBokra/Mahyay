@@ -100,7 +100,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // M02
-    implementation(project(":core:domain"))
+    implementation(project(":core:notifications"))
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)

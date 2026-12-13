@@ -53,7 +53,7 @@ class AnnouncementsService : FirebaseMessagingService() {
         val n = message.notification ?: return
         if (!AdhanNotifications.canPost(this)) return
         val notification = NotificationCompat.Builder(this, AdhanNotifications.CHANNEL_ANNOUNCEMENTS)
-            .setSmallIcon(R.drawable.ic_stat_adhan)
+            .setSmallIcon(com.mahyay.core.notifications.R.drawable.ic_stat_adhan)
             .setContentTitle(n.title)
             .setContentText(n.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(n.body))

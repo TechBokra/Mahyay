@@ -60,7 +60,7 @@ jobs:
           name: unit-test-report
           path: |
             app/build/reports/tests/testDebugUnitTest/
-            core/*/build/reports/tests/test/
+            core/*/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 14
 

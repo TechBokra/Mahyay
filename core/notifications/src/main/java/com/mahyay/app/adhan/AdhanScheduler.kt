@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import com.mahyay.app.AthanAlarmReceiver
-import com.mahyay.app.MainActivity
 import java.time.Instant
 
 /**
@@ -112,7 +110,7 @@ object AdhanScheduler {
     }
 
     private fun baseIntent(context: Context) =
-        Intent(context, AthanAlarmReceiver::class.java).setAction(AthanAlarmReceiver.ACTION_PLAY_ATHAN)
+        AppIntents.athanAlarm(context)
 
     private fun alarmPendingIntent(context: Context, prayer: AdhanPrayer, atMillis: Long): PendingIntent {
         val intent = baseIntent(context)
@@ -127,7 +125,7 @@ object AdhanScheduler {
     private fun showAppPendingIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            AppIntents.launch(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
 }
