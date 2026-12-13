@@ -49,6 +49,7 @@ jobs:
         if: env.HAS_KEY == 'true'
         run: |
           ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+          webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
           rm -rf hosting/public
           cp -r webApp/build/dist/wasmJs/productionExecutable hosting/public
 

@@ -1,10 +1,12 @@
 // مَحيّاي — عامل الخدمة: يعمل التطبيق بلا إنترنت بعد أول فتح.
 // الشبكة أولاً (فيصل كل تحديث فوراً)، والنسخة المحفوظة عند انقطاع الإنترنت.
 // الملفات الكبيرة (.wasm) أسماؤها مُجزّأة ومخزّنة في المتصفح سنة، فالشبكة أولاً لا تعيد تنزيلها.
-const CACHE = 'mahyay-v2';
+const CACHE = 'mahyay-dev';
+// تملؤها CI من ملفات التوزيعة (webApp/precache.sh).
+const PRECACHE = ['./', './index.html', './mahyay.js', './favicon.svg'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './mahyay.js', './favicon.svg'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
   self.skipWaiting();
 });
 

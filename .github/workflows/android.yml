@@ -105,6 +105,9 @@ jobs:
       - name: Build web distribution
         run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
 
+      - name: Precache list for offline
+        run: webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
+
       - name: Upload web distribution
         uses: actions/upload-artifact@v4
         with:
