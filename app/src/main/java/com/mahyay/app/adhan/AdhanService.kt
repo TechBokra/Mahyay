@@ -135,6 +135,7 @@ class AdhanService : Service() {
                 if (mode == AdhanMode.FULL) {
                     add("adhan_full_${prayer.name.lowercase()}")
                     // الفجر: الأذان العادي مؤقتاً حتى يتوفر أذان فجر مرخّص (قرار 2026-12-13).
+                    add(AdhanStore(context).fullAdhanVoice)
                     add("adhan_full")
                 }
                 add("takbir")

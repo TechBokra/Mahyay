@@ -62,6 +62,11 @@ class AdhanStore(context: Context) {
         hijriOffset = hijriOffset,
     )
 
+    /** صوت الأذان الكامل: اسم ملف في res/raw. الافتراضي أذان بيروت (CC BY 4.0). */
+    var fullAdhanVoice: String
+        get() = prefs.getString(KEY_FULL_VOICE, null)?.takeIf { it in FULL_VOICES } ?: FULL_VOICES.first()
+        set(value) = prefs.edit { putString(KEY_FULL_VOICE, value.takeIf { it in FULL_VOICES } ?: FULL_VOICES.first()) }
+
     fun mode(prayer: AdhanPrayer): AdhanMode =
         prefs.getString("mode_${prayer.name}", null)?.let { runCatching { AdhanMode.valueOf(it) }.getOrNull() }
             ?: AdhanMode.TAKBIR
@@ -145,6 +150,10 @@ class AdhanStore(context: Context) {
         private const val KEY_METHOD = "calc_method"
         private const val KEY_ASR = "calc_asr"
         private const val KEY_HIJRI_OFFSET = "hijri_offset"
+        private const val KEY_FULL_VOICE = "full_adhan_voice"
+
+        /** ملفات الأذان الكامل المرخّصة (content/LICENSES.md). */
+        val FULL_VOICES = listOf("adhan_full", "adhan_full_cairo")
         private const val LOG_SIZE = 40
 
         /** أي أذان لنفس الصلاة خلال هذه المدة يُعتبر تكرارًا. */
