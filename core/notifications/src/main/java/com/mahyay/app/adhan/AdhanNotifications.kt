@@ -1,0 +1,130 @@
+package com.mahyay.app.adhan
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.mahyay.core.notifications.R
+
+object AdhanNotifications {
+    /**
+     * ثلاث قنوات حسب نوع التنبيه (قرار ت-هـ). صوت القناة يُسمع فقط حين تتعذّر الخدمة الأمامية؛
+     * في الحالة العادية تشغّل الخدمة الصوت، وإشعارها صامت (setSilent) فلا يتكرر الصوت.
+     */
+    const val CHANNEL_TAKBIR = "adhan_takbir_v3"
+    const val CHANNEL_FULL = "adhan_full_v3"
+    const val CHANNEL_SILENT = "adhan_silent_v3"
+
+    /** إعلانات مَحيّاي العامة (FCM). مستقلة حتى يُسكتها المستخدم دون الأذان. */
+    const val CHANNEL_ANNOUNCEMENTS = "announcements"
+
+    /** قنوات PR #3 السابقة، تُحذف عند الترقية. */
+    private val OLD_CHANNELS = listOf("adhan_playing_v2", "adhan_fallback_v2", "adhan_silent_v2")
+
+    const val PLAYING_NOTIFICATION_ID = 7001
+    private const val PRAYER_NOTIFICATION_BASE = 7100
+
+    fun channelFor(mode: AdhanMode): String = when (mode) {
+        AdhanMode.FULL -> CHANNEL_FULL
+        AdhanMode.TAKBIR -> CHANNEL_TAKBIR
+        AdhanMode.SILENT, AdhanMode.OFF -> CHANNEL_SILENT
+    }
+
+    private fun rawUri(context: Context, name: String): Uri? {
+        @Suppress("DiscouragedApi")
+        val id = context.resources.getIdentifier(name, "raw", context.packageName)
+        return if (id == 0) null else Uri.parse("android.resource://${context.packageName}/$id")
+    }
+
+    fun createChannels(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        OLD_CHANNELS.forEach { nm.deleteNotificationChannel(it) }
+        val alarmAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val fallbackTone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        nm.createNotificationChannels(
+            listOf(
+                NotificationChannel(CHANNEL_TAKBIR, context.getString(R.string.channel_adhan_takbir), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.channel_adhan_takbir_desc)
+                    setSound(rawUri(context, "takbir") ?: fallbackTone, alarmAttrs)
+                },
+                NotificationChannel(CHANNEL_FULL, context.getString(R.string.channel_adhan_full), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.channel_adhan_full_desc)
+                    setSound(rawUri(context, "adhan_full") ?: fallbackTone, alarmAttrs)
+                },
+                NotificationChannel(CHANNEL_SILENT, context.getString(R.string.channel_adhan_silent), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = context.getString(R.string.channel_adhan_silent_desc)
+                    setSound(null, null)
+                },
+                NotificationChannel(CHANNEL_ANNOUNCEMENTS, context.getString(R.string.channel_announcements), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = context.getString(R.string.channel_announcements_desc)
+                },
+            ),
+        )
+    }
+
+    private fun openAppIntent(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context, 1,
+            AppIntents.launch(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    fun playingNotification(context: Context, prayer: AdhanPrayer, mode: AdhanMode): Notification {
+        val stop = PendingIntent.getService(
+            context, 2, AdhanService.stopIntent(context), PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(context, channelFor(mode))
+            .setSilent(true)
+            .setSmallIcon(R.drawable.ic_stat_adhan)
+            .setContentTitle(context.getString(R.string.adhan_now_title, prayer.arabicName))
+            .setContentText(context.getString(R.string.adhan_now_text))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setContentIntent(openAppIntent(context))
+            .setDeleteIntent(stop)
+            .addAction(0, context.getString(R.string.adhan_stop), stop)
+            .build()
+    }
+
+    /** إشعار بلا خدمة: بصوت قناته (تكبير أو أذان) أو صامت. */
+    fun showPrayerNotification(context: Context, prayer: AdhanPrayer, mode: AdhanMode) {
+        if (!canPost(context)) return
+        val withSound = mode == AdhanMode.TAKBIR || mode == AdhanMode.FULL
+        val n = NotificationCompat.Builder(context, channelFor(mode))
+            .setSmallIcon(R.drawable.ic_stat_adhan)
+            .setContentTitle(context.getString(R.string.adhan_now_title, prayer.arabicName))
+            .setContentText(context.getString(R.string.adhan_now_text))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (withSound) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context))
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(PRAYER_NOTIFICATION_BASE + prayer.ordinal, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun canPost(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return false
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+}

@@ -1,0 +1,31 @@
+package com.mahyay.app
+
+import android.app.Application
+import com.mahyay.app.adhan.AdhanNotifications
+import com.mahyay.app.adhan.AdhanRescheduleWorker
+import com.mahyay.app.adhan.AdhanScheduler
+import com.mahyay.app.adhan.AdhanStore
+import com.mahyay.app.adhan.LegacyMigration
+import com.mahyay.app.adhan.LockState
+import com.mahyay.app.push.Announcements
+
+class MahyayApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AdhanNotifications.createChannels(this)
+        if (!LockState.isUnlocked(this)) {
+            // قبل فتح القفل: الجدولة فقط (التخزين المحمي بالجهاز). الباقي بعد BOOT_COMPLETED.
+            Thread { AdhanScheduler.scheduleAll(this, "app-start-locked") }.start()
+            return
+        }
+        Thread {
+            if (!AdhanStore(this).legacyMigrationDone) {
+                LegacyMigration.run(this, "app-start")
+            } else {
+                AdhanScheduler.scheduleAll(this, "app-start")
+            }
+        }.start()
+        AdhanRescheduleWorker.ensure(this)
+        Announcements.init(this)
+    }
+}
