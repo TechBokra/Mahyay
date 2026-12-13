@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>مَحيّاي</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#1F5E4B">
     <meta name="claude:search" content="Mahyay web app preview: Arabic prayer times, next prayer countdown, Hijri date, city picker and Qibla direction. A right-to-left Material app with a sand background and green accents, like a Muslim prayer companion app.">
     <style>
@@ -15,5 +17,11 @@
 <body>
 <div id="composeApp"></div>
 <script type="application/javascript" src="mahyay.js"></script>
+<script>
+    // العمل بلا إنترنت؛ بعض البيئات (إطار محمي) ترفضه، فلا يوقف شيئاً.
+    try {
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    } catch (e) {}
+</script>
 </body>
 </html>

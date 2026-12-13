@@ -60,6 +60,7 @@ import com.mahyay.shared.ui.res.today_greeting
 import com.mahyay.shared.ui.res.today_subtitle
 import com.mahyay.shared.ui.res.today_title
 import com.mahyay.shared.ui.res.web_badge
+import com.mahyay.shared.ui.res.pick_city_prompt
 import com.mahyay.shared.ui.res.weekdays
 import kotlinx.coroutines.delay
 import kotlinx.datetime.number
@@ -150,7 +151,14 @@ fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Mo
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                NextPrayerCard(platform, now, tick, onOpenPrayer)
+                // الويب بلا موقع: لا رقم يُعرض، بل يُطلب اختيار المدينة هنا مباشرة.
+                var located by remember { mutableStateOf(platform.location != null) }
+                if (!located && !platform.fallbackToCairo) {
+                    Text(stringResource(Res.string.pick_city_prompt), style = MaterialTheme.typography.titleMedium)
+                    LocationSection(platform) { located = platform.location != null }
+                } else {
+                    NextPrayerCard(platform, now, tick, onOpenPrayer)
+                }
                 todaySections.forEach { (title, body) -> ComingSoonCard(title, body) }
             }
         }

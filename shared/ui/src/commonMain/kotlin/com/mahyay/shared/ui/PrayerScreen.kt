@@ -59,6 +59,32 @@ import com.mahyay.shared.ui.res.voice_title
 import com.mahyay.shared.ui.res.web_adhan_body
 import com.mahyay.shared.ui.res.web_adhan_title
 import com.mahyay.shared.ui.res.web_settings_note
+import com.mahyay.shared.ui.res.method_title
+import com.mahyay.shared.ui.res.method_auto
+import com.mahyay.shared.ui.res.method_auto_short
+import com.mahyay.shared.ui.res.method_change
+import com.mahyay.shared.ui.res.method_note
+import com.mahyay.shared.ui.res.cancel
+import com.mahyay.shared.ui.res.m_egyptian
+import com.mahyay.shared.ui.res.m_umm_al_qura
+import com.mahyay.shared.ui.res.m_dubai
+import com.mahyay.shared.ui.res.m_kuwait
+import com.mahyay.shared.ui.res.m_qatar
+import com.mahyay.shared.ui.res.m_mwl
+import com.mahyay.shared.ui.res.m_karachi
+import com.mahyay.shared.ui.res.m_turkey
+import com.mahyay.shared.ui.res.m_jordan
+import com.mahyay.shared.ui.res.m_algeria
+import com.mahyay.shared.ui.res.m_tunisia
+import com.mahyay.shared.ui.res.m_18_18
+import com.mahyay.core.domain.CountryMethodTable
+import com.mahyay.core.model.CalcMethod
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -143,7 +169,7 @@ private fun TodayTimes(platform: MahyayPlatform, refresh: Int) {
             Prayer.entries.forEach { p ->
                 Row {
                     Text(prayerName(p), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text(formatTime(times[p], zone), style = MaterialTheme.typography.bodyLarge)
+                    Text(times?.let { formatTime(it[p], zone) } ?: "—", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -190,6 +216,8 @@ private fun AdhanSettings(platform: MahyayPlatform, onChanged: () -> Unit) {
         }
     }
 
+    MethodSetting(platform, onChanged)
+
     Heading(stringResource(Res.string.asr_title))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(
@@ -229,5 +257,78 @@ fun WebAdhanNotice() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+fun methodName(m: CalcMethod): String = stringResource(
+    when (m) {
+        CalcMethod.EGYPTIAN -> Res.string.m_egyptian
+        CalcMethod.UMM_AL_QURA -> Res.string.m_umm_al_qura
+        CalcMethod.DUBAI -> Res.string.m_dubai
+        CalcMethod.KUWAIT -> Res.string.m_kuwait
+        CalcMethod.QATAR -> Res.string.m_qatar
+        CalcMethod.MUSLIM_WORLD_LEAGUE -> Res.string.m_mwl
+        CalcMethod.KARACHI -> Res.string.m_karachi
+        CalcMethod.TURKEY -> Res.string.m_turkey
+        CalcMethod.JORDAN -> Res.string.m_jordan
+        CalcMethod.ALGERIA -> Res.string.m_algeria
+        CalcMethod.TUNISIA -> Res.string.m_tunisia
+        CalcMethod.ANGLES_18_18 -> Res.string.m_18_18
+    },
+)
+
+/** طريقة الحساب: تلقائياً حسب الدولة (الافتراضي) أو يختارها المستخدم. */
+@Composable
+private fun MethodSetting(platform: MahyayPlatform, onChanged: () -> Unit) {
+    var chosen by remember { mutableStateOf(platform.calcMethod) }
+    var open by remember { mutableStateOf(false) }
+    val auto = CountryMethodTable.methodFor(platform.calcSettings().countryCode)
+
+    Heading(stringResource(Res.string.method_title))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            chosen?.let { methodName(it) } ?: stringResource(Res.string.method_auto, methodName(auto)),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { open = true }) { Text(stringResource(Res.string.method_change)) }
+    }
+    Text(
+        stringResource(Res.string.method_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    if (open) {
+        val options: List<CalcMethod?> = listOf(null) + CalcMethod.entries
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(Res.string.method_title)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(options) { m ->
+                        val pick = {
+                            platform.calcMethod = m
+                            chosen = m
+                            open = false
+                            onChanged()
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().clickable(onClick = pick).padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = chosen == m, onClick = pick)
+                            Text(
+                                if (m == null) stringResource(Res.string.method_auto_short, methodName(auto)) else methodName(m),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
     }
 }

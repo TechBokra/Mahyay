@@ -36,6 +36,7 @@ import com.mahyay.shared.ui.res.location_pick_city
 import com.mahyay.shared.ui.res.location_search
 import com.mahyay.shared.ui.res.location_title
 import com.mahyay.shared.ui.res.location_unknown_cairo
+import com.mahyay.shared.ui.res.location_unknown_web
 import com.mahyay.shared.ui.res.location_use_mine
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,7 +72,7 @@ fun LocationSection(platform: MahyayPlatform, onChanged: () -> Unit) {
             Text(stringResource(Res.string.location_title), style = MaterialTheme.typography.titleSmall)
             Text(
                 if (label != null) stringResource(Res.string.location_current, label)
-                else stringResource(Res.string.location_unknown_cairo),
+                else stringResource(if (platform.fallbackToCairo) Res.string.location_unknown_cairo else Res.string.location_unknown_web),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (label == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )

@@ -5,6 +5,7 @@ import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.HijriCalendar
 import com.mahyay.core.model.AdhanMode
 import com.mahyay.core.model.AsrSchool
+import com.mahyay.core.model.CalcMethod
 import com.mahyay.core.model.CalcSettings
 import com.mahyay.core.model.GeoPoint
 import com.mahyay.core.model.Prayer
@@ -34,6 +35,12 @@ interface MahyayPlatform {
     /** الويب: يُحمَّل الخط العربي من الموارد، ولا أذان في الخلفية. */
     val isWeb: Boolean
 
+    /**
+     * بلا موقع: أندرويد يحسب للقاهرة (حماية مستخدمي 1.3.1 من صمت الأذان)، والويب لا يعرض رقماً
+     * حتى تُختار مدينة («لا رقم غير محسوب»).
+     */
+    val fallbackToCairo: Boolean
+
     val hijriCalendar: HijriCalendar
     fun timeZone(): TimeZone
 
@@ -49,6 +56,9 @@ interface MahyayPlatform {
     var fullAdhanVoice: String
     var asrSchool: AsrSchool
     var hijriOffset: Int
+
+    /** طريقة الحساب التي اختارها المستخدم؛ null = حسب الدولة آلياً. */
+    var calcMethod: CalcMethod?
     fun saveCity(city: Cities.City)
     fun settingsChanged(reason: String)
 

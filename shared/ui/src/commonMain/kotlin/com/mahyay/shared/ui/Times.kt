@@ -23,15 +23,20 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 
-/** أوقات يوم للموقع المحفوظ (أو القاهرة) بإعدادات المستخدم: الحساب نفسه على المنصتين. */
-fun MahyayPlatform.dayTimes(date: LocalDate): DayTimes =
-    PrayerTimesCalculator(hijriCalendar).dayTimes(location ?: CAIRO, date, calcSettings())
+/**
+ * أوقات يوم للموقع المحفوظ بإعدادات المستخدم: الحساب نفسه على المنصتين.
+ * null = لا موقع والمنصة لا تحسب للقاهرة بدلاً منه.
+ */
+fun MahyayPlatform.dayTimes(date: LocalDate): DayTimes? {
+    val point = location ?: (if (fallbackToCairo) CAIRO else return null)
+    return PrayerTimesCalculator(hijriCalendar).dayTimes(point, date, calcSettings())
+}
 
 /** أقرب صلاة لها أذان بعد [now]، اليوم أو غداً. */
 fun MahyayPlatform.nextPrayer(now: Instant): Pair<Prayer, Instant>? {
     val today = now.toLocalDateTime(timeZone()).date
     for (offset in 0..1) {
-        val times = dayTimes(today.plus(offset, DateTimeUnit.DAY))
+        val times = dayTimes(today.plus(offset, DateTimeUnit.DAY)) ?: return null
         Prayer.adhanPrayers.map { it to times[it] }.firstOrNull { it.second > now }?.let { return it }
     }
     return null

@@ -11,6 +11,7 @@ import com.mahyay.core.domain.HijriCalendar
 import com.mahyay.core.domain.TimeZoneCountry
 import com.mahyay.core.model.AdhanMode
 import com.mahyay.core.model.AsrSchool
+import com.mahyay.core.model.CalcMethod
 import com.mahyay.core.model.CalcSettings
 import com.mahyay.core.model.GeoPoint
 import com.mahyay.core.model.HijriDate
@@ -29,6 +30,7 @@ import kotlinx.datetime.number
 class WebPlatform : MahyayPlatform {
     override val isDevBuild = false
     override val isWeb = true
+    override val fallbackToCairo = false
 
     override val hijriCalendar = HijriCalendar { date ->
         val code = umalqura(date.year, date.month.number, date.day)
@@ -65,6 +67,7 @@ class WebPlatform : MahyayPlatform {
 
     override fun calcSettings(): CalcSettings = CalcSettings(
         countryCode = get("country") ?: TimeZoneCountry.countryFor(browserTimeZone()),
+        method = calcMethod,
         asr = asrSchool,
         hijriOffset = hijriOffset,
     )
@@ -81,6 +84,9 @@ class WebPlatform : MahyayPlatform {
     override var asrSchool: AsrSchool
         get() = get("asr")?.let { runCatching { AsrSchool.valueOf(it) }.getOrNull() } ?: AsrSchool.SHAFI
         set(value) = put("asr", value.name)
+    override var calcMethod: CalcMethod?
+        get() = get("method")?.let { runCatching { CalcMethod.valueOf(it) }.getOrNull() }
+        set(value) = put("method", value?.name)
     override var hijriOffset: Int
         get() = get("hijri")?.toIntOrNull()?.coerceIn(-1, 1) ?: 0
         set(value) = put("hijri", value.coerceIn(-1, 1).toString())

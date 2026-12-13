@@ -55,6 +55,7 @@ import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.HijriCalendar
 import com.mahyay.core.model.AdhanMode
 import com.mahyay.core.model.AsrSchool
+import com.mahyay.core.model.CalcMethod
 import com.mahyay.core.model.CalcSettings
 import com.mahyay.core.model.GeoPoint
 import com.mahyay.core.model.Prayer
@@ -78,6 +79,7 @@ class AndroidPlatform(
     private val store = AdhanStore(context)
 
     override val isWeb = false
+    override val fallbackToCairo = true
     override val hijriCalendar: HijriCalendar = AndroidHijriCalendar
     override fun timeZone(): TimeZone = TimeZone.currentSystemDefault()
 
@@ -101,6 +103,9 @@ class AndroidPlatform(
     override var hijriOffset: Int
         get() = store.hijriOffset
         set(value) { store.hijriOffset = value }
+    override var calcMethod: CalcMethod?
+        get() = store.calcMethod
+        set(value) { store.calcMethod = value }
 
     override fun saveCity(city: Cities.City) = LocationFetcher.saveCity(context, city)
     override fun settingsChanged(reason: String) = AdhanScheduler.scheduleAll(context, reason)
