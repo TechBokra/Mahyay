@@ -5,5 +5,5 @@
 - المشروع: `mahyay-445fd`، الخطة المجانية (Spark). الموقع الافتراضي `mahyay-445fd.web.app`، والنطاق المخطط `mahyay.tech-bokra.com`.
 - `public/` تملؤه CI من `webApp/build/dist/wasmJs/productionExecutable` وقت النشر، ولا يُحفظ في git.
 - **معاينة:** كل PR يُنشر على قناة معاينة مؤقتة (7 أيام) ويُكتب رابطها في الـ PR.
-- **النشر الحي:** يدوي فقط من Actions ← «Web hosting» ← Run workflow، مع كتابة `live` للتأكيد، وبعد موافقة صاحب المنتج على النسخة.
+- **النشر الحي:** بعد موافقة صاحب المنتج فقط، بدفع وسم `web-live-YYYYMMDD-N` على النسخة المعتمدة (يعمل من أي فرع ويبقى سجلاً)، أو من Actions ← «Web hosting» ← Run workflow بكتابة `live` (بعد دمج الملف في main).
 - المفتاح: سر المستودع `FIREBASE_SERVICE_ACCOUNT_MAHYAY`، لحساب خدمة بدورين فقط: Firebase Hosting Admin وAPI Keys Viewer.
