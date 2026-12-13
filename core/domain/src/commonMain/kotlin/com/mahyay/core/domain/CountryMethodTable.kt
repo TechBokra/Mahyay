@@ -74,6 +74,7 @@ object TimeZoneCountry {
         "Africa/Tunis" to "TN",
         "Africa/Tripoli" to "LY",
         "Africa/Khartoum" to "SD",
+        "Africa/Nouakchott" to "MR",
         "Europe/Istanbul" to "TR",
         "Asia/Karachi" to "PK",
     )
