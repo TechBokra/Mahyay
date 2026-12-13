@@ -15,11 +15,7 @@
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
       },
       {
-        "source": "**/*.@(ttf|cvr)",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
-      },
-      {
-        "source": "/@(index.html|mahyay.js|sw.js|manifest.webmanifest)",
+        "regex": "^(?!.*\\.wasm$).*$",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]
