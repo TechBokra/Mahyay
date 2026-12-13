@@ -8,7 +8,6 @@
 | الملف في التطبيق | المصدر | المؤلف | الترخيص | التعديل | الحالة |
 | --- | --- | --- | --- | --- | --- |
 | `res/raw/adhan_full.ogg` (146.9 ث) و`res/raw/takbir.ogg` (0.0–7.2 ث) | [Freesound #262229](https://freesound.org/s/262229) — Mosque Call for Prayer، مخيم صبرا، بيروت | The_Sound_Side | CC BY 4.0 | مرشّح ترددات منخفضة 110Hz، تخفيف ضوضاء (afftdn)، تطبيع −16 LUFS، أحادي، OGG Vorbis | مُضمَّن |
-| `res/raw/adhan_alt.ogg` (398.5 ث، بديل ويصلح للفجر) | [Freesound #28775](https://freesound.org/people/sazman/sounds/28775) — أذان فجر، باتارا، تركيا 1992 | sazman | CC BY 4.0 | مرشّح ترددات منخفضة 110Hz، تخفيف ضوضاء (afftdn)، تطبيع −16 LUFS، أحادي، OGG Vorbis | مُضمَّن |
 
 ## المكتبات
 
@@ -23,4 +22,11 @@
 
 ### نص ذكر المؤلف (يُعرض في صفحة «التوثيق والمصادر»)
 - «Mosque Call for Prayer» — The_Sound_Side، ‏freesound.org/s/262229، ‏CC BY 4.0، مع تعديل.
-- «Patara ezan» — sazman، ‏freesound.org/s/28775، ‏CC BY 4.0، مع تعديل.
+
+### مرفوض
+- Freesound #28775 (أذان فجر، تركيا): رفضه صاحب المنتج 2026-12-13، صيغته خاصة بالفجر في بعض المناطق ولا يُعتدّ بها.
+- Freesound #639494: مستخرج من YouTube، فرافعه لا يملك حقوقه.
+- aladhan.com: للاستخدام الشخصي فقط.
+
+### ناقص
+- أذان فجر بـ«الصلاة خير من النوم» بترخيص مفتوح. حتى يتوفر، الفجر في وضع «أذان كامل» يُشغِّل التكبير.

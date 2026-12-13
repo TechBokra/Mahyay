@@ -126,7 +126,7 @@ class AdhanService : Service() {
             Intent(context, AdhanService::class.java).setAction(ACTION_STOP)
 
         /**
-         * الصوت: res/raw/adhan_full_<صلاة> إن وُجد، ثم res/raw/adhan_full للأذان الكامل،
+         * الصوت: res/raw/adhan_full_<صلاة> إن وُجد، ثم res/raw/adhan_full للأذان الكامل (عدا الفجر)،
          * ثم res/raw/takbir، ثم نغمة المنبّه الافتراضية في النظام.
          * المصادر والتراخيص (CC BY 4.0): content/LICENSES.md.
          */
@@ -134,7 +134,8 @@ class AdhanService : Service() {
             val names = buildList {
                 if (mode == AdhanMode.FULL) {
                     add("adhan_full_${prayer.name.lowercase()}")
-                    add("adhan_full")
+                    // أذان الفجر فيه «الصلاة خير من النوم»، فلا يُستبدل بالأذان العام: بلا ملف فجر يُشغَّل التكبير.
+                    if (prayer != AdhanPrayer.FAJR) add("adhan_full")
                 }
                 add("takbir")
             }
