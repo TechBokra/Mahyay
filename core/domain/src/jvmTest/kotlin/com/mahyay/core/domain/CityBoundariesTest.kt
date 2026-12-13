@@ -4,7 +4,6 @@ import com.mahyay.core.model.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 class CityBoundariesTest {
@@ -27,7 +26,6 @@ class CityBoundariesTest {
         }
     }
 
-    @Ignore("Cities.normalize trims only the ends, so repeated internal spaces prevent a match")
     @Test
     fun searchCollapsesSpacesBetweenWords() {
         assertEquals(listOf("eg-kafrelsheikh"), Cities.search("كفر   الشيخ").map { it.id })
