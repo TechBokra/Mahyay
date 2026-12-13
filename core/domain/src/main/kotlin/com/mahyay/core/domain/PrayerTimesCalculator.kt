@@ -50,7 +50,8 @@ class PrayerTimesCalculator(private val hijri: HijriCalendar? = null) {
 
     internal fun parameters(method: CalcMethod, settings: CalcSettings, ramadan: Boolean): CalculationParameters {
         val base: CalculationParameters = when (method) {
-            CalcMethod.EGYPTIAN -> CalculationMethod.EGYPTIAN.parameters
+            // المكتبة تضيف دقيقة للظهر في الطريقة المصرية؛ جداول دار الإفتاء لا تضيفها (OfficialTimesTest).
+            CalcMethod.EGYPTIAN -> CalculationMethod.EGYPTIAN.parameters.copy(methodAdjustments = PrayerAdjustments())
             CalcMethod.UMM_AL_QURA -> CalculationMethod.UMM_AL_QURA.parameters
             CalcMethod.DUBAI -> CalculationMethod.DUBAI.parameters
             CalcMethod.KUWAIT -> CalculationMethod.KUWAIT.parameters
