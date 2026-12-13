@@ -39,6 +39,18 @@ jobs:
       - name: Lint Debug
         run: ./gradlew lintDebug --stacktrace
 
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -55,3 +67,54 @@ jobs:
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
           retention-days: 14
+
+  # حزمة إصدار موقّعة لمسار Internal testing — تعمل يدويًا فقط، وتحتاج أسرار المستودع:
+  #   UPLOAD_KEYSTORE_BASE64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD
+  #   (اختياري لـFCM) FCM_APP_ID, FCM_API_KEY, FCM_PROJECT_ID, FCM_SENDER_ID
+  # لا تُرفع إلى Play تلقائيًا: الرفع يدوي من Play Console.
+  release-aab:
+    name: Signed release AAB (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Stop if signing secrets are missing
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::error::Signing secrets are not set. Add them in Settings > Secrets and variables > Actions."
+          exit 1
+
+      - name: Decode upload key
+        run: echo "${{ secrets.UPLOAD_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+
+      - name: Bundle release
+        env:
+          MAHYAY_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
+          MAHYAY_UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          MAHYAY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          MAHYAY_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          MAHYAY_FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
+          MAHYAY_FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          MAHYAY_FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          MAHYAY_FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+        run: ./gradlew bundleRelease --stacktrace
+
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mahyay-release-aab
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7

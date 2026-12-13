@@ -10,7 +10,22 @@
     <string name="coming_soon">قريبًا</string>
 
     <string name="section_prayer_title">الصلاة</string>
-    <string name="section_prayer_body">مواقيت الصلاة والأذان تُضاف في مرحلة لاحقة.</string>
+    <string name="section_prayer_body">مواقيت الصلاة والأذان.</string>
+    <string name="adhan_card_ok">الأذان مضبوط ويعمل في موعده.</string>
+    <string name="adhan_card_warn">الأذان مضبوط، وهناك ما قد يؤخره. اضغط للتفاصيل.</string>
+    <string name="adhan_card_bad">هناك ما يمنع الأذان. اضغط لإصلاحه.</string>
+
+    <!-- الأذان -->
+    <string name="adhan_now_title">حان الآن موعد أذان %1$s</string>
+    <string name="adhan_now_text">مَحيّاي</string>
+    <string name="adhan_stop">إيقاف</string>
+    <string name="channel_adhan_playing">الأذان</string>
+    <string name="channel_adhan_playing_desc">إشعار أثناء تشغيل الأذان، وفيه زر الإيقاف.</string>
+    <string name="channel_adhan_fallback">الأذان (بديل)</string>
+    <string name="channel_adhan_fallback_desc">يُستخدم حين لا يمكن تشغيل صوت الأذان.</string>
+    <string name="channel_adhan_silent">تنبيه الصلاة الصامت</string>
+    <string name="channel_announcements">إعلانات مَحيّاي</string>
+    <string name="channel_announcements_desc">إعلانات عامة من فريق مَحيّاي. إسكاتها لا يؤثر على الأذان.</string>
     <string name="section_adhkar_title">الأذكار</string>
     <string name="section_adhkar_body">أذكار الصباح والمساء وما بعد الصلاة.</string>
     <string name="section_wird_title">الورد اليومي</string>
