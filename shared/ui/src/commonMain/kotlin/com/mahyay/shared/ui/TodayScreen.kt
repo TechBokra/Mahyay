@@ -113,14 +113,15 @@ fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Mo
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(Res.string.today_greeting), style = MaterialTheme.typography.headlineSmall)
+                        // في الويب تُحمَّل الموارد بعد أول رسم، فالقوائم قد تكون فارغة لحظة: لا فهرسة مباشرة.
                         val weekdays = stringArrayResource(Res.array.weekdays)
                         val months = stringArrayResource(Res.array.gregorian_months)
                         Text(
                             stringResource(
                                 Res.string.gregorian_date,
-                                weekdays[date.dayOfWeek.ordinal],
+                                weekdays.getOrElse(date.dayOfWeek.ordinal) { "" },
                                 date.day,
-                                months[date.month.number - 1],
+                                months.getOrElse(date.month.number - 1) { "" },
                                 date.year,
                             ),
                             style = MaterialTheme.typography.bodyLarge,
@@ -129,7 +130,7 @@ fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Mo
                         val hijri = remember(date, tick) { Hijri.forDate(platform.hijriCalendar, date, platform.hijriOffset) }
                         val hMonths = stringArrayResource(Res.array.hijri_months)
                         Text(
-                            stringResource(Res.string.hijri_date, hijri.day, hMonths[hijri.month - 1], hijri.year),
+                            stringResource(Res.string.hijri_date, hijri.day, hMonths.getOrElse(hijri.month - 1) { "" }, hijri.year),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
