@@ -7,8 +7,8 @@
 
 | الملف في التطبيق | المصدر | المؤلف | الترخيص | التعديل | الحالة |
 | --- | --- | --- | --- | --- | --- |
-| `adhan_full` / `takbir` | [Freesound #262229](https://freesound.org/s/262229) — Mosque Call for Prayer، مخيم صبرا، بيروت | The_Sound_Side | CC BY 4.0 | قص، تنقية، تطبيع، OGG | مرشح |
-| `adhan_fajr` | [Freesound #28775](https://freesound.org/people/sazman/sounds/28775) — أذان فجر، باتارا، تركيا 1992 | sazman | CC BY 4.0 | قص، تنقية، تطبيع، OGG | مرشح |
+| `adhan_full` / `takbir` | [Freesound #262229](https://freesound.org/s/262229) — Mosque Call for Prayer، مخيم صبرا، بيروت | The_Sound_Side | CC BY 4.0 | قص، تنقية، تطبيع، OGG | معتمد — بانتظار الملف |
+| `adhan_alt` (بديل، ويصلح للفجر) | [Freesound #28775](https://freesound.org/people/sazman/sounds/28775) — أذان فجر، باتارا، تركيا 1992 | sazman | CC BY 4.0 | قص، تنقية، تطبيع، OGG | معتمد — بانتظار الملف |
 
 ## المكتبات
 
