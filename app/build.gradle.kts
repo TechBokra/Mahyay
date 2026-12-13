@@ -18,8 +18,8 @@ android {
     defaultConfig {
         // معرّف التطبيق المنشور على Google Play. لا يُستخدم في Debug (انظر applicationIdSuffix).
         applicationId = "com.mahyay.app"
-        // النسخة المنشورة 1.3.1 تستخدم minSdk 28؛ 26 أقل منه فلا يخسر أحد التحديث.
-        minSdk = 26
+        // نفس minSdk لنسخة 1.3.1 المنشورة (قرار د6).
+        minSdk = 28
         targetSdk = 36
         // 1.3.1 = versionCode 27. الأرقام 28–99 محجوزة لإصلاحات 1.3.x، وبنيات 2.0 تبدأ من 100.
         versionCode = secret("MAHYAY_VERSION_CODE")?.toInt() ?: 100

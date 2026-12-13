@@ -33,6 +33,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # core:model وcore:domain يجب أن تبقيا Kotlin خالصاً (جاهزتين لـ iOS): لا android.* ولا java.time
+      - name: Check pure-Kotlin core modules
+        run: |
+          if grep -rnE '^import (android\.|java\.time)' core/model/src/main core/domain/src/main; then
+            echo "::error::android.* or java.time imported in core:model/core:domain"
+            exit 1
+          fi
+
       - name: Assemble Debug
         run: ./gradlew assembleDebug --stacktrace
 
@@ -40,14 +48,16 @@ jobs:
         run: ./gradlew lintDebug --stacktrace
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDebugUnitTest :core:model:test :core:domain:test --stacktrace
 
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: app/build/reports/tests/testDebugUnitTest/
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            core/*/build/reports/tests/test/
           if-no-files-found: ignore
           retention-days: 14
 
