@@ -61,6 +61,8 @@ import com.mahyay.shared.ui.res.today_subtitle
 import com.mahyay.shared.ui.res.today_title
 import com.mahyay.shared.ui.res.web_badge
 import com.mahyay.shared.ui.res.pick_city_prompt
+import com.mahyay.shared.ui.res.privacy_policy
+import com.mahyay.shared.ui.res.terms_of_use
 import com.mahyay.shared.ui.res.weekdays
 import kotlinx.coroutines.delay
 import kotlinx.datetime.number
@@ -160,6 +162,7 @@ fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Mo
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
                 }
                 todaySections.forEach { (title, body) -> ComingSoonCard(title, body) }
+                LegalLinks(platform)
             }
         }
     }
@@ -232,4 +235,18 @@ fun StatusDot(level: StatusLevel, modifier: Modifier = Modifier) {
             .size(14.dp)
             .semantics { contentDescription = label },
     ) {}
+}
+
+/** روابط سياسة الخصوصية وشروط الاستخدام (يشترط Google Play إتاحتها من داخل التطبيق). */
+@Composable
+private fun LegalLinks(platform: MahyayPlatform) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        androidx.compose.material3.TextButton(onClick = { uri.openUri(platform.legalBaseUrl + "privacy.html") }) {
+            Text(stringResource(Res.string.privacy_policy), style = MaterialTheme.typography.bodySmall)
+        }
+        androidx.compose.material3.TextButton(onClick = { uri.openUri(platform.legalBaseUrl + "terms.html") }) {
+            Text(stringResource(Res.string.terms_of_use), style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }

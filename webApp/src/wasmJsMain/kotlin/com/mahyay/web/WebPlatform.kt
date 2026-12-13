@@ -31,6 +31,7 @@ class WebPlatform : MahyayPlatform {
     override val isDevBuild = false
     override val isWeb = true
     override val fallbackToCairo = false
+    override val legalBaseUrl = ""
 
     override val hijriCalendar = HijriCalendar { date ->
         val code = umalqura(date.year, date.month.number, date.day)
