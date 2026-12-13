@@ -33,7 +33,16 @@ class AdhanStore(context: Context) {
             }
         }
 
+    /**
+     * عند غياب الموقع: القاهرة، كما كان 1.3.1 يفعل، حتى لا يصمت الأذان عند من رقّى دون موقع محفوظ.
+     * الشاشة تقول ذلك صراحة وتطلب تحديد الموقع، فلا افتراض صامت.
+     */
     fun effectiveLocation(): GeoPoint = location ?: GeoPoint.CAIRO
+
+    /** معرّف المدينة إن اختيرت يدوياً (Cities)؛ null = GPS أو غير محدد. */
+    var locationCityId: String?
+        get() = prefs.getString(KEY_CITY, null)
+        set(value) = prefs.edit { if (value == null) remove(KEY_CITY) else putString(KEY_CITY, value) }
 
     // --- إعدادات الحساب ---
     /** رمز الدولة المختار أو المنقول من 1.3.1؛ null = يُستنتج من المنطقة الزمنية. */
@@ -169,6 +178,7 @@ class AdhanStore(context: Context) {
         private const val KEY_ASR = "calc_asr"
         private const val KEY_HIJRI_OFFSET = "hijri_offset"
         private const val KEY_FULL_VOICE = "full_adhan_voice"
+        private const val KEY_CITY = "location_city_id"
 
         /** ملفات الأذان الكامل المرخّصة (content/LICENSES.md). */
         val FULL_VOICES = listOf("adhan_full", "adhan_full_cairo")

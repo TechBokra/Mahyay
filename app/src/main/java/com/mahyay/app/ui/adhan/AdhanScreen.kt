@@ -64,7 +64,7 @@ import java.util.Locale
 /** شاشة «صحة الأذان» + صوت لكل صلاة + تجربة الأذان. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenQibla: () -> Unit = {}) {
     val context = LocalContext.current
     val store = remember { AdhanStore(context) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -146,8 +146,11 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }) { Text(stringResource(R.string.test_adhan)) }
             }
 
+            LocationSection(store) { refresh++ }
+            OutlinedButton(onClick = onOpenQibla) { Text(stringResource(R.string.qibla_title)) }
+
             Text(stringResource(R.string.today_times), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            TodayTimes(store)
+            TodayTimes(store, refresh)
 
             Text(stringResource(R.string.sound_per_prayer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             AdhanPrayer.entries.forEach { prayer ->
@@ -211,9 +214,9 @@ fun StatusDot(level: HealthLevel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TodayTimes(store: AdhanStore) {
+private fun TodayTimes(store: AdhanStore, refresh: Int) {
     val context = LocalContext.current
-    val times = remember { PrayerTimesEngine.forContext(context).timesFor(store.effectiveLocation(), LocalDate.now()) }
+    val times = remember(refresh) { PrayerTimesEngine.forContext(context).timesFor(store.effectiveLocation(), LocalDate.now()) }
     val fmt = remember { DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("ar")) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

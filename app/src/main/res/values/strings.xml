@@ -107,4 +107,24 @@
     <string name="health_sched_missing">%1$d من الصلوات غير مجدولة. اضغط «أعد الجدولة الآن».</string>
     <string name="health_late_min">، متأخر %1$d دقيقة</string>
     <string name="open_device_settings">افتح إعداد الشركة المصنّعة</string>
+
+    <!-- الموقع -->
+    <string name="location_title">الموقع</string>
+    <string name="location_current">المواقيت حسب: %1$s</string>
+    <string name="location_use_mine">استخدم موقعي</string>
+    <string name="location_busy">جارٍ تحديد الموقع…</string>
+    <string name="location_pick_city">اختر مدينة</string>
+    <string name="location_search">ابحث باسم المدينة</string>
+    <string name="location_failed">تعذّر تحديد الموقع. فعّل خدمة الموقع أو اختر مدينة.</string>
+    <string name="cancel">إلغاء</string>
+
+    <!-- القبلة -->
+    <string name="qibla_title">القبلة</string>
+    <string name="qibla_degrees">القبلة على %1$d° من الشمال الحقيقي.</string>
+    <string name="qibla_no_location">حدّد موقعك أولاً من شاشة الأذان، فلا يُعرض اتجاه بلا موقع.</string>
+    <string name="qibla_no_sensor">هذا الجهاز بلا بوصلة. استخدم الزاوية أعلاه مع بوصلة أخرى.</string>
+    <string name="qibla_calibrate">البوصلة تحتاج معايرة: حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات، بعيداً عن المعادن والأجهزة.</string>
+    <string name="qibla_aligned">أنت متجه إلى القبلة.</string>
+    <string name="qibla_turn_right">استدر يميناً %1$d°</string>
+    <string name="qibla_turn_left">استدر يساراً %1$d°</string>
 </resources>
