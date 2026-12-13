@@ -20,3 +20,7 @@ keystore.properties
 google-services.json
 *.p12
 .env
+
+# Firebase rules tests
+firebase/node_modules/
+firebase/*.log
