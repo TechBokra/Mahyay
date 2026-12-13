@@ -17,9 +17,18 @@ import kotlin.math.abs
  */
 class OfficialTimesTest {
 
+    @Test
+    fun officialTimesMatchAndCoverEveryVerifiedCountry() {
+        val covered = setOf(cairoMatchesDarAlIfta())
+        for (entry in CountryMethodTable.entries.filter { it.verified }) {
+            assertTrue("Missing official times for $entry", entry.countryCode in covered)
+        }
+    }
+
     private data class Row(val date: LocalDate, val hhmm: List<String>) // فجر، شروق، ظهر، عصر، مغرب، عشاء
 
-    private fun check(city: String, point: GeoPoint, zone: String, settings: CalcSettings, rows: List<Row>) {
+    private fun check(city: String, point: GeoPoint, zone: String, settings: CalcSettings, rows: List<Row>): String {
+        require(rows.isNotEmpty())
         val calc = PrayerTimesCalculator()
         val tz = TimeZone.of(zone)
         val failures = mutableListOf<String>()
@@ -33,14 +42,14 @@ class OfficialTimesTest {
             }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+        return requireNotNull(settings.countryCode)
     }
 
     /**
      * القاهرة — دار الإفتاء المصرية، أداة «مواقيت الصلاة» على dar-alifta.org (قُرئت 2026-12-13).
      * الطريقة المصرية: الهيئة المصرية العامة للمساحة.
      */
-    @Test
-    fun cairoMatchesDarAlIfta() = check(
+    private fun cairoMatchesDarAlIfta() = check(
         "Cairo", GeoPoint(30.0444, 31.2357), "Africa/Cairo", CalcSettings(countryCode = "EG"),
         listOf(
             Row(LocalDate(2026, 12, 5), listOf("05:04", "06:36", "11:45", "14:36", "16:55", "18:17")),
