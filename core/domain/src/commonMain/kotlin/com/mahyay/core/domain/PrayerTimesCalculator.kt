@@ -21,10 +21,23 @@ import kotlin.time.Instant
  * يحسب المواقيت على الجهاز بلا إنترنت بمكتبة adhan2 (Batoul Apps).
  * [hijri] يُستخدم لمعرفة رمضان (عشاء أم القرى 120 دقيقة)؛ null = لا تمديد.
  */
-class PrayerTimesCalculator(private val hijri: HijriCalendar? = null) {
+class PrayerTimesCalculator(
+    private val hijri: HijriCalendar? = null,
+    corrections: PrayerMethodsConfig? = null,
+) {
+    // Preserve the original trailing-lambda constructor for HijriCalendar.
+    constructor(hijri: HijriCalendar) : this(hijri, null)
+
+    private val methods = corrections?.let { CountryMethodTable.merged(it).associateBy { row -> row.countryCode } }
+
+    private fun automaticEntry(settings: CalcSettings): CountryMethodTable.Entry? {
+        if (settings.method != null) return null
+        val code = settings.countryCode?.uppercase() ?: return null
+        return methods?.get(code) ?: CountryMethodTable.entryFor(code)
+    }
 
     fun resolvedMethod(settings: CalcSettings): CalcMethod =
-        settings.method ?: CountryMethodTable.methodFor(settings.countryCode)
+        settings.method ?: automaticEntry(settings)?.method ?: CountryMethodTable.DEFAULT
 
     fun dayTimes(location: GeoPoint, date: LocalDate, settings: CalcSettings): DayTimes {
         val method = resolvedMethod(settings)
@@ -78,7 +91,25 @@ class PrayerTimesCalculator(private val hijri: HijriCalendar? = null) {
                 asr = a.asr, maghrib = a.maghrib, isha = a.isha,
             ),
         )
-        return if (method == CalcMethod.UMM_AL_QURA && ramadan) withUser.copy(ishaInterval = 120) else withUser
+        val standard = if (method == CalcMethod.UMM_AL_QURA && ramadan) withUser.copy(ishaInterval = 120) else withUser
+        if (methods == null) return standard
+        val entry = automaticEntry(settings) ?: return standard
+        val offsets = entry.adjustments
+        val defaults = standard.methodAdjustments
+        return standard.copy(
+            fajrAngle = entry.fajrAngle ?: standard.fajrAngle,
+            ishaAngle = entry.ishaAngle ?: standard.ishaAngle,
+            // A positive interval would make adhan2 ignore the explicit angle.
+            ishaInterval = if (entry.ishaAngle != null) 0 else standard.ishaInterval,
+            methodAdjustments = PrayerAdjustments(
+                fajr = offsets.fajr ?: defaults.fajr,
+                sunrise = offsets.sunrise ?: defaults.sunrise,
+                dhuhr = offsets.dhuhr ?: defaults.dhuhr,
+                asr = offsets.asr ?: defaults.asr,
+                maghrib = offsets.maghrib ?: defaults.maghrib,
+                isha = offsets.isha ?: defaults.isha,
+            ),
+        )
     }
 
     private fun Instant.toMinute(): Instant =

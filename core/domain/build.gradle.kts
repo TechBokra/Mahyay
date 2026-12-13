@@ -18,6 +18,7 @@ kotlin {
             api(project(":core:model"))
             // Batoul Apps — Kotlin Multiplatform (JVM وWasm)، ترخيص MIT. 0.0.7 مبنية بـ Kotlin 2.4 فلا تُقرأ بمترجمنا (2.2).
             implementation(libs.adhan2)
+            implementation(libs.kotlinx.serialization.json)
         }
         jvmTest.dependencies {
             implementation(libs.junit)
