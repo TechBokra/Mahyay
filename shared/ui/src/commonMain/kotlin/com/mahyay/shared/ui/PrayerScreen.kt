@@ -160,7 +160,7 @@ private fun Heading(text: String) {
 
 @Composable
 private fun TodayTimes(platform: MahyayPlatform, refresh: Int) {
-    val zone = platform.timeZone()
+    val zone = platform.displayZone()
     val times = remember(refresh) {
         platform.dayTimes(Clock.System.now().toLocalDateTime(zone).date)
     }

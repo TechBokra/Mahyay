@@ -1,7 +1,9 @@
 package com.mahyay.shared.ui
 
 import androidx.compose.runtime.Composable
+import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.PrayerTimesCalculator
+import com.mahyay.core.domain.TimeZoneCountry
 import com.mahyay.core.model.DayTimes
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
@@ -32,9 +34,19 @@ fun MahyayPlatform.dayTimes(date: LocalDate): DayTimes? {
     return PrayerTimesCalculator(hijriCalendar).dayTimes(point, date, calcSettings())
 }
 
+/**
+ * المنطقة الزمنية لعرض المواقيت: مدينة مختارة تُعرض بتوقيتها (الرياض بتوقيت الرياض ولو كان الجهاز في القاهرة)،
+ * وإلا توقيت الجهاز (الموقع من GPS يكون عادةً حيث الجهاز).
+ */
+fun MahyayPlatform.displayZone(): TimeZone =
+    Cities.byId(cityId)
+        ?.let { TimeZoneCountry.zoneFor(it.countryCode) }
+        ?.let { runCatching { TimeZone.of(it) }.getOrNull() }
+        ?: timeZone()
+
 /** أقرب صلاة لها أذان بعد [now]، اليوم أو غداً. */
 fun MahyayPlatform.nextPrayer(now: Instant): Pair<Prayer, Instant>? {
-    val today = now.toLocalDateTime(timeZone()).date
+    val today = now.toLocalDateTime(displayZone()).date
     for (offset in 0..1) {
         val times = dayTimes(today.plus(offset, DateTimeUnit.DAY)) ?: return null
         Prayer.adhanPrayers.map { it to times[it] }.firstOrNull { it.second > now }?.let { return it }

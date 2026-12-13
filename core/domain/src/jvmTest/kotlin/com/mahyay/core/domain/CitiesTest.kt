@@ -51,3 +51,14 @@ class CitiesTest {
         assertTrue("cairo-alex=$d", d in 175.0..185.0)
     }
 }
+
+class CityZoneTest {
+    @org.junit.Test
+    fun everyCityHasItsCountryZone() {
+        Cities.all.forEach { c ->
+            org.junit.Assert.assertNotNull("no zone for ${c.id}", TimeZoneCountry.zoneFor(c.countryCode))
+        }
+        org.junit.Assert.assertEquals("Asia/Riyadh", TimeZoneCountry.zoneFor("SA"))
+        org.junit.Assert.assertEquals("Africa/Cairo", TimeZoneCountry.zoneFor("eg"))
+    }
+}

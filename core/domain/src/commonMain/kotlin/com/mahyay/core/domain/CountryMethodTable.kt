@@ -79,4 +79,8 @@ object TimeZoneCountry {
     )
 
     fun countryFor(zoneId: String?): String? = zoneId?.let { zones[it] }
+
+    /** المنطقة الزمنية الرئيسية لدولة (أول ما يُذكر لها)، لعرض مواقيت مدينة مختارة بتوقيتها. */
+    fun zoneFor(countryCode: String?): String? =
+        countryCode?.uppercase()?.let { cc -> zones.entries.firstOrNull { it.value == cc }?.key }
 }

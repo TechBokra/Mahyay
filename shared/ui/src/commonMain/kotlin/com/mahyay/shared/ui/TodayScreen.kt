@@ -88,7 +88,7 @@ fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Mo
             delay(30_000)
         }
     }
-    val zone = platform.timeZone()
+    val zone = platform.displayZone()
     val date = now.toLocalDateTime(zone).date
 
     Scaffold(
@@ -180,7 +180,7 @@ private fun NextPrayerCard(platform: MahyayPlatform, now: kotlin.time.Instant, t
                     val (prayer, at) = next
                     val mins = ((at - now).inWholeMinutes).coerceAtLeast(0)
                     Text(
-                        stringResource(Res.string.next_prayer_line, prayerName(prayer), formatTime(at, platform.timeZone())),
+                        stringResource(Res.string.next_prayer_line, prayerName(prayer), formatTime(at, platform.displayZone())),
                         style = MaterialTheme.typography.headlineSmall,
                     )
                     Text(
