@@ -199,7 +199,8 @@ fun StatusDot(level: HealthLevel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TodayTimes(store: AdhanStore) {
-    val times = remember { PrayerTimesEngine().timesFor(store.effectiveLocation(), LocalDate.now()) }
+    val context = LocalContext.current
+    val times = remember { PrayerTimesEngine.forContext(context).timesFor(store.effectiveLocation(), LocalDate.now()) }
     val fmt = remember { DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("ar")) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -1,15 +1,14 @@
 package com.mahyay.app.adhan
 
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.Madhab
-import com.batoulapps.adhan.PrayerTimes
-import com.batoulapps.adhan.data.DateComponents
+import android.content.Context
+import com.mahyay.core.domain.HijriCalendar
+import com.mahyay.core.domain.PrayerTimesCalculator
+import com.mahyay.core.model.CalcSettings
+import com.mahyay.core.model.Prayer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-import java.util.Date
+import com.mahyay.core.model.GeoPoint as DomainPoint
 
 data class GeoPoint(val latitude: Double, val longitude: Double) {
     companion object {
@@ -19,39 +18,48 @@ data class GeoPoint(val latitude: Double, val longitude: Double) {
 }
 
 /**
- * يحسب المواقيت على الجهاز بلا إنترنت، بنفس إعدادات 1.3.1:
- * الهيئة المصرية العامة للمساحة (Aladhan method=5)، والعصر شافعي.
- * المكتبة Adhan (Batoul Apps) هي نفسها التي يستخدمها 1.3.1 بنسخة Dart.
+ * غلاف رقيق حول محرك core:domain (adhan2) بواجهة java.time التي يستخدمها مجدول الأذان.
+ * طريقة الحساب حسب الدولة، والعصر، والتعديلات، والهجري: من [settings].
+ * الافتراضي (للاختبارات): مصر، أي نفس حساب 1.3.1.
  */
-class PrayerTimesEngine(private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }) {
+class PrayerTimesEngine(
+    private val settings: CalcSettings = CalcSettings(countryCode = "EG"),
+    hijri: HijriCalendar? = null,
+    private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() },
+) {
+    private val calculator = PrayerTimesCalculator(hijri)
 
     fun timesFor(location: GeoPoint, date: LocalDate): Map<AdhanPrayer, Instant> {
-        val params = CalculationMethod.EGYPTIAN.parameters.apply { madhab = Madhab.SHAFI }
-        val times = PrayerTimes(
-            Coordinates(location.latitude, location.longitude),
-            DateComponents(date.year, date.monthValue, date.dayOfMonth),
-            params,
+        val day = calculator.dayTimes(
+            DomainPoint(location.latitude, location.longitude),
+            kotlinx.datetime.LocalDate(date.year, date.monthValue, date.dayOfMonth),
+            settings,
         )
-        return mapOf(
-            AdhanPrayer.FAJR to times.fajr.minute(),
-            AdhanPrayer.DHUHR to times.dhuhr.minute(),
-            AdhanPrayer.ASR to times.asr.minute(),
-            AdhanPrayer.MAGHRIB to times.maghrib.minute(),
-            AdhanPrayer.ISHA to times.isha.minute(),
-        )
+        return AdhanPrayer.entries.associateWith { p -> Instant.ofEpochSecond(day[p.toDomain()].epochSeconds) }
     }
-
-    /** المكتبة تقرّب للدقيقة لكنها تترك أجزاء الثانية من ساعة الجهاز؛ نثبّتها. */
-    private fun Date.minute(): Instant = toInstant().plusSeconds(30).truncatedTo(ChronoUnit.MINUTES)
 
     /** أقرب موعد قادم لهذه الصلاة بعد [now] (اليوم أو غدًا أو بعد غد). */
     fun nextOccurrence(prayer: AdhanPrayer, location: GeoPoint, now: Instant): Instant {
         val zone = zoneProvider()
         val today = now.atZone(zone).toLocalDate()
         for (offset in 0L..2L) {
-            val t = timesFor(location, today.plusDays(offset))[prayer]!!
+            val t = timesFor(location, today.plusDays(offset)).getValue(prayer)
             if (t.isAfter(now)) return t
         }
         error("no upcoming $prayer within 3 days")
     }
+
+    companion object {
+        /** المحرك بإعدادات المستخدم المحفوظة، والهجري من المنصة (لعشاء أم القرى في رمضان). */
+        fun forContext(context: Context): PrayerTimesEngine =
+            PrayerTimesEngine(AdhanStore(context).calcSettings(), AndroidHijriCalendar)
+    }
+}
+
+fun AdhanPrayer.toDomain(): Prayer = when (this) {
+    AdhanPrayer.FAJR -> Prayer.FAJR
+    AdhanPrayer.DHUHR -> Prayer.DHUHR
+    AdhanPrayer.ASR -> Prayer.ASR
+    AdhanPrayer.MAGHRIB -> Prayer.MAGHRIB
+    AdhanPrayer.ISHA -> Prayer.ISHA
 }

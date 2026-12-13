@@ -82,6 +82,9 @@ android {
 
 kotlin {
     jvmToolchain(17)
+    compilerOptions {
+        optIn.add("kotlin.time.ExperimentalTime")
+    }
 }
 
 dependencies {
@@ -97,7 +100,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // M02
-    implementation(libs.adhan)
+    implementation(project(":core:domain"))
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
@@ -105,7 +108,9 @@ dependencies {
     testImplementation(libs.junit)
 }
 
+// adhan2 (عبر core:domain) مبنية لـ Java 21، فاختبارات الوحدة تعمل على Java 21.
 tasks.withType<Test>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

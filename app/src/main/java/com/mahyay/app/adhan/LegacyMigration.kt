@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.mahyay.app.AthanAlarmReceiver
+import com.mahyay.core.domain.LegacyHijriSetting
 import org.json.JSONObject
 
 /**
@@ -47,6 +48,12 @@ object LegacyMigration {
         val lng = decodeFlutterDouble(flutter.all["flutter.last_longitude"])
         val location = if (lat != null && lng != null && lat in -90.0..90.0 && lng in -180.0..180.0) GeoPoint(lat, lng) else null
         if (location != null && store.location == null) store.location = location
+
+        // 1ب) إعداد الهجري في 1.3.1 = اسم دولة: ننقل الدولة (بذرة طريقة الحساب) والتعديل.
+        LegacyHijriSetting.migrate(flutter.all["flutter.hijri_adjustment"] as? String)?.let { m ->
+            if (store.countryCode == null && m.countryCode != null) store.countryCode = m.countryCode
+            store.hijriOffset = m.hijriOffset
+        }
 
         // 2) الخانات الجديدة أولًا
         AdhanScheduler.scheduleAll(context, reason = "migration:$reason")

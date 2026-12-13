@@ -3,6 +3,11 @@ package com.mahyay.app.adhan
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.mahyay.core.domain.TimeZoneCountry
+import com.mahyay.core.model.AsrSchool
+import com.mahyay.core.model.CalcMethod
+import com.mahyay.core.model.CalcSettings
+import java.time.ZoneId
 
 /**
  * إعدادات الأذان وسجل التشغيل، محليًا على الجهاز فقط (لا تُرفع إلى Firestore).
@@ -30,6 +35,32 @@ class AdhanStore(context: Context) {
         }
 
     fun effectiveLocation(): GeoPoint = location ?: GeoPoint.CAIRO
+
+    // --- إعدادات الحساب ---
+    /** رمز الدولة المختار أو المنقول من 1.3.1؛ null = يُستنتج من المنطقة الزمنية. */
+    var countryCode: String?
+        get() = prefs.getString(KEY_COUNTRY, null)
+        set(value) = prefs.edit { if (value == null) remove(KEY_COUNTRY) else putString(KEY_COUNTRY, value.uppercase()) }
+
+    /** طريقة اختارها المستخدم يدوياً؛ null = حسب الدولة. */
+    var calcMethod: CalcMethod?
+        get() = prefs.getString(KEY_METHOD, null)?.let { runCatching { CalcMethod.valueOf(it) }.getOrNull() }
+        set(value) = prefs.edit { if (value == null) remove(KEY_METHOD) else putString(KEY_METHOD, value.name) }
+
+    var asrSchool: AsrSchool
+        get() = prefs.getString(KEY_ASR, null)?.let { runCatching { AsrSchool.valueOf(it) }.getOrNull() } ?: AsrSchool.SHAFI
+        set(value) = prefs.edit { putString(KEY_ASR, value.name) }
+
+    var hijriOffset: Int
+        get() = prefs.getInt(KEY_HIJRI_OFFSET, 0).coerceIn(-1, 1)
+        set(value) = prefs.edit { putInt(KEY_HIJRI_OFFSET, value.coerceIn(-1, 1)) }
+
+    fun calcSettings(zone: ZoneId = ZoneId.systemDefault()): CalcSettings = CalcSettings(
+        countryCode = countryCode ?: TimeZoneCountry.countryFor(zone.id),
+        method = calcMethod,
+        asr = asrSchool,
+        hijriOffset = hijriOffset,
+    )
 
     fun mode(prayer: AdhanPrayer): AdhanMode =
         prefs.getString("mode_${prayer.name}", null)?.let { runCatching { AdhanMode.valueOf(it) }.getOrNull() }
@@ -110,6 +141,10 @@ class AdhanStore(context: Context) {
         private const val KEY_LAST_REASON = "last_schedule_reason"
         private const val KEY_LAST_SCHEDULE_AT = "last_schedule_at"
         private const val KEY_LOG = "fire_log"
+        private const val KEY_COUNTRY = "calc_country"
+        private const val KEY_METHOD = "calc_method"
+        private const val KEY_ASR = "calc_asr"
+        private const val KEY_HIJRI_OFFSET = "hijri_offset"
         private const val LOG_SIZE = 40
 
         /** أي أذان لنفس الصلاة خلال هذه المدة يُعتبر تكرارًا. */

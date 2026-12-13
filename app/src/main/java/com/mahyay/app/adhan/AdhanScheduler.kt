@@ -29,7 +29,7 @@ object AdhanScheduler {
 
     fun scheduleAll(context: Context, reason: String, now: Instant = Instant.now()) {
         val store = AdhanStore(context)
-        val engine = PrayerTimesEngine()
+        val engine = PrayerTimesEngine.forContext(context)
         val location = store.effectiveLocation()
         for (prayer in AdhanPrayer.entries) {
             if (store.mode(prayer) == AdhanMode.OFF) {
@@ -49,7 +49,7 @@ object AdhanScheduler {
     fun scheduleNext(context: Context, prayer: AdhanPrayer, afterMillis: Long) {
         val store = AdhanStore(context)
         if (store.mode(prayer) == AdhanMode.OFF) return
-        val at = PrayerTimesEngine().nextOccurrence(prayer, store.effectiveLocation(), Instant.ofEpochMilli(afterMillis))
+        val at = PrayerTimesEngine.forContext(context).nextOccurrence(prayer, store.effectiveLocation(), Instant.ofEpochMilli(afterMillis))
         schedule(context, prayer, at.toEpochMilli(), store)
     }
 
