@@ -127,4 +127,30 @@
     <string name="qibla_aligned">أنت متجه إلى القبلة.</string>
     <string name="qibla_turn_right">استدر يميناً %1$d°</string>
     <string name="qibla_turn_left">استدر يساراً %1$d°</string>
+
+    <!-- اليوم: الصلاة القادمة والهجري -->
+    <string name="next_prayer">الصلاة القادمة</string>
+    <string name="next_prayer_line">%1$s %2$s</string>
+    <string name="next_prayer_remaining">متبقٍّ %1$d س و%2$d د</string>
+    <string name="prayer_fajr">الفجر</string>
+    <string name="prayer_dhuhr">الظهر</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string>
+    <string name="prayer_isha">العشاء</string>
+    <string name="hijri_date">%1$d %2$s %3$d هـ</string>
+    <string name="location_near">قرب %1$s</string>
+    <string-array name="hijri_months">
+        <item>محرم</item>
+        <item>صفر</item>
+        <item>ربيع الأول</item>
+        <item>ربيع الآخر</item>
+        <item>جمادى الأولى</item>
+        <item>جمادى الآخرة</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوال</item>
+        <item>ذو القعدة</item>
+        <item>ذو الحجة</item>
+    </string-array>
 </resources>

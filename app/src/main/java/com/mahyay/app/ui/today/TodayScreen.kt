@@ -1,5 +1,18 @@
 package com.mahyay.app.ui.today
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.stringArrayResource
+import com.mahyay.app.adhan.AdhanPrayer
+import com.mahyay.app.adhan.AdhanStore
+import com.mahyay.app.adhan.AndroidHijriCalendar
+import com.mahyay.app.adhan.PrayerTimesEngine
+import com.mahyay.core.domain.Hijri
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -101,6 +114,7 @@ fun TodayScreen(modifier: Modifier = Modifier, onOpenAdhan: () -> Unit = {}) {
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    HijriLine()
                 }
                 if (isDevBuild) {
                     Spacer(Modifier.width(8.dp))
@@ -124,6 +138,19 @@ fun TodayScreen(modifier: Modifier = Modifier, onOpenAdhan: () -> Unit = {}) {
 }
 
 @Composable
+private fun HijriLine() {
+    val context = LocalContext.current
+    val months = stringArrayResource(R.array.hijri_months)
+    val text = remember {
+        val d = LocalDate.now()
+        val h = Hijri.forDate(AndroidHijriCalendar, kotlinx.datetime.LocalDate(d.year, d.monthValue, d.dayOfMonth), AdhanStore(context).hijriOffset)
+        context.getString(R.string.hijri_date, h.day, months[h.month - 1], h.year)
+    }
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** الصلاة القادمة ووقتها والمتبقي عليها، وحالة الأذان إن لم تكن سليمة. */
+@Composable
 private fun AdhanCard(onOpen: () -> Unit) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
@@ -131,24 +158,66 @@ private fun AdhanCard(onOpen: () -> Unit) {
         refresh++
         onPauseOrDispose { }
     }
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Instant.now()
+            delay(30_000)
+        }
+    }
     val level = remember(refresh) { AdhanHealth.overall(AdhanHealth.checks(context)) }
+    val next = remember(refresh, now.epochSecond / 60) { nextPrayer(context, now) }
+    val names = mapOf(
+        AdhanPrayer.FAJR to stringResource(R.string.prayer_fajr),
+        AdhanPrayer.DHUHR to stringResource(R.string.prayer_dhuhr),
+        AdhanPrayer.ASR to stringResource(R.string.prayer_asr),
+        AdhanPrayer.MAGHRIB to stringResource(R.string.prayer_maghrib),
+        AdhanPrayer.ISHA to stringResource(R.string.prayer_isha),
+    )
+    val fmt = remember { DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("ar")) }
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             StatusDot(level)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.section_prayer_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    when (level) {
-                        HealthLevel.OK -> stringResource(R.string.adhan_card_ok)
-                        HealthLevel.WARN -> stringResource(R.string.adhan_card_warn)
-                        HealthLevel.BAD -> stringResource(R.string.adhan_card_bad)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Text(stringResource(R.string.next_prayer), style = MaterialTheme.typography.labelLarge)
+                if (next != null) {
+                    val (prayer, at) = next
+                    val mins = Duration.between(now, at).toMinutes().coerceAtLeast(0)
+                    Text(
+                        stringResource(R.string.next_prayer_line, names.getValue(prayer), at.atZone(ZoneId.systemDefault()).format(fmt)),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Text(
+                        stringResource(R.string.next_prayer_remaining, mins / 60, mins % 60),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (level != HealthLevel.OK) {
+                    Text(
+                        when (level) {
+                            HealthLevel.WARN -> stringResource(R.string.adhan_card_warn)
+                            else -> stringResource(R.string.adhan_card_bad)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
+}
+
+private fun nextPrayer(context: android.content.Context, now: Instant): Pair<AdhanPrayer, Instant>? {
+    val engine = PrayerTimesEngine.forContext(context)
+    val location = AdhanStore(context).effectiveLocation()
+    val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+    for (offset in 0L..1L) {
+        val times = engine.timesFor(location, today.plusDays(offset))
+        AdhanPrayer.entries.map { it to times.getValue(it) }.firstOrNull { it.second.isAfter(now) }?.let { return it }
+    }
+    return null
 }
 
 @Composable

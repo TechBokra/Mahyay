@@ -60,8 +60,10 @@ fun LocationSection(store: AdhanStore, onChanged: () -> Unit) {
 
     val location = store.location
     val city = Cities.byId(store.locationCityId)
+    val near = location?.let { Cities.nearest(com.mahyay.core.model.GeoPoint(it.latitude, it.longitude)) }
     val label = when {
         city != null -> city.nameAr
+        near != null -> stringResource(R.string.location_near, near.nameAr)
         location != null -> String.format(Locale.US, "%.3f، %.3f", location.latitude, location.longitude)
         else -> null
     }

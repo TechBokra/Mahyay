@@ -40,4 +40,14 @@ class CitiesTest {
     fun everyCityCountryResolvesAMethod() {
         Cities.all.forEach { CountryMethodTable.methodFor(it.countryCode) }
     }
+
+    @Test
+    fun nearestCity() {
+        // شرق القاهرة (نحو 29 كم من مركزها): أقرب مدينة القاهرة
+        assertEquals("eg-cairo", Cities.nearest(com.mahyay.core.model.GeoPoint(30.054, 31.537))?.id)
+        // وسط الصحراء الغربية: لا مدينة على بعد 50 كم
+        assertEquals(null, Cities.nearest(com.mahyay.core.model.GeoPoint(26.0, 27.5)))
+        val d = Cities.distanceKm(com.mahyay.core.model.GeoPoint(30.0444, 31.2357), com.mahyay.core.model.GeoPoint(31.2001, 29.9187))
+        assertTrue("cairo-alex=$d", d in 175.0..185.0)
+    }
 }

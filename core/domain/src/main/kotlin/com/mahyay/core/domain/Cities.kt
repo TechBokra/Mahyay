@@ -84,6 +84,22 @@ object Cities {
 
     fun byId(id: String?): City? = id?.let { byId[it] }
 
+    /** أقرب مدينة في القائمة إن كانت على بعد [maxKm] أو أقل، لعرض اسم بدل الإحداثيات. */
+    fun nearest(point: GeoPoint, maxKm: Double = 50.0): City? =
+        all.map { it to distanceKm(point, it.point) }
+            .filter { it.second <= maxKm }
+            .minByOrNull { it.second }?.first
+
+    /** مسافة الدائرة العظمى (هافرساين) بالكيلومتر. */
+    fun distanceKm(a: GeoPoint, b: GeoPoint): Double {
+        fun rad(d: Double) = d * kotlin.math.PI / 180.0
+        val dLat = rad(b.latitude - a.latitude)
+        val dLng = rad(b.longitude - a.longitude)
+        val h = kotlin.math.sin(dLat / 2).let { it * it } +
+            kotlin.math.cos(rad(a.latitude)) * kotlin.math.cos(rad(b.latitude)) * kotlin.math.sin(dLng / 2).let { it * it }
+        return 2 * 6371.0 * kotlin.math.asin(kotlin.math.sqrt(h))
+    }
+
     /** بحث بالاسم العربي، مع تجاهل الهمزات والتاء المربوطة والتشكيل. */
     fun search(query: String): List<City> {
         val q = normalize(query)
