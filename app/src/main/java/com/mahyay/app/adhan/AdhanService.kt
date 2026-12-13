@@ -126,12 +126,16 @@ class AdhanService : Service() {
             Intent(context, AdhanService::class.java).setAction(ACTION_STOP)
 
         /**
-         * الصوت: res/raw/adhan_full_<صلاة> للأذان الكامل (مؤجل لحين حسم الحقوق)،
+         * الصوت: res/raw/adhan_full_<صلاة> إن وُجد، ثم res/raw/adhan_full للأذان الكامل،
          * ثم res/raw/takbir، ثم نغمة المنبّه الافتراضية في النظام.
+         * المصادر والتراخيص (CC BY 4.0): content/LICENSES.md.
          */
         fun soundUri(context: Context, prayer: AdhanPrayer, mode: AdhanMode): Uri {
             val names = buildList {
-                if (mode == AdhanMode.FULL) add("adhan_full_${prayer.name.lowercase()}")
+                if (mode == AdhanMode.FULL) {
+                    add("adhan_full_${prayer.name.lowercase()}")
+                    add("adhan_full")
+                }
                 add("takbir")
             }
             for (name in names) {
