@@ -15,6 +15,14 @@
 | المكتبة | الترخيص | الاستخدام |
 | --- | --- | --- |
 | [adhan-kotlin](https://github.com/batoulapps/adhan-kotlin) (adhan2 0.0.6) | MIT | حساب المواقيت والقبلة |
+| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) 1.9.3 | Apache 2.0 | الواجهة المشتركة لأندرويد والويب |
+| [@js-joda/timezone](https://github.com/js-joda/js-joda) | BSD-3-Clause | المناطق الزمنية في نسخة الويب |
+
+## الخطوط
+
+| الملف | المصدر | الترخيص | ملاحظات |
+| --- | --- | --- | --- |
+| `shared/ui/src/commonMain/composeResources/font/noto_sans_arabic_{regular,medium,bold}.ttf` | Noto Sans Arabic — The Noto Project Authors (github.com/notofonts/arabic)، نُسخ TTF الساكنة من حزمة npm ‏@expo-google-fonts/noto-sans-arabic | SIL Open Font License 1.1 | نص الترخيص كاملاً في `content/fonts/OFL-NotoSansArabic.txt`. يُستخدم في نسخة الويب فقط (أندرويد يستخدم خط النظام). بلا تعديل. |
 
 ## المرجعية الشرعية
 

@@ -39,7 +39,7 @@ jobs:
       # core:model وcore:domain يجب أن تبقيا Kotlin خالصاً (جاهزتين لـ iOS): لا android.* ولا java.time
       - name: Check pure-Kotlin core modules
         run: |
-          if grep -rnE '^import (android\.|java\.time)' core/model/src/main core/domain/src/main; then
+          if grep -rnE '^import (android\.|java\.time)' core/model/src/commonMain core/domain/src/commonMain; then
             echo "::error::android.* or java.time imported in core:model/core:domain"
             exit 1
           fi
@@ -51,7 +51,11 @@ jobs:
         run: ./gradlew lintDebug --stacktrace
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest :core:model:test :core:domain:test --stacktrace
+        run: ./gradlew testDebugUnitTest :core:model:jvmTest :core:domain:jvmTest --stacktrace
+
+      # الحساب نفسه يُبنى للمتصفح (نسخة الويب)
+      - name: Compile core for Web (wasmJs)
+        run: ./gradlew :core:domain:compileKotlinWasmJs --stacktrace
 
       - name: Upload unit test report
         if: always()
@@ -80,6 +84,50 @@ jobs:
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
           retention-days: 14
+
+  # نسخة الويب (Kotlin/Wasm). عند الدفع تُنشر المخرجات في فرع web-preview للمعاينة الخاصة (لا نشر عام).
+  web:
+    name: Web build (wasmJs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build web distribution
+        run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+
+      - name: Precache list for offline
+        run: webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
+
+      - name: Upload web distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahyay-web
+          path: webApp/build/dist/wasmJs/productionExecutable/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Push preview branch
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd webApp/build/dist/wasmJs/productionExecutable
+          echo "${GITHUB_REF_NAME} @ ${GITHUB_SHA}" > BUILD.txt
+          git init -q
+          git checkout -q -b web-preview
+          git add -A
+          git -c user.name="mahyay-ci" -c user.email="ci@users.noreply.github.com" commit -qm "web preview: ${GITHUB_REF_NAME} ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" web-preview
 
   # حزمة إصدار موقّعة لمسار Internal testing — تعمل يدويًا فقط، وتحتاج أسرار المستودع:
   #   UPLOAD_KEYSTORE_BASE64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD
