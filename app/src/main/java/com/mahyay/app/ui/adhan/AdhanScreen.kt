@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +52,10 @@ import com.mahyay.app.adhan.AdhanScheduler
 import com.mahyay.app.adhan.AdhanStore
 import com.mahyay.app.adhan.HealthCheck
 import com.mahyay.app.adhan.HealthLevel
+import com.mahyay.app.R
 import com.mahyay.app.adhan.PrayerTimesEngine
+import androidx.compose.ui.res.stringResource
+import com.mahyay.core.model.AsrSchool
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -80,8 +84,8 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("الأذان", modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("رجوع") } },
+                title = { Text(stringResource(R.string.adhan_title), modifier = Modifier.semantics { heading() }) },
+                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
             )
         },
     ) { padding ->
@@ -95,9 +99,9 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Text(
                 when (overall) {
-                    HealthLevel.OK -> "الأذان سيعمل في موعده على هذا الجهاز."
-                    HealthLevel.WARN -> "الأذان مضبوط، لكن هناك ما قد يؤخره."
-                    HealthLevel.BAD -> "هناك ما يمنع الأذان من العمل في موعده."
+                    HealthLevel.OK -> stringResource(R.string.adhan_health_ok)
+                    HealthLevel.WARN -> stringResource(R.string.adhan_health_warn)
+                    HealthLevel.BAD -> stringResource(R.string.adhan_health_bad)
                 },
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -106,7 +110,7 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 checks.firstOrNull { it.id == "notifications" }?.level == HealthLevel.BAD
             ) {
                 Button(onClick = { notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                    Text("السماح بالإشعارات")
+                    Text(stringResource(R.string.allow_notifications))
                 }
             }
 
@@ -115,7 +119,7 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             AdhanHealth.manufacturerTip()?.let { tip ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("إرشاد خاص بجهازك", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.device_tip_title), style = MaterialTheme.typography.titleSmall)
                         Text(tip, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
@@ -125,22 +129,22 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 OutlinedButton(onClick = {
                     AdhanScheduler.scheduleAll(context, "manual")
                     refresh++
-                    Toast.makeText(context, "أُعيدت الجدولة", Toast.LENGTH_SHORT).show()
-                }) { Text("أعد الجدولة الآن") }
+                    Toast.makeText(context, context.getString(R.string.rescheduled_toast), Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.reschedule_now)) }
                 Button(onClick = {
                     val exact = AdhanScheduler.scheduleTest(context, AdhanPrayer.DHUHR)
                     Toast.makeText(
                         context,
-                        if (exact) "سيُؤذَّن بعد دقيقة. اقفل الشاشة وانتظر." else "بلا تنبيه دقيق: سيصل إشعار خلال دقائق.",
+                        context.getString(if (exact) R.string.test_toast_exact else R.string.test_toast_inexact),
                         Toast.LENGTH_LONG,
                     ).show()
-                }) { Text("جرّب الأذان بعد دقيقة") }
+                }) { Text(stringResource(R.string.test_adhan)) }
             }
 
-            Text("المواقيت اليوم", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.today_times), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             TodayTimes(store)
 
-            Text("الصوت لكل صلاة", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.sound_per_prayer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             AdhanPrayer.entries.forEach { prayer ->
                 PrayerModeRow(prayer, store.mode(prayer)) { mode ->
                     store.setMode(prayer, mode)
@@ -148,8 +152,12 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     refresh++
                 }
             }
+            AdhanSettings(store) {
+                AdhanScheduler.scheduleAll(context, "settings")
+                refresh++
+            }
             Text(
-                "الأذان الكامل يحتاج ملفات صوت مرخَّصة، وإلى أن تُضاف يُشغَّل التكبير.",
+                stringResource(R.string.audio_credit),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -172,9 +180,9 @@ private fun HealthRow(check: HealthCheck, context: Context) {
                         try {
                             context.startActivity(check.fix)
                         } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, "افتح الإعدادات يدويًا", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.open_settings_manually), Toast.LENGTH_SHORT).show()
                         }
-                    }) { Text(check.fixLabel ?: "إصلاح") }
+                    }) { Text(check.fixLabel ?: stringResource(R.string.fix)) }
                 }
             }
         }
@@ -184,9 +192,9 @@ private fun HealthRow(check: HealthCheck, context: Context) {
 @Composable
 fun StatusDot(level: HealthLevel, modifier: Modifier = Modifier) {
     val (color, label) = when (level) {
-        HealthLevel.OK -> Color(0xFF2E7D32) to "سليم"
-        HealthLevel.WARN -> Color(0xFFF9A825) to "تنبيه"
-        HealthLevel.BAD -> Color(0xFFC62828) to "مشكلة"
+        HealthLevel.OK -> Color(0xFF2E7D32) to stringResource(R.string.status_ok)
+        HealthLevel.WARN -> Color(0xFFF9A825) to stringResource(R.string.status_warn)
+        HealthLevel.BAD -> Color(0xFFC62828) to stringResource(R.string.status_bad)
     }
     Surface(
         color = color,
@@ -212,7 +220,7 @@ private fun TodayTimes(store: AdhanStore) {
             }
             if (store.location == null) {
                 Text(
-                    "الموقع غير معروف، فالمواقيت حسب القاهرة.",
+                    stringResource(R.string.location_unknown_cairo),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -227,13 +235,58 @@ private fun PrayerModeRow(prayer: AdhanPrayer, current: AdhanMode, onSelect: (Ad
         Text(prayer.arabicName, style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                AdhanMode.FULL to "أذان كامل",
-                AdhanMode.TAKBIR to "تكبير",
-                AdhanMode.SILENT to "إشعار صامت",
-                AdhanMode.OFF to "إيقاف",
+                AdhanMode.FULL to stringResource(R.string.mode_full),
+                AdhanMode.TAKBIR to stringResource(R.string.mode_takbir),
+                AdhanMode.SILENT to stringResource(R.string.mode_silent),
+                AdhanMode.OFF to stringResource(R.string.mode_off),
             ).forEach { (mode, label) ->
                 FilterChip(selected = current == mode, onClick = { onSelect(mode) }, label = { Text(label) })
             }
+        }
+    }
+}
+
+/** صوت الأذان الكامل، ومذهب العصر، وتعديل التاريخ الهجري. كل تغيير يعيد الجدولة. */
+@Composable
+private fun AdhanSettings(store: AdhanStore, onChanged: () -> Unit) {
+    var voice by remember { mutableStateOf(store.fullAdhanVoice) }
+    var asr by remember { mutableStateOf(store.asrSchool) }
+    var hijri by remember { mutableIntStateOf(store.hijriOffset) }
+
+    Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(
+            "adhan_full" to stringResource(R.string.voice_beirut),
+            "adhan_full_cairo" to stringResource(R.string.voice_cairo),
+        ).forEach { (name, label) ->
+            FilterChip(selected = voice == name, onClick = {
+                store.fullAdhanVoice = name; voice = name; onChanged()
+            }, label = { Text(label) })
+        }
+    }
+
+    Text(stringResource(R.string.asr_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(
+            AsrSchool.SHAFI to stringResource(R.string.asr_shafi),
+            AsrSchool.HANAFI to stringResource(R.string.asr_hanafi),
+        ).forEach { (school, label) ->
+            FilterChip(selected = asr == school, onClick = {
+                store.asrSchool = school; asr = school; onChanged()
+            }, label = { Text(label) })
+        }
+    }
+
+    Text(stringResource(R.string.hijri_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(
+            -1 to stringResource(R.string.hijri_minus),
+            0 to stringResource(R.string.hijri_zero),
+            1 to stringResource(R.string.hijri_plus),
+        ).forEach { (offset, label) ->
+            FilterChip(selected = hijri == offset, onClick = {
+                store.hijriOffset = offset; hijri = offset; onChanged()
+            }, label = { Text(label) })
         }
     }
 }

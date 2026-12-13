@@ -64,7 +64,7 @@ class AthanAlarmReceiver : BroadcastReceiver() {
         when (mode) {
             AdhanMode.OFF -> if (!isTest) return
             AdhanMode.SILENT -> {
-                AdhanNotifications.showPrayerNotification(context, prayer, withSound = false)
+                AdhanNotifications.showPrayerNotification(context, prayer, AdhanMode.SILENT)
                 store.recordFired(prayer, scheduledAt, now, source, played = false)
                 return
             }
@@ -73,8 +73,8 @@ class AthanAlarmReceiver : BroadcastReceiver() {
 
         val started = AdhanService.start(context, prayer, mode, source)
         if (!started) {
-            // بلا إذن دقيق أو منعت المنظومة الخدمة الأمامية: إشعار بصوت القناة.
-            AdhanNotifications.showPrayerNotification(context, prayer, withSound = true)
+            // بلا إذن دقيق أو منعت المنظومة الخدمة الأمامية: إشعار بصوت قناة نوعه (تكبير أو أذان).
+            AdhanNotifications.showPrayerNotification(context, prayer, if (mode == AdhanMode.FULL) AdhanMode.FULL else AdhanMode.TAKBIR)
         }
         store.recordFired(prayer, scheduledAt, now, source + if (started) "" else "-fallback", played = started)
     }

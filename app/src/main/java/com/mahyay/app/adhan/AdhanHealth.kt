@@ -32,8 +32,12 @@ object AdhanHealth {
         // 1) الإشعارات وقناة الأذان
         val notificationsOn = AdhanNotifications.canPost(context)
         val nm = context.getSystemService(NotificationManager::class.java)
-        val channel = nm.getNotificationChannel(AdhanNotifications.CHANNEL_PLAYING)
-        val channelOn = channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+        val store = AdhanStore(context)
+        val usedChannels = AdhanPrayer.entries.map { store.mode(it) }.filter { it != AdhanMode.OFF }
+            .map { AdhanNotifications.channelFor(it) }.distinct()
+        val channelOn = usedChannels.all { id ->
+            nm.getNotificationChannel(id)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
         list += HealthCheck(
             "notifications", "الإشعارات",
             when {
@@ -91,7 +95,6 @@ object AdhanHealth {
         )
 
         // 6) الأذان القادم مجدول فعلًا
-        val store = AdhanStore(context)
         val now = System.currentTimeMillis()
         val active = AdhanPrayer.entries.filter { store.mode(it) != AdhanMode.OFF }
         val scheduled = active.mapNotNull { p -> store.scheduledAt(p)?.takeIf { it > now }?.let { p to it } }

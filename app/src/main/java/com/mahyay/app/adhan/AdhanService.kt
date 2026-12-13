@@ -37,7 +37,7 @@ class AdhanService : Service() {
         val mode = runCatching { AdhanMode.valueOf(intent?.getStringExtra(EXTRA_MODE) ?: "") }
             .getOrDefault(AdhanMode.TAKBIR)
 
-        val notification = AdhanNotifications.playingNotification(this, prayer)
+        val notification = AdhanNotifications.playingNotification(this, prayer, mode)
         ServiceCompat.startForeground(
             this, AdhanNotifications.PLAYING_NOTIFICATION_ID, notification,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
