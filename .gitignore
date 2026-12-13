@@ -1,2 +1,26 @@
+# Gradle / build
+.gradle/
+build/
+/captures
+.externalNativeBuild/
+.cxx/
+
+# Local machine config (SDK path etc.)
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Signing & secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+*.p12
+.env
+
+# Firebase rules tests
 firebase/node_modules/
 firebase/*.log
