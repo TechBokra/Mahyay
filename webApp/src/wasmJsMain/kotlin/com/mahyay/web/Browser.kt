@@ -6,14 +6,16 @@ package com.mahyay.web
 @JsModule("@js-joda/timezone")
 external object JsJodaTimeZoneModule
 
-internal fun storageGet(key: String): String? = js("window.localStorage.getItem(key)")
+// التخزين قد يُرفض (إطار محمي أو وضع خاص)؛ عندها تعمل الصفحة بإعدادات الجلسة فقط ولا تتوقف.
+internal fun storageGet(key: String): String? =
+    js("(() => { try { return window.localStorage.getItem(key); } catch (e) { return (window.__mahyay || {})[key] ?? null; } })()")
 
 internal fun storageSet(key: String, value: String) {
-    js("window.localStorage.setItem(key, value)")
+    js("try { window.localStorage.setItem(key, value); } catch (e) { (window.__mahyay = window.__mahyay || {})[key] = value; }")
 }
 
 internal fun storageRemove(key: String) {
-    js("window.localStorage.removeItem(key)")
+    js("try { window.localStorage.removeItem(key); } catch (e) { if (window.__mahyay) delete window.__mahyay[key]; }")
 }
 
 /** اسم المنطقة الزمنية للمتصفح، مثل Africa/Cairo. */
