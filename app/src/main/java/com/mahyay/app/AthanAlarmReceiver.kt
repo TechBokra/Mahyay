@@ -11,6 +11,7 @@ import com.mahyay.app.adhan.AdhanScheduler
 import com.mahyay.app.adhan.AdhanService
 import com.mahyay.app.adhan.AdhanStore
 import com.mahyay.app.adhan.LegacyMigration
+import com.mahyay.app.adhan.LockState
 
 /**
  * المستقبِل الوحيد لمنبّهات الأذان.
@@ -41,7 +42,7 @@ class AthanAlarmReceiver : BroadcastReceiver() {
         Log.i(TAG, "alarm prayer=$prayer source=$source")
 
         // منبّه قديم وصل قبل أن يعمل التسليم (MY_PACKAGE_REPLACED لم يصل أو تأخر).
-        if (v2Prayer == null && !isTest && !store.legacyMigrationDone) {
+        if (v2Prayer == null && !isTest && !store.legacyMigrationDone && LockState.isUnlocked(context)) {
             LegacyMigration.run(context, reason = "legacy-alarm")
         }
 

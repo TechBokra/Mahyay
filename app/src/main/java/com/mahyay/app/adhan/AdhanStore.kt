@@ -14,8 +14,7 @@ import java.time.ZoneId
  * SharedPreferences لأن المستقبِلات تقرؤها بسرعة ومن أي خيط.
  */
 class AdhanStore(context: Context) {
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = deviceProtectedPrefs(context.applicationContext)
 
     var location: GeoPoint?
         get() {
@@ -138,6 +137,25 @@ class AdhanStore(context: Context) {
         }
 
     companion object {
+        /**
+         * التخزين المحمي بالجهاز: يُقرأ بعد إعادة التشغيل وقبل فتح القفل (LOCKED_BOOT_COMPLETED)،
+         * فيعمل الأذان قبل أن يفتح المستخدم هاتفه. يُنقل إليه ملف الإعدادات القديم مرة واحدة بعد الفتح.
+         */
+        private fun deviceProtectedPrefs(app: Context): SharedPreferences {
+            val dp = app.createDeviceProtectedStorageContext()
+            if (LockState.isUnlocked(app)) {
+                val meta = dp.getSharedPreferences(META_FILE, Context.MODE_PRIVATE)
+                if (!meta.getBoolean(KEY_MOVED, false)) {
+                    dp.moveSharedPreferencesFrom(app, FILE)
+                    meta.edit { putBoolean(KEY_MOVED, true) }
+                }
+            }
+            return dp.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        }
+
+        private const val META_FILE = "mahyay_dp_meta"
+        private const val KEY_MOVED = "adhan_prefs_moved"
+
         const val FILE = "mahyay_adhan"
         private const val KEY_LAT = "lat_bits"
         private const val KEY_LNG = "lng_bits"

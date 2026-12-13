@@ -37,6 +37,7 @@
         <!-- نفس الاسم والـaction في 1.3.1: منبّهاته القديمة تصل إلى هنا بعد التحديث -->
         <receiver
             android:name=".AthanAlarmReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.mahyay.app.ACTION_PLAY_ATHAN" />
@@ -45,8 +46,10 @@
 
         <receiver
             android:name=".adhan.AdhanSystemReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
@@ -58,6 +61,7 @@
 
         <service
             android:name=".adhan.AdhanService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
