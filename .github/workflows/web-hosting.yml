@@ -6,6 +6,7 @@ on:
   # النشر الحي: وسم web-live-* يُدفع بعد موافقة صاحب المنتج (يعمل من أي فرع، ويبقى سجلاً لكل نشر).
   push:
     tags: ["web-live-*"]
+    branches: ["release/web"]
   workflow_dispatch:
     inputs:
       confirm:
@@ -29,7 +30,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'workflow_dispatch' && github.event.inputs.confirm == 'live') ||
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/web-live-'))
+      (github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/web-live-') || github.ref == 'refs/heads/release/web'))
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY != '' }}
     steps:
