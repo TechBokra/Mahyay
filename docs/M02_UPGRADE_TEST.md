@@ -11,7 +11,7 @@
    - `UPLOAD_KEYSTORE_BASE64`، `UPLOAD_STORE_PASSWORD`، `UPLOAD_KEY_ALIAS`، `UPLOAD_KEY_PASSWORD`.
    - لـFCM: `FCM_APP_ID`، `FCM_API_KEY`، `FCM_PROJECT_ID`، `FCM_SENDER_ID`، من تطبيق Android `com.mahyay.app` في `mahyay-445fd`.
 3. مسار Internal testing فيه 1.3.1 (versionCode 27) بالفعل. أُضيف بريد المختبِر إلى قائمة المختبِرين.
-4. AAB برقم versionCode 28 من Actions ← Android CI ← Run workflow على `feature/m02-adhan`. الرفع يدوي إلى Internal testing.
+4. AAB برقم versionCode 100 (الأرقام 28–99 محجوزة لإصلاحات 1.3.x) من Actions ← Android CI ← Run workflow على `feature/m02-adhan`. الرفع يدوي إلى Internal testing.
 
 ## تجهيز الجهاز
 
