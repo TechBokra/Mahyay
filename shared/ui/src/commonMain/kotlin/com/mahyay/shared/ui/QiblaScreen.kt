@@ -35,6 +35,7 @@ import com.mahyay.shared.ui.res.qibla_no_sensor
 import com.mahyay.shared.ui.res.qibla_title
 import com.mahyay.shared.ui.res.qibla_turn_left
 import com.mahyay.shared.ui.res.qibla_turn_right
+import com.mahyay.shared.ui.res.qibla_web_no_compass
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -71,7 +72,7 @@ fun QiblaScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
             Text(stringResource(Res.string.qibla_degrees, qibla.roundToInt()), style = MaterialTheme.typography.titleMedium)
             when (compass) {
                 CompassState.Unavailable ->
-                    Text(stringResource(Res.string.qibla_no_sensor), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    Text(stringResource(if (platform.isWeb) Res.string.qibla_web_no_compass else Res.string.qibla_no_sensor), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 CompassState.NeedsCalibration ->
                     Text(stringResource(Res.string.qibla_calibrate), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 is CompassState.Heading -> {

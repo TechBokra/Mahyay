@@ -46,7 +46,6 @@ import com.mahyay.shared.ui.res.hijri_minus
 import com.mahyay.shared.ui.res.hijri_plus
 import com.mahyay.shared.ui.res.hijri_title
 import com.mahyay.shared.ui.res.hijri_zero
-import com.mahyay.shared.ui.res.location_unknown_cairo
 import com.mahyay.shared.ui.res.mode_full
 import com.mahyay.shared.ui.res.mode_off
 import com.mahyay.shared.ui.res.mode_silent
@@ -146,13 +145,6 @@ private fun TodayTimes(platform: MahyayPlatform, refresh: Int) {
                     Text(prayerName(p), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(formatTime(times[p], zone), style = MaterialTheme.typography.bodyLarge)
                 }
-            }
-            if (platform.location == null) {
-                Text(
-                    stringResource(Res.string.location_unknown_cairo),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
             }
         }
     }
