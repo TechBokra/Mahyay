@@ -26,3 +26,6 @@ firebase/node_modules/
 firebase/*.log
 # Kotlin/JS-Wasm
 kotlin-js-store/
+# مخرجات الويب تُنسخ هنا وقت النشر فقط
+hosting/public/
+hosting/.firebase/

@@ -1,0 +1,72 @@
+name: Web hosting
+
+# معاينة لكل PR على Firebase Hosting، ونشر حي يدوي فقط بعد الموافقة.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "اكتب live للنشر الحي على mahyay-445fd"
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+concurrency:
+  group: web-hosting-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # PR من فرع في المستودع نفسه فقط (الأسرار لا تصل لـ forks)، والنشر الحي بالتأكيد الصريح فقط.
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.confirm == 'live')
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY != '' }}
+    steps:
+      - name: Skip if the deploy key is not set yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::FIREBASE_SERVICE_ACCOUNT_MAHYAY is not set; skipping hosting deploy."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-java@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.HAS_KEY == 'true'
+
+      - name: Build web
+        if: env.HAS_KEY == 'true'
+        run: |
+          ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+          rm -rf hosting/public
+          cp -r webApp/build/dist/wasmJs/productionExecutable hosting/public
+
+      - name: Deploy preview channel
+        if: env.HAS_KEY == 'true' && github.event_name == 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
+          projectId: mahyay-445fd
+          entryPoint: hosting
+          expires: 7d
+
+      - name: Deploy live
+        if: env.HAS_KEY == 'true' && github.event_name == 'workflow_dispatch'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
+          projectId: mahyay-445fd
+          entryPoint: hosting
+          channelId: live
