@@ -116,11 +116,16 @@ fun AdhanScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
             checks.forEach { HealthRow(it, context) }
 
-            AdhanHealth.manufacturerTip()?.let { tip ->
+            AdhanHealth.manufacturerTip(context)?.let { tip ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.device_tip_title), style = MaterialTheme.typography.titleSmall)
                         Text(tip, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                        TextButton(onClick = {
+                            if (!AdhanHealth.openManufacturerSettings(context)) {
+                                Toast.makeText(context, context.getString(R.string.open_settings_manually), Toast.LENGTH_SHORT).show()
+                            }
+                        }) { Text(stringResource(R.string.open_device_settings)) }
                     }
                 }
             }
