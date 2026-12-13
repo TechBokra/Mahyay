@@ -77,7 +77,9 @@
     <string name="qibla_degrees">القبلة على %1$d° من الشمال الحقيقي.</string>
     <string name="qibla_no_location">حدّد موقعك أولاً من شاشة الصلاة، فلا يُعرض اتجاه بلا موقع.</string>
     <string name="qibla_no_sensor">هذا الجهاز بلا بوصلة. استخدم الزاوية أعلاه مع بوصلة أخرى.</string>
-    <string name="qibla_web_no_compass">البوصلة غير متاحة في نسخة الويب بعد. وجّه بوصلة هاتفك على الزاوية أعلاه.</string>
+    <string name="qibla_web_no_compass">لا توجد بوصلة في هذا المتصفح أو الجهاز. افتح الصفحة من متصفح الهاتف، أو وجّه بوصلة على الزاوية أعلاه.</string>
+    <string name="qibla_enable_compass">فعّل البوصلة</string>
+    <string name="qibla_web_approximate">بوصلة المتصفح تقريبية (بضع درجات). للدقة استخدم تطبيق أندرويد.</string>
     <string name="qibla_calibrate">البوصلة تحتاج معايرة: حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات، بعيداً عن المعادن والأجهزة.</string>
     <string name="qibla_aligned">أنت متجه إلى القبلة.</string>
     <string name="qibla_turn_right">استدر يميناً %1$d°</string>

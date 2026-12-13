@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,8 @@ import com.mahyay.shared.ui.res.qibla_title
 import com.mahyay.shared.ui.res.qibla_turn_left
 import com.mahyay.shared.ui.res.qibla_turn_right
 import com.mahyay.shared.ui.res.qibla_web_no_compass
+import com.mahyay.shared.ui.res.qibla_enable_compass
+import com.mahyay.shared.ui.res.qibla_web_approximate
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -75,9 +78,12 @@ fun QiblaScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                     Text(stringResource(if (platform.isWeb) Res.string.qibla_web_no_compass else Res.string.qibla_no_sensor), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 CompassState.NeedsCalibration ->
                     Text(stringResource(Res.string.qibla_calibrate), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                is CompassState.NeedsPermission ->
+                    Button(onClick = compass.request) { Text(stringResource(Res.string.qibla_enable_compass)) }
                 is CompassState.Heading -> {
                     val relative = QiblaCalculator.relativeBearing(qibla, compass.trueDegrees).toFloat()
-                    val aligned = abs(relative) <= 3f
+                    // بوصلة المتصفح بلا تصحيح الانحراف المغناطيسي، فهامش التطابق أوسع.
+                    val aligned = abs(relative) <= (if (compass.approximate) 6f else 3f)
                     val deg = abs(relative).roundToInt()
                     val hint = when {
                         aligned -> stringResource(Res.string.qibla_aligned)
@@ -86,6 +92,14 @@ fun QiblaScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                     }
                     QiblaArrow(relative, aligned, hint)
                     Text(hint, style = MaterialTheme.typography.bodyLarge)
+                    if (compass.approximate) {
+                        Text(
+                            stringResource(Res.string.qibla_web_approximate),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }

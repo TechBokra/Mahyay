@@ -1,6 +1,11 @@
 package com.mahyay.web
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.HijriCalendar
 import com.mahyay.core.domain.TimeZoneCountry
@@ -103,9 +108,28 @@ class WebPlatform : MahyayPlatform {
         )
     }
 
-    /** البوصلة في متصفح الهاتف تأتي لاحقاً؛ تُعرض الزاوية فقط. */
+    /**
+     * بوصلة متصفح الهاتف. تبدأ «غير متاحة» حتى يصل أول قياس، فكمبيوتر بلا حساس يبقى على رسالة الزاوية.
+     * الاتجاه مغناطيسي بلا تصحيح الانحراف، فيُعلَّم تقريبياً.
+     */
     @Composable
-    override fun rememberCompass(): CompassState = CompassState.Unavailable
+    override fun rememberCompass(): CompassState {
+        val support = remember { compassSupport() }
+        var granted by remember { mutableStateOf(support == 1) }
+        var state by remember { mutableStateOf<CompassState>(CompassState.Unavailable) }
+        if (support == 0) return CompassState.Unavailable
+        if (!granted) {
+            return CompassState.NeedsPermission { compassRequestPermission { ok -> granted = ok } }
+        }
+        DisposableEffect(Unit) {
+            compassStart(
+                onHeading = { deg -> state = CompassState.Heading(deg, approximate = true) },
+                onCalibrate = { state = CompassState.NeedsCalibration },
+            )
+            onDispose { compassStop() }
+        }
+        return state
+    }
 
     @Composable
     override fun AdhanControls(refresh: Int, onChanged: () -> Unit) = WebAdhanNotice()

@@ -49,3 +49,50 @@ internal fun geolocate(onOk: (Double, Double) -> Unit, onFail: () -> Unit) {
         """,
     )
 }
+
+/** 0 = لا بوصلة، 1 = deviceorientationabsolute (كروم أندرويد)، 2 = iOS يحتاج إذناً بلمسة. */
+internal fun compassSupport(): Int = js(
+    """(() => {
+        if (typeof window.DeviceOrientationEvent === 'undefined') return 0;
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') return 2;
+        if ('ondeviceorientationabsolute' in window) return 1;
+        return 0;
+    })()""",
+)
+
+/** iOS: يطلب إذن الحركة والاتجاه، ويستدعي [onResult] بالنتيجة. */
+internal fun compassRequestPermission(onResult: (Boolean) -> Unit) {
+    js(
+        """
+        DeviceOrientationEvent.requestPermission()
+            .then((r) => onResult(r === 'granted'))
+            .catch(() => onResult(false));
+        """,
+    )
+}
+
+/**
+ * يبدأ الاستماع لاتجاه الجهاز (مغناطيسي، والهاتف عمودي). iOS: webkitCompassHeading مع دقته؛
+ * أندرويد: alpha من deviceorientationabsolute عكس عقارب الساعة من الشمال.
+ */
+internal fun compassStart(onHeading: (Double) -> Unit, onCalibrate: () -> Unit) {
+    js(
+        """
+        const h = (e) => {
+            if (typeof e.webkitCompassHeading === 'number') {
+                if (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > 20) { onCalibrate(); return; }
+                onHeading(e.webkitCompassHeading);
+                return;
+            }
+            if (e.absolute && e.alpha !== null) onHeading((360 - e.alpha) % 360);
+        };
+        const ev = ('ondeviceorientationabsolute' in window) ? 'deviceorientationabsolute' : 'deviceorientation';
+        window.addEventListener(ev, h, true);
+        window.__mahyayCompass = { ev: ev, h: h };
+        """,
+    )
+}
+
+internal fun compassStop() {
+    js("if (window.__mahyayCompass) { window.removeEventListener(window.__mahyayCompass.ev, window.__mahyayCompass.h, true); window.__mahyayCompass = null; }")
+}

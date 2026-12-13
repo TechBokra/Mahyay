@@ -16,7 +16,12 @@ enum class StatusLevel { OK, WARN, BAD }
 sealed interface CompassState {
     data object Unavailable : CompassState
     data object NeedsCalibration : CompassState
-    data class Heading(val trueDegrees: Double) : CompassState
+
+    /** iOS Safari: الإذن لا يُطلب إلا بلمسة من المستخدم. */
+    data class NeedsPermission(val request: () -> Unit) : CompassState
+
+    /** [approximate]: اتجاه مغناطيسي بلا تصحيح الانحراف (بوصلة المتصفح)، فقد يخطئ بضع درجات. */
+    data class Heading(val trueDegrees: Double, val approximate: Boolean = false) : CompassState
 }
 
 /**
