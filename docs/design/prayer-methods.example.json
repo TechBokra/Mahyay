@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2026-12-13.1",
+  "countries": {
+    "ZZ": {
+      "method": "MUSLIM_WORLD_LEAGUE",
+      "fajrAngle": 16.5,
+      "ishaAngle": 15.5,
+      "adjustments": {
+        "dhuhr": 1,
+        "asr": -2,
+        "maghrib": 3,
+        "isha": -1
+      },
+      "verified": false,
+      "sourceRef": "مثال اصطناعي فقط، بلا معايرة أو مصدر فعلي"
+    }
+  }
+}
