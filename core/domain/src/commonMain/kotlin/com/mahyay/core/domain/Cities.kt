@@ -108,6 +108,7 @@ object Cities {
     }
 
     internal fun normalize(s: String): String = s.trim()
+        .replace(Regex("\\s+"), " ")
         .replace(Regex("[ً-ْـ]"), "")
         .replace(Regex("[أإآ]"), "ا")
         .replace('ة', 'ه')
