@@ -85,6 +85,47 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # نسخة الويب (Kotlin/Wasm). عند الدفع تُنشر المخرجات في فرع web-preview للمعاينة الخاصة (لا نشر عام).
+  web:
+    name: Web build (wasmJs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build web distribution
+        run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+
+      - name: Upload web distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahyay-web
+          path: webApp/build/dist/wasmJs/productionExecutable/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Push preview branch
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd webApp/build/dist/wasmJs/productionExecutable
+          echo "${GITHUB_REF_NAME} @ ${GITHUB_SHA}" > BUILD.txt
+          git init -q
+          git checkout -q -b web-preview
+          git add -A
+          git -c user.name="mahyay-ci" -c user.email="ci@users.noreply.github.com" commit -qm "web preview: ${GITHUB_REF_NAME} ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" web-preview
+
   # حزمة إصدار موقّعة لمسار Internal testing — تعمل يدويًا فقط، وتحتاج أسرار المستودع:
   #   UPLOAD_KEYSTORE_BASE64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD
   #   (اختياري لـFCM) FCM_APP_ID, FCM_API_KEY, FCM_PROJECT_ID, FCM_SENDER_ID

@@ -2,37 +2,21 @@ package com.mahyay.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import com.mahyay.app.ui.adhan.AdhanScreen
-import com.mahyay.app.ui.qibla.QiblaScreen
-import com.mahyay.app.ui.theme.MahyayTheme
-import com.mahyay.app.ui.today.TodayScreen
+import androidx.compose.runtime.remember
+import com.mahyay.app.platform.AndroidPlatform
+import com.mahyay.shared.ui.MahyayApp
 
+/** الشاشات كلها من الواجهة المشتركة (shared:ui)؛ أندرويد يقدّم المنصة فقط. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val isDev = resources.getBoolean(R.bool.is_dev_build)
         setContent {
-            MahyayTheme {
-                var screen by rememberSaveable { mutableStateOf("today") }
-                when (screen) {
-                    "adhan" -> {
-                        BackHandler { screen = "today" }
-                        AdhanScreen(onBack = { screen = "today" }, onOpenQibla = { screen = "qibla" })
-                    }
-                    "qibla" -> {
-                        BackHandler { screen = "adhan" }
-                        QiblaScreen(onBack = { screen = "adhan" })
-                    }
-                    else -> TodayScreen(onOpenAdhan = { screen = "adhan" })
-                }
-            }
+            val platform = remember { AndroidPlatform(this, isDev) }
+            MahyayApp(platform)
         }
     }
 }

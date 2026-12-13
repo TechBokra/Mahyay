@@ -1,0 +1,75 @@
+package com.mahyay.shared.ui
+
+import androidx.compose.runtime.Composable
+import com.mahyay.core.domain.Cities
+import com.mahyay.core.domain.HijriCalendar
+import com.mahyay.core.model.AdhanMode
+import com.mahyay.core.model.AsrSchool
+import com.mahyay.core.model.CalcSettings
+import com.mahyay.core.model.GeoPoint
+import com.mahyay.core.model.Prayer
+import kotlinx.datetime.TimeZone
+
+enum class StatusLevel { OK, WARN, BAD }
+
+/** حالة البوصلة كما تراها الشاشة. في حالة المعايرة لا يُعرض سهم قد يكون خاطئاً. */
+sealed interface CompassState {
+    data object Unavailable : CompassState
+    data object NeedsCalibration : CompassState
+    data class Heading(val trueDegrees: Double) : CompassState
+}
+
+/**
+ * ما يختلف بين أندرويد والويب. الشاشات المشتركة لا تعرف غير هذه الواجهة.
+ * كل تغيير في الإعدادات يمرّ بـ [settingsChanged] لتعيد المنصة الجدولة (أندرويد) أو لا شيء (الويب).
+ */
+interface MahyayPlatform {
+    val isDevBuild: Boolean
+
+    /** الويب: يُحمَّل الخط العربي من الموارد، ولا أذان في الخلفية. */
+    val isWeb: Boolean
+
+    val hijriCalendar: HijriCalendar
+    fun timeZone(): TimeZone
+
+    // ── الإعدادات ──
+    val location: GeoPoint?
+    val cityId: String?
+    fun calcSettings(): CalcSettings
+    fun mode(prayer: Prayer): AdhanMode
+    fun setMode(prayer: Prayer, mode: AdhanMode)
+
+    /** هل للمنصة أصوات أذان كامل يختار منها المستخدم؟ */
+    val supportsVoices: Boolean
+    var fullAdhanVoice: String
+    var asrSchool: AsrSchool
+    var hijriOffset: Int
+    fun saveCity(city: Cities.City)
+    fun settingsChanged(reason: String)
+
+    /** حال الأذان على هذا الجهاز، لبطاقة الرئيسية. */
+    fun adhanStatus(): StatusLevel
+
+    // ── ما يحتاج Compose من المنصة ──
+
+    /** يزيد كلما عاد المستخدم إلى التطبيق (بعد الإعدادات مثلاً) لتُعاد قراءة الحالة. */
+    @Composable
+    fun rememberResumeTick(): Int
+
+    /** يعيد دالة تطلب الإذن عند الحاجة ثم تحدد الموقع وتحفظه، وتستدعي [onDone] بالنتيجة. */
+    @Composable
+    fun rememberLocationRequester(onDone: (Boolean) -> Unit): () -> Unit
+
+    @Composable
+    fun rememberCompass(): CompassState
+
+    /** قسم خاص بالمنصة في شاشة الصلاة: فحص صحة الأذان وتجربته في أندرويد، وتنبيه حدود الويب في الويب. */
+    @Composable
+    fun AdhanControls(refresh: Int, onChanged: () -> Unit)
+
+    @Composable
+    fun BackHandler(enabled: Boolean, onBack: () -> Unit)
+}
+
+/** القاهرة عند غياب الموقع، كما كان 1.3.1 يفعل، والشاشة تقول ذلك صراحة. */
+val CAIRO = GeoPoint(30.0444, 31.2357)

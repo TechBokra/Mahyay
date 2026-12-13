@@ -101,6 +101,7 @@ dependencies {
 
     // M02
     implementation(project(":core:notifications"))
+    implementation(project(":shared:ui"))
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)

@@ -1,111 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- نصوص أندرويد فقط. نصوص الشاشات المشتركة في shared/ui/src/commonMain/composeResources. -->
 <resources>
     <string name="app_name">مَحيّاي</string>
 
-    <!-- شاشة «اليوم» -->
-    <string name="today_title">اليوم</string>
-    <string name="today_greeting">السلام عليكم</string>
-    <string name="today_subtitle">رفيقك في عبادتك اليومية</string>
-    <string name="dev_build_badge">نسخة تطوير</string>
-    <string name="coming_soon">قريبًا</string>
-
-    <string name="section_prayer_title">الصلاة</string>
-    <string name="section_prayer_body">مواقيت الصلاة والأذان.</string>
-    <string name="adhan_card_ok">الأذان مضبوط ويعمل في موعده.</string>
-    <string name="adhan_card_warn">الأذان مضبوط، وهناك ما قد يؤخره. اضغط للتفاصيل.</string>
-    <string name="adhan_card_bad">هناك ما يمنع الأذان. اضغط لإصلاحه.</string>
-
-    <!-- الأذان -->
-    <string name="section_adhkar_title">الأذكار</string>
-    <string name="section_adhkar_body">أذكار الصباح والمساء وما بعد الصلاة.</string>
-    <string name="section_wird_title">الورد اليومي</string>
-    <string name="section_wird_body">وردك من القرآن ومتابعة تقدّمك.</string>
-    <string name="section_log_title">سجلّي</string>
-    <string name="section_log_body">سجل استخدامك الشخصي على جهازك.</string>
-
-    <!-- شاشة الأذان -->
-    <string name="adhan_title">الأذان</string>
-    <string name="back">رجوع</string>
+    <!-- صحة الأذان وتجربته (أندرويد) -->
     <string name="adhan_health_ok">الأذان سيعمل في موعده على هذا الجهاز.</string>
     <string name="adhan_health_warn">الأذان مضبوط، لكن هناك ما قد يؤخره.</string>
     <string name="adhan_health_bad">هناك ما يمنع الأذان من العمل في موعده.</string>
     <string name="allow_notifications">السماح بالإشعارات</string>
     <string name="device_tip_title">إرشاد خاص بجهازك</string>
+    <string name="open_device_settings">افتح إعداد الشركة المصنّعة</string>
     <string name="reschedule_now">أعد الجدولة الآن</string>
     <string name="rescheduled_toast">أُعيدت الجدولة</string>
     <string name="test_adhan">جرّب الأذان بعد دقيقة</string>
     <string name="test_toast_exact">سيُؤذَّن بعد دقيقة. اقفل الشاشة وانتظر.</string>
     <string name="test_toast_inexact">بلا تنبيه دقيق: سيصل إشعار خلال دقائق.</string>
-    <string name="today_times">المواقيت اليوم</string>
-    <string name="sound_per_prayer">الصوت لكل صلاة</string>
-    <string name="mode_full">أذان كامل</string>
-    <string name="mode_takbir">تكبير</string>
-    <string name="mode_silent">إشعار صامت</string>
-    <string name="mode_off">إيقاف</string>
-    <string name="location_unknown_cairo">الموقع غير معروف، فالمواقيت حسب القاهرة.</string>
     <string name="open_settings_manually">افتح الإعدادات يدويًا</string>
     <string name="fix">إصلاح</string>
-    <string name="status_ok">سليم</string>
-    <string name="status_warn">تنبيه</string>
-    <string name="status_bad">مشكلة</string>
-    <string name="voice_title">صوت الأذان الكامل</string>
-    <string name="voice_beirut">بيروت</string>
-    <string name="voice_cairo">القاهرة (خان الخليلي)</string>
-    <string name="asr_title">وقت العصر</string>
-    <string name="asr_shafi">الجمهور (شافعي، مالكي، حنبلي)</string>
-    <string name="asr_hanafi">حنفي</string>
-    <string name="hijri_title">تعديل التاريخ الهجري</string>
-    <string name="hijri_minus">يوم أقل</string>
-    <string name="hijri_zero">بلا تعديل</string>
-    <string name="hijri_plus">يوم أكثر</string>
-    <string name="audio_credit">تسجيلات الأذان: The_Sound_Side على Freesound (CC BY 4.0)، و3bagbrew على Freesound (CC0)، بعد معالجة. أذان الفجر حالياً هو الأذان العادي.</string>
-
-    <!-- صحة الأذان -->
-    <string name="open_device_settings">افتح إعداد الشركة المصنّعة</string>
-
-    <!-- الموقع -->
-    <string name="location_title">الموقع</string>
-    <string name="location_current">المواقيت حسب: %1$s</string>
-    <string name="location_use_mine">استخدم موقعي</string>
-    <string name="location_busy">جارٍ تحديد الموقع…</string>
-    <string name="location_pick_city">اختر مدينة</string>
-    <string name="location_search">ابحث باسم المدينة</string>
-    <string name="location_failed">تعذّر تحديد الموقع. فعّل خدمة الموقع أو اختر مدينة.</string>
-    <string name="cancel">إلغاء</string>
-
-    <!-- القبلة -->
-    <string name="qibla_title">القبلة</string>
-    <string name="qibla_degrees">القبلة على %1$d° من الشمال الحقيقي.</string>
-    <string name="qibla_no_location">حدّد موقعك أولاً من شاشة الأذان، فلا يُعرض اتجاه بلا موقع.</string>
-    <string name="qibla_no_sensor">هذا الجهاز بلا بوصلة. استخدم الزاوية أعلاه مع بوصلة أخرى.</string>
-    <string name="qibla_calibrate">البوصلة تحتاج معايرة: حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات، بعيداً عن المعادن والأجهزة.</string>
-    <string name="qibla_aligned">أنت متجه إلى القبلة.</string>
-    <string name="qibla_turn_right">استدر يميناً %1$d°</string>
-    <string name="qibla_turn_left">استدر يساراً %1$d°</string>
-
-    <!-- اليوم: الصلاة القادمة والهجري -->
-    <string name="next_prayer">الصلاة القادمة</string>
-    <string name="next_prayer_line">%1$s %2$s</string>
-    <string name="next_prayer_remaining">متبقٍّ %1$d س و%2$d د</string>
-    <string name="prayer_fajr">الفجر</string>
-    <string name="prayer_dhuhr">الظهر</string>
-    <string name="prayer_asr">العصر</string>
-    <string name="prayer_maghrib">المغرب</string>
-    <string name="prayer_isha">العشاء</string>
-    <string name="hijri_date">%1$d %2$s %3$d هـ</string>
-    <string name="location_near">قرب %1$s</string>
-    <string-array name="hijri_months">
-        <item>محرم</item>
-        <item>صفر</item>
-        <item>ربيع الأول</item>
-        <item>ربيع الآخر</item>
-        <item>جمادى الأولى</item>
-        <item>جمادى الآخرة</item>
-        <item>رجب</item>
-        <item>شعبان</item>
-        <item>رمضان</item>
-        <item>شوال</item>
-        <item>ذو القعدة</item>
-        <item>ذو الحجة</item>
-    </string-array>
 </resources>

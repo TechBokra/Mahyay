@@ -24,3 +24,5 @@ google-services.json
 # Firebase rules tests
 firebase/node_modules/
 firebase/*.log
+# Kotlin/JS-Wasm
+kotlin-js-store/

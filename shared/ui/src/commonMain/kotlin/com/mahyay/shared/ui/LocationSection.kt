@@ -1,13 +1,10 @@
-package com.mahyay.app.ui.adhan
+package com.mahyay.shared.ui
 
-import android.Manifest
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,62 +24,71 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.mahyay.app.R
-import com.mahyay.app.adhan.AdhanStore
-import com.mahyay.app.adhan.LocationFetcher
 import com.mahyay.core.domain.Cities
-import java.util.Locale
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.cancel
+import com.mahyay.shared.ui.res.location_busy
+import com.mahyay.shared.ui.res.location_current
+import com.mahyay.shared.ui.res.location_failed
+import com.mahyay.shared.ui.res.location_near
+import com.mahyay.shared.ui.res.location_pick_city
+import com.mahyay.shared.ui.res.location_search
+import com.mahyay.shared.ui.res.location_title
+import com.mahyay.shared.ui.res.location_unknown_cairo
+import com.mahyay.shared.ui.res.location_use_mine
+import org.jetbrains.compose.resources.stringResource
 
-/** الموقع: GPS مرة واحدة أو اختيار مدينة. بلا موقع يُقال صراحة إن المواقيت حسب القاهرة. */
+/** الموقع: من الجهاز مرة واحدة، أو اختيار مدينة. بلا موقع يُقال صراحة إن المواقيت حسب القاهرة. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LocationSection(store: AdhanStore, onChanged: () -> Unit) {
-    val context = LocalContext.current
+fun LocationSection(platform: MahyayPlatform, onChanged: () -> Unit) {
     var showCities by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var version by remember { mutableStateOf(0) }
 
-    fun fetch() {
-        busy = true
-        LocationFetcher.fetchAndSave(context) { ok ->
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                busy = false
-                if (!ok) Toast.makeText(context, context.getString(R.string.location_failed), Toast.LENGTH_LONG).show()
-                onChanged()
-            }
-        }
+    val request = platform.rememberLocationRequester { ok ->
+        busy = false
+        failed = !ok
+        if (!ok) showCities = true
+        version++
+        onChanged()
     }
 
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) fetch() else showCities = true
-    }
-
-    val location = store.location
-    val city = Cities.byId(store.locationCityId)
-    val near = location?.let { Cities.nearest(com.mahyay.core.model.GeoPoint(it.latitude, it.longitude)) }
+    val location = remember(version) { platform.location }
+    val city = remember(version) { Cities.byId(platform.cityId) }
+    val near = location?.let { Cities.nearest(it) }
     val label = when {
         city != null -> city.nameAr
-        near != null -> stringResource(R.string.location_near, near.nameAr)
-        location != null -> String.format(Locale.US, "%.3f، %.3f", location.latitude, location.longitude)
+        near != null -> stringResource(Res.string.location_near, near.nameAr)
+        location != null -> formatCoord(location.latitude, location.longitude)
         else -> null
     }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.location_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.location_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                if (label != null) stringResource(R.string.location_current, label)
-                else stringResource(R.string.location_unknown_cairo),
+                if (label != null) stringResource(Res.string.location_current, label)
+                else stringResource(Res.string.location_unknown_cairo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (label == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (failed) {
+                Text(
+                    stringResource(Res.string.location_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy, onClick = {
-                    if (LocationFetcher.hasPermission(context)) fetch()
-                    else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                }) { Text(stringResource(if (busy) R.string.location_busy else R.string.location_use_mine)) }
-                OutlinedButton(onClick = { showCities = true }) { Text(stringResource(R.string.location_pick_city)) }
+                    busy = true
+                    failed = false
+                    request()
+                }) { Text(stringResource(if (busy) Res.string.location_busy else Res.string.location_use_mine)) }
+                OutlinedButton(onClick = { showCities = true }) { Text(stringResource(Res.string.location_pick_city)) }
             }
         }
     }
@@ -91,8 +97,10 @@ fun LocationSection(store: AdhanStore, onChanged: () -> Unit) {
         CityPicker(
             onDismiss = { showCities = false },
             onPick = { c ->
-                LocationFetcher.saveCity(context, c)
+                platform.saveCity(c)
                 showCities = false
+                failed = false
+                version++
                 onChanged()
             },
         )
@@ -105,13 +113,13 @@ private fun CityPicker(onDismiss: () -> Unit, onPick: (Cities.City) -> Unit) {
     val results = remember(query) { Cities.search(query) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.location_pick_city)) },
+        title = { Text(stringResource(Res.string.location_pick_city)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.location_search)) },
+                    label = { Text(stringResource(Res.string.location_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -129,6 +137,6 @@ private fun CityPicker(onDismiss: () -> Unit, onPick: (Cities.City) -> Unit) {
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

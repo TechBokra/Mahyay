@@ -1,0 +1,226 @@
+package com.mahyay.shared.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.mahyay.core.domain.Hijri
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.adhan_card_bad
+import com.mahyay.shared.ui.res.adhan_card_warn
+import com.mahyay.shared.ui.res.coming_soon
+import com.mahyay.shared.ui.res.dev_build_badge
+import com.mahyay.shared.ui.res.gregorian_date
+import com.mahyay.shared.ui.res.gregorian_months
+import com.mahyay.shared.ui.res.hijri_date
+import com.mahyay.shared.ui.res.hijri_months
+import com.mahyay.shared.ui.res.next_prayer
+import com.mahyay.shared.ui.res.next_prayer_line
+import com.mahyay.shared.ui.res.next_prayer_remaining
+import com.mahyay.shared.ui.res.section_adhkar_body
+import com.mahyay.shared.ui.res.section_adhkar_title
+import com.mahyay.shared.ui.res.section_log_body
+import com.mahyay.shared.ui.res.section_log_title
+import com.mahyay.shared.ui.res.section_wird_body
+import com.mahyay.shared.ui.res.section_wird_title
+import com.mahyay.shared.ui.res.status_bad
+import com.mahyay.shared.ui.res.status_ok
+import com.mahyay.shared.ui.res.status_warn
+import com.mahyay.shared.ui.res.today_greeting
+import com.mahyay.shared.ui.res.today_subtitle
+import com.mahyay.shared.ui.res.today_title
+import com.mahyay.shared.ui.res.web_badge
+import com.mahyay.shared.ui.res.weekdays
+import kotlinx.coroutines.delay
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+
+private val todaySections: List<Pair<StringResource, StringResource>> = listOf(
+    Res.string.section_adhkar_title to Res.string.section_adhkar_body,
+    Res.string.section_wird_title to Res.string.section_wird_body,
+    Res.string.section_log_title to Res.string.section_log_body,
+)
+
+/** شاشة «اليوم»: التاريخان، والصلاة القادمة، وأقسام قادمة. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Modifier = Modifier) {
+    val tick = platform.rememberResumeTick()
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Clock.System.now()
+            delay(30_000)
+        }
+    }
+    val zone = platform.timeZone()
+    val date = now.toLocalDateTime(zone).date
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(Res.string.today_title), modifier = Modifier.semantics { heading() }) },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.today_greeting), style = MaterialTheme.typography.headlineSmall)
+                        val weekdays = stringArrayResource(Res.array.weekdays)
+                        val months = stringArrayResource(Res.array.gregorian_months)
+                        Text(
+                            stringResource(
+                                Res.string.gregorian_date,
+                                weekdays[date.dayOfWeek.ordinal],
+                                date.day,
+                                months[date.month.number - 1],
+                                date.year,
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        val hijri = remember(date, tick) { Hijri.forDate(platform.hijriCalendar, date, platform.hijriOffset) }
+                        val hMonths = stringArrayResource(Res.array.hijri_months)
+                        Text(
+                            stringResource(Res.string.hijri_date, hijri.day, hMonths[hijri.month - 1], hijri.year),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    val badge = when {
+                        platform.isWeb -> Res.string.web_badge
+                        platform.isDevBuild -> Res.string.dev_build_badge
+                        else -> null
+                    }
+                    if (badge != null) {
+                        Spacer(Modifier.width(8.dp))
+                        AssistChip(onClick = {}, label = { Text(stringResource(badge)) })
+                    }
+                }
+                Text(
+                    stringResource(Res.string.today_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                NextPrayerCard(platform, now, tick, onOpenPrayer)
+                todaySections.forEach { (title, body) -> ComingSoonCard(title, body) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextPrayerCard(platform: MahyayPlatform, now: kotlin.time.Instant, tick: Int, onOpen: () -> Unit) {
+    val minute = now.epochSeconds / 60
+    val next = remember(minute, tick) { platform.nextPrayer(now) }
+    val level = remember(tick) { platform.adhanStatus() }
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatusDot(level)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.next_prayer), style = MaterialTheme.typography.labelLarge)
+                if (next != null) {
+                    val (prayer, at) = next
+                    val mins = ((at - now).inWholeMinutes).coerceAtLeast(0)
+                    Text(
+                        stringResource(Res.string.next_prayer_line, prayerName(prayer), formatTime(at, platform.timeZone())),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Text(
+                        stringResource(Res.string.next_prayer_remaining, (mins / 60).toInt(), (mins % 60).toInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (level != StatusLevel.OK) {
+                    Text(
+                        stringResource(if (level == StatusLevel.WARN) Res.string.adhan_card_warn else Res.string.adhan_card_bad),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComingSoonCard(title: StringResource, body: StringResource) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(Res.string.coming_soon),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+fun StatusDot(level: StatusLevel, modifier: Modifier = Modifier) {
+    val (color, label) = when (level) {
+        StatusLevel.OK -> Color(0xFF2E7D32) to stringResource(Res.string.status_ok)
+        StatusLevel.WARN -> Color(0xFFF9A825) to stringResource(Res.string.status_warn)
+        StatusLevel.BAD -> Color(0xFFC62828) to stringResource(Res.string.status_bad)
+    }
+    Surface(
+        color = color,
+        shape = CircleShape,
+        modifier = modifier
+            .size(14.dp)
+            .semantics { contentDescription = label },
+    ) {}
+}
