@@ -80,6 +80,7 @@ class AndroidPlatform(
 
     override val isWeb = false
     override val fallbackToCairo = true
+    override val legalBaseUrl = "https://mahyay.tech-bokra.com/"
     override val hijriCalendar: HijriCalendar = AndroidHijriCalendar
     override fun timeZone(): TimeZone = TimeZone.currentSystemDefault()
 

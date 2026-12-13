@@ -69,6 +69,8 @@
     <string name="m_18_18">فجر وعشاء 18°</string>
     <string name="location_unknown_web">لم تُحدَّد مدينتك بعد، فلا تُعرض المواقيت.</string>
     <string name="pick_city_prompt">حدّد مدينتك لعرض المواقيت</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="terms_of_use">شروط الاستخدام</string>
     <string name="status_ok">سليم</string>
     <string name="status_warn">تنبيه</string>
     <string name="status_bad">مشكلة</string>

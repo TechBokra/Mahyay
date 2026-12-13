@@ -41,6 +41,9 @@ interface MahyayPlatform {
      */
     val fallbackToCairo: Boolean
 
+    /** أصل صفحات الخصوصية والشروط: نسبي في الويب، والنطاق المنشور في أندرويد. */
+    val legalBaseUrl: String
+
     val hijriCalendar: HijriCalendar
     fun timeZone(): TimeZone
 
