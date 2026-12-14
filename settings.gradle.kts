@@ -44,6 +44,7 @@ rootProject.name = "Mahyay"
 include(":app")
 include(":core:model")
 include(":core:domain")
+include(":core:content")
 include(":core:notifications")
 include(":shared:ui")
 include(":webApp")

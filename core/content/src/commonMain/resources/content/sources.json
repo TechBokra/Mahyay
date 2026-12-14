@@ -1,0 +1,22 @@
+[
+  {
+    "id": "tanzil",
+    "title": "Tanzil Quran Text",
+    "publisher": "Tanzil Project",
+    "url": "https://tanzil.net/",
+    "license": "CC BY 3.0 مع شروط تنزيل للنسخ الحرفي دون تعديل",
+    "licenseUrl": "https://tanzil.net/docs/Text_License",
+    "commercialUse": "Allowed",
+    "attribution": "Tanzil Project — https://tanzil.net/ — https://creativecommons.org/licenses/by/3.0/ — يلزم إرفاق إشعار الحقوق الكامل مع النسخ."
+  },
+  {
+    "id": "dar-alifta",
+    "title": "فتاوى دار الإفتاء المصرية",
+    "publisher": "دار الإفتاء المصرية",
+    "url": "https://www.dar-alifta.org/ar/fatwa",
+    "license": "جميع الحقوق محفوظة، الإذن التجاري غير مؤكد",
+    "licenseUrl": "https://www.dar-alifta.org/ar/fatwa",
+    "commercialUse": "Pending",
+    "attribution": "دار الإفتاء المصرية، رقم الفتوى ورابطها. صيغة النسبة بانتظار تأكيد الدار."
+  }
+]
