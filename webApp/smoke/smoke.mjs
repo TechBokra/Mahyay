@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
     }
     if (selftest && (path === '/' || path === '/index.html')) {
       const html = await readFile(resolve(dist, 'index.html'), 'utf8');
-      const late = '<script>setTimeout(() => { const s = document.createElement("script"); s.src = "/late-selftest.js"; document.head.append(s); }, 1500)</script>';
+      const late = '<script>setTimeout(() => { const s = document.createElement("script"); s.src = "/late-selftest.js"; document.head.append(s); }, 300)</script>';
       res.writeHead(200, { 'Content-Type': types['.html'] });
       return res.end(html.replace('</body>', late + '</body>'));
     }
