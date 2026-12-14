@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -69,6 +70,16 @@ class PrayerDayEdgeTest {
             checkPlan(instant - 1.seconds, zone, days[1], times)
             checkPlan(instant, zone, days[1], times)
             checkPlan(instant + 1.seconds, zone, days[1], times)
+            if (change.duration.isNegative) {
+                // الساعة المكررة: لحظتان مختلفتان لهما الوقت المحلي نفسه، والخطة واحدة لهما.
+                val half = change.duration.abs().toMinutes().minutes / 2
+                val first = instant - half
+                val second = instant + half
+                assertEquals("$id $change", first.toLocalDateTime(zone), second.toLocalDateTime(zone))
+                assertEquals("$id $change", change.duration.abs().toMinutes().minutes, second - first)
+                checkPlan(first, zone, days[1], times)
+                checkPlan(second, zone, days[1], times)
+            }
         }
     }
 
