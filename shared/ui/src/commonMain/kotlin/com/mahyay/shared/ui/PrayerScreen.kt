@@ -27,6 +27,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +84,6 @@ import com.mahyay.shared.ui.res.m_tunisia
 import com.mahyay.shared.ui.res.m_18_18
 import com.mahyay.core.domain.CountryMethodTable
 import com.mahyay.core.model.CalcMethod
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.heightIn
@@ -327,21 +328,18 @@ private fun MethodSetting(platform: MahyayPlatform, onChanged: () -> Unit) {
                             open = false
                             onChanged()
                         }
+                        // نقطة تركيز واحدة للصف كله: الاسم والحالة يُعلنان معاً على أندرويد والويب.
                         Row(
-                            Modifier.fillMaxWidth().clickable(onClick = pick).padding(vertical = 4.dp),
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(selected = chosen == m, onClick = pick, role = Role.RadioButton)
+                                .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val label = if (m == null) {
                                 stringResource(Res.string.method_auto_short, methodName(auto))
                             } else methodName(m)
-                            RadioButton(
-                                selected = chosen == m,
-                                onClick = pick,
-                                // يدمج الويب اسم الصف مع وصف الزر، فيتكرر الاسم إن أضفناه هناك.
-                                modifier = if (platform.isWeb) Modifier else Modifier.semantics {
-                                    contentDescription = label
-                                },
-                            )
+                            RadioButton(selected = chosen == m, onClick = null)
                             Text(label, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
