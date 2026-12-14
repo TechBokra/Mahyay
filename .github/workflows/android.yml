@@ -108,6 +108,30 @@ jobs:
       - name: Precache list for offline
         run: webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.14.0'
+          package-manager-cache: false
+
+      - name: Smoke test the local web distribution
+        working-directory: webApp/smoke
+        timeout-minutes: 6
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps --only-shell chromium
+          npm test
+          # الاختبار الذاتي: سكربت متأخر يرجع 404 يجب أن يُفشل الفحص.
+          if SMOKE_SELFTEST=late404 npm test; then echo "::error::smoke test passed despite a late 404"; exit 1; fi
+
+      - name: Upload Chromium screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mahyay-web-smoke
+          path: webApp/smoke/screenshot.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload web distribution
         uses: actions/upload-artifact@v7
         with:

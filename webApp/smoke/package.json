@@ -1,0 +1,10 @@
+{
+  "name": "mahyay-web-smoke",
+  "private": true,
+  "scripts": {
+    "test": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}
