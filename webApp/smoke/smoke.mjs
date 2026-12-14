@@ -32,14 +32,21 @@ const isScript = url => /\.(js|wasm)$/i.test(new URL(url).pathname);
 
 async function check(page, url) {
   // Parse resources in a detached document. The HTML title alone must never pass.
-  const expected = await page.evaluate(xml => {
+  const [appName, todayTimes, nextPrayer] = await page.evaluate(xml => {
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
-    return ['app_name', 'today_times'].map(key => {
+    return ['app_name', 'today_times', 'next_prayer'].map(key => {
       const value = doc.querySelector('string[name="' + key + '"]')?.textContent.trim();
       if (!value) throw new Error('Missing string resource: ' + key);
       return value;
     });
   }, strings);
+  // A new profile has no prayer card until a location is selected.
+  await page.addInitScript(() => {
+    localStorage.setItem('mahyay.lat', '30.0444');
+    localStorage.setItem('mahyay.lng', '31.2357');
+    localStorage.setItem('mahyay.country', 'EG');
+  });
+  const expected = [appName, todayTimes];
   const cdp = await page.context().newCDPSession(page);
   const deadline = performance.now() + 30_000;
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -49,13 +56,11 @@ async function check(page, url) {
   let matched = false;
   let hasText = false;
   let canvas = false;
+  let opened = false;
   while (performance.now() < deadline) {
     const state = await page.evaluate(async () => ({
       registered: Boolean((await navigator.serviceWorker?.getRegistration())?.active),
       text: document.body.innerText.trim(),
-      canvas: [...document.querySelectorAll('#composeApp canvas')].some(element =>
-        element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-        element.clientWidth > 0 && element.clientHeight > 0),
     }));
     const { nodes } = await cdp.send('Accessibility.getFullAXTree');
     const names = nodes
@@ -63,10 +68,17 @@ async function check(page, url) {
       .map(node => node.name?.value?.trim()).filter(Boolean);
     if (performance.now() > deadline) break;
     registered ||= state.registered;
-    canvas = state.canvas;
+    canvas = await page.locator('#composeApp canvas:visible').count() > 0;
     hasText ||= Boolean(state.text || names.length);
     matched ||= expected.some(label => state.text.includes(label) || names.some(name => name.includes(label)));
     if (matched && registered) break;
+    if (!matched && !opened && names.includes(nextPrayer)) {
+      // Compose draws over its accessibility nodes, so click through to the canvas.
+      await page.getByText(nextPrayer).first().click({
+        force: true, timeout: Math.max(1, deadline - performance.now()),
+      });
+      opened = true;
+    }
     await delay(200);
   }
 
