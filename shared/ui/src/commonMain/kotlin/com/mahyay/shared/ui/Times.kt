@@ -41,7 +41,7 @@ fun MahyayPlatform.dayTimes(date: LocalDate): DayTimes? {
 fun MahyayPlatform.displayZone(): TimeZone =
     Cities.byId(cityId)
         ?.let { TimeZoneCountry.zoneFor(it.countryCode) }
-        ?.let { runCatching { TimeZone.of(it) }.getOrNull() }
+        ?.let { zoneFor(it) }
         ?: timeZone()
 
 /** أقرب صلاة لها أذان بعد [now]، اليوم أو غداً. */
