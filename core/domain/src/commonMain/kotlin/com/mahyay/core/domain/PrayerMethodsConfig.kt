@@ -40,6 +40,7 @@ object PrayerMethodsReader {
 
     fun read(text: String?): PrayerMethodsResult {
         if (text == null) return PrayerMethodsResult(null, emptyList())
+        StrictJson.problem(text)?.let { return PrayerMethodsResult(null, listOf("Invalid prayer methods file: $it")) }
         val warnings = mutableListOf<String>()
         val config = try {
             val root = Json.parseToJsonElement(text) as? JsonObject ?: errorIn("root")

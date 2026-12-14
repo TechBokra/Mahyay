@@ -149,4 +149,38 @@ class PrayerMethodsConfigTest {
         assertEquals(PrayerTimesCalculator(corrections = angle).dayTimes(point, date, automatic), adjusted)
         assertEquals(plain[Prayer.FAJR], adjusted[Prayer.FAJR])
     }
+
+    private fun assertRejectedWhole(text: String) {
+        val result = PrayerMethodsReader.read(text)
+        assertNull(result.config)
+        assertEquals(1, result.warnings.size)
+        assertTrue(result.warnings.single(), result.warnings.single().startsWith("Invalid prayer methods file"))
+    }
+
+    @Test
+    fun unquotedValueAnywhereRejectsWholeFile() {
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row()}},"extra":oops}""")
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row(extra = ""","note":tru""")}}}""")
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row()}}} trailing""")
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row()},}}""")
+    }
+
+    @Test
+    fun validUnknownFieldIsStillIgnored() {
+        val r = PrayerMethodsReader.read("""{"schema":1,"version":"v","countries":{"EG":${row()}},"extra":{"a":[1,2.5,true,null,"x\u0041"]}}""")
+        assertTrue(r.warnings.toString(), r.warnings.isEmpty())
+        assertEquals(CalcMethod.DUBAI, r.config!!.countries.getValue("EG").method)
+    }
+
+    @Test
+    fun duplicateCountryRejectsWholeFileInEitherOrder() {
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row()},"EG":${row("NOPE")}}}""")
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row("NOPE")},"EG":${row()}}}""")
+    }
+
+    @Test
+    fun duplicateKeyAtAnyLevelRejectsWholeFile() {
+        assertRejectedWhole("""{"schema":1,"schema":1,"version":"v","countries":{}}""")
+        assertRejectedWhole("""{"schema":1,"version":"v","countries":{"EG":${row(extra = ""","adjustments":{"isha":1,"isha":2}""")}}}""")
+    }
 }
