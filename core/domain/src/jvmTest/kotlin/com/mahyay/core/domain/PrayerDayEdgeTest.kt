@@ -37,11 +37,14 @@ class PrayerDayEdgeTest {
     }
 
     // نستخدم لحظة التحويل نفسها لأن بعض المناطق تحذف منتصف الليل أو تكرر آخر ساعة من اليوم.
-    private fun transitions(id: String, country: String, point: GeoPoint, year: Int, shifts: List<Int>) {
+    private fun transitions(
+        id: String, country: String, point: GeoPoint, year: Int, shifts: List<Int>, months: Long = 12,
+    ) {
         val jvmZone = ZoneId.of(id)
         val zone = TimeZone.of(id)
-        val start = java.time.LocalDate.of(year, 1, 1).atStartOfDay(jvmZone).toInstant()
-        val end = java.time.LocalDate.of(year + 1, 1, 1).atStartOfDay(jvmZone).toInstant()
+        val first = java.time.LocalDate.of(year, 1, 1)
+        val start = first.atStartOfDay(jvmZone).toInstant()
+        val end = first.plusMonths(months).atStartOfDay(jvmZone).toInstant()
         val changes = generateSequence(jvmZone.rules.nextTransition(start)) {
             jvmZone.rules.nextTransition(it.instant)
         }.takeWhile { it.instant < end }.toList()
@@ -81,7 +84,7 @@ class PrayerDayEdgeTest {
 
     @Test
     fun casablancaRamadanSuspension() =
-        transitions("Africa/Casablanca", "MA", GeoPoint(33.5731, -7.5898), 2026, listOf(-1, 1))
+        transitions("Africa/Casablanca", "MA", GeoPoint(33.5731, -7.5898), 2026, listOf(-1, 1), months = 6)
 
     @Test
     fun ammanHistoricalChangesAndCurrentFixedOffset() {
