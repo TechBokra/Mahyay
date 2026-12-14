@@ -89,7 +89,7 @@ class CountryTablesTest {
     fun countriesAreUniqueAndVerifiedSetIsExplicit() {
         val codes = CountryMethodTable.entries.map { it.countryCode }
         assertEquals(codes.size, codes.toSet().size)
-        assertEquals(listOf("EG", "SA", "BH", "DZ"), CountryMethodTable.entries.filter { it.verified }.map { it.countryCode })
+        assertEquals(listOf("EG", "SA", "AE", "QA", "BH", "OM", "JO", "DZ", "PS"), CountryMethodTable.entries.filter { it.verified }.map { it.countryCode })
     }
 
     @Test

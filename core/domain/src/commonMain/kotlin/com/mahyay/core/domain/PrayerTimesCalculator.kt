@@ -92,8 +92,9 @@ class PrayerTimesCalculator(
             ),
         )
         val standard = if (method == CalcMethod.UMM_AL_QURA && ramadan) withUser.copy(ishaInterval = 120) else withUser
-        if (methods == null) return standard
+        // تصحيحات الصف (زوايا ودقائق) تُطبَّق من الجدول المدمج أو من ملف التصحيحات، للطريقة الآلية فقط.
         val entry = automaticEntry(settings) ?: return standard
+        if (entry.fajrAngle == null && entry.ishaAngle == null && entry.adjustments == MethodAdjustments()) return standard
         val offsets = entry.adjustments
         val defaults = standard.methodAdjustments
         return standard.copy(

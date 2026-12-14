@@ -24,18 +24,37 @@ object CountryMethodTable {
     val entries: List<Entry> = listOf(
         Entry("EG", CalcMethod.EGYPTIAN, verified = true, note = "نفس 1.3.1 (Aladhan method=5)"),
         Entry("SA", CalcMethod.UMM_AL_QURA, verified = true, note = "مكة ±1 مع تقويم أم القرى؛ العشاء 120 دقيقة في رمضان"),
-        Entry("AE", CalcMethod.DUBAI, verified = false, note = "Aladhan: ليست رسمية؛ تقابَل بجدول الأوقاف"),
+        Entry(
+            "AE", CalcMethod.DUBAI, verified = true, note = "دبي ±1 شتاءً وصيفاً ورمضان 2026 مع دائرة الشؤون الإسلامية",
+            adjustments = MethodAdjustments(fajr = 0, sunrise = -4, dhuhr = 2, asr = 1, maghrib = 3, isha = 0),
+        ),
         Entry("KW", CalcMethod.KUWAIT, verified = false, note = ""),
-        Entry("QA", CalcMethod.QATAR, verified = false, note = ""),
+        Entry(
+            "QA", CalcMethod.QATAR, verified = true, note = "الدوحة ±1 شتاءً وصيفاً مع دار التقويم القطري",
+            fajrAngle = 18.5, adjustments = MethodAdjustments(fajr = 1, sunrise = 0, dhuhr = 1, asr = 1, maghrib = 2, isha = 2),
+        ),
         Entry("BH", CalcMethod.ANGLES_18_18, verified = true, note = "18°/18° — المنامة ±1 مع إمساكية الوزارة"),
-        Entry("OM", CalcMethod.MUSLIM_WORLD_LEAGUE, verified = false, note = "MWL يتأخر عنه الرسمي 4–6 دقائق في الظهر والعصر والمغرب والعشاء؛ ينتظر عينة موسم ثانٍ"),
-        Entry("JO", CalcMethod.JORDAN, verified = false, note = "18°/18° والمغرب +5"),
-        Entry("MA", CalcMethod.MUSLIM_WORLD_LEAGUE, verified = false, note = "لا طريقة تطابق؛ فروق −4..+6؛ ينتظر عينة موسم ثانٍ"),
+        Entry(
+            "OM", CalcMethod.ANGLES_18_18, verified = true, note = "مسقط ±1 شتاءً وصيفاً مع الوزارة: 18°/18° و+5 للظهر والعصر والمغرب",
+            adjustments = MethodAdjustments(fajr = 0, sunrise = 0, dhuhr = 5, asr = 5, maghrib = 5, isha = 0),
+        ),
+        Entry(
+            "JO", CalcMethod.JORDAN, verified = true, note = "عمّان ±1 شتاءً وصيفاً مع الوزارة: الشروق −7 والمغرب +7",
+            adjustments = MethodAdjustments(fajr = -1, sunrise = -7, dhuhr = 0, asr = 0, maghrib = 7, isha = 0),
+        ),
+        Entry(
+            "MA", CalcMethod.MUSLIM_WORLD_LEAGUE, verified = false,
+            note = "الدار البيضاء ±1 شتاءً فقط (فجر 19° كما في نص الوزارة)؛ ينتظر عينة صيفية رسمية",
+            fajrAngle = 19.0, adjustments = MethodAdjustments(fajr = -1, sunrise = -3, dhuhr = 5, asr = 1, maghrib = 5, isha = 0),
+        ),
         Entry("DZ", CalcMethod.ALGERIA, verified = true, note = "18°/17° والمغرب +3 — الجلفة ±1 مع رزنامة الوزارة"),
         Entry("TN", CalcMethod.TUNISIA, verified = false, note = "18°/18°"),
         Entry("LY", CalcMethod.ANGLES_18_18, verified = false, note = ""),
         Entry("SD", CalcMethod.ANGLES_18_18, verified = false, note = ""),
-        Entry("PS", CalcMethod.ANGLES_18_18, verified = false, note = ""),
+        Entry(
+            "PS", CalcMethod.ANGLES_18_18, verified = true, note = "الأقصى ±1 شتاءً وصيفاً مع دار الإفتاء الفلسطينية",
+            adjustments = MethodAdjustments(fajr = -1, sunrise = -3, dhuhr = -1, asr = -1, maghrib = 6, isha = -1),
+        ),
         Entry("IQ", CalcMethod.MUSLIM_WORLD_LEAGUE, verified = false, note = "مبدئي"),
         Entry("SY", CalcMethod.MUSLIM_WORLD_LEAGUE, verified = false, note = "مبدئي"),
         Entry("LB", CalcMethod.MUSLIM_WORLD_LEAGUE, verified = false, note = "مبدئي"),
