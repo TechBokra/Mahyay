@@ -47,6 +47,9 @@ interface MahyayPlatform {
     val hijriCalendar: HijriCalendar
     fun timeZone(): TimeZone
 
+    /** منطقة زمنية بمعرّفها؛ الويب يصحّحها إن كانت قاعدة المناطق المدمجة أقدم من المتصفح. */
+    fun zoneFor(id: String): TimeZone? = runCatching { TimeZone.of(id) }.getOrNull()
+
     // ── الإعدادات ──
     val location: GeoPoint?
     val cityId: String?

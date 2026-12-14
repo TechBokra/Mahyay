@@ -20,7 +20,11 @@ import com.mahyay.shared.ui.CompassState
 import com.mahyay.shared.ui.MahyayPlatform
 import com.mahyay.shared.ui.StatusLevel
 import com.mahyay.shared.ui.WebAdhanNotice
+import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.offsetAt
+import kotlin.time.Clock
 import kotlinx.datetime.number
 
 /**
@@ -40,10 +44,24 @@ class WebPlatform : MahyayPlatform {
     }
 
     private val zone: TimeZone by lazy {
-        runCatching { TimeZone.of(browserTimeZone()) }.getOrElse { TimeZone.currentSystemDefault() }
+        zoneFor(browserTimeZone()) ?: TimeZone.currentSystemDefault()
     }
 
     override fun timeZone(): TimeZone = zone
+
+    /**
+     * قاعدة المناطق في @js-joda/timezone قد تتأخر عن قرارات الدول (المغرب عاد إلى GMT في 20/09/2026).
+     * المتصفح يتحدّث مع نظامه، فإن اختلف إزاحته الآن عن js-joda نعتمد إزاحة المتصفح الثابتة.
+     */
+    override fun zoneFor(id: String): TimeZone? {
+        val tz = runCatching { TimeZone.of(id) }.getOrNull() ?: return null
+        val now = Clock.System.now()
+        val intl = intlOffsetMinutes(id, now.toEpochMilliseconds().toDouble())
+        if (intl.isNaN()) return tz
+        val browserSeconds = intl.toInt() * 60
+        return if (browserSeconds == tz.offsetAt(now).totalSeconds) tz
+        else FixedOffsetTimeZone(UtcOffset(seconds = browserSeconds))
+    }
 
     private fun get(key: String): String? = storageGet("mahyay.$key")
     private fun put(key: String, value: String?) {
