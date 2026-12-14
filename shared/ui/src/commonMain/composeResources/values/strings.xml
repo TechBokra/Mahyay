@@ -32,6 +32,8 @@
     <string name="today_times">المواقيت اليوم</string>
     <string name="sound_per_prayer">الصوت لكل صلاة</string>
     <string name="mode_full">أذان كامل</string>
+    <string name="mode_description">%1$s، %2$s</string>
+    <string name="method_change_description">تغيير طريقة الحساب</string>
     <string name="mode_takbir">تكبير</string>
     <string name="mode_silent">إشعار صامت</string>
     <string name="mode_off">إيقاف</string>

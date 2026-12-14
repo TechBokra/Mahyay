@@ -27,8 +27,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,8 @@ import com.mahyay.shared.ui.res.hijri_plus
 import com.mahyay.shared.ui.res.hijri_title
 import com.mahyay.shared.ui.res.hijri_zero
 import com.mahyay.shared.ui.res.mode_full
+import com.mahyay.shared.ui.res.mode_description
+import com.mahyay.shared.ui.res.method_change_description
 import com.mahyay.shared.ui.res.mode_off
 import com.mahyay.shared.ui.res.mode_silent
 import com.mahyay.shared.ui.res.mode_takbir
@@ -79,7 +84,6 @@ import com.mahyay.shared.ui.res.m_tunisia
 import com.mahyay.shared.ui.res.m_18_18
 import com.mahyay.core.domain.CountryMethodTable
 import com.mahyay.core.model.CalcMethod
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.heightIn
@@ -188,7 +192,13 @@ private fun PrayerModeRow(prayer: Prayer, current: AdhanMode, onSelect: (AdhanMo
                 AdhanMode.SILENT to stringResource(Res.string.mode_silent),
                 AdhanMode.OFF to stringResource(Res.string.mode_off),
             ).forEach { (mode, label) ->
-                FilterChip(selected = current == mode, onClick = { onSelect(mode) }, label = { Text(label) })
+                val description = stringResource(Res.string.mode_description, prayerName(prayer), label)
+                FilterChip(
+                    selected = current == mode,
+                    onClick = { onSelect(mode) },
+                    label = { Text(label) },
+                    modifier = Modifier.semantics { contentDescription = description },
+                )
             }
         }
     }
@@ -292,7 +302,11 @@ private fun MethodSetting(platform: MahyayPlatform, onChanged: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = { open = true }) { Text(stringResource(Res.string.method_change)) }
+        val description = stringResource(Res.string.method_change_description)
+        TextButton(
+            onClick = { open = true },
+            modifier = Modifier.semantics { contentDescription = description },
+        ) { Text(stringResource(Res.string.method_change)) }
     }
     Text(
         stringResource(Res.string.method_note),
@@ -314,15 +328,19 @@ private fun MethodSetting(platform: MahyayPlatform, onChanged: () -> Unit) {
                             open = false
                             onChanged()
                         }
+                        // نقطة تركيز واحدة للصف كله: الاسم والحالة يُعلنان معاً على أندرويد والويب.
                         Row(
-                            Modifier.fillMaxWidth().clickable(onClick = pick).padding(vertical = 4.dp),
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(selected = chosen == m, onClick = pick, role = Role.RadioButton)
+                                .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = chosen == m, onClick = pick)
-                            Text(
-                                if (m == null) stringResource(Res.string.method_auto_short, methodName(auto)) else methodName(m),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            val label = if (m == null) {
+                                stringResource(Res.string.method_auto_short, methodName(auto))
+                            } else methodName(m)
+                            RadioButton(selected = chosen == m, onClick = null)
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

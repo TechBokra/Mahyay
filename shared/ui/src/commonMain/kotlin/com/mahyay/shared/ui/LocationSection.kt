@@ -131,6 +131,7 @@ private fun CityPicker(onDismiss: () -> Unit, onPick: (Cities.City) -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onPick(c) }
+                                .heightIn(min = 48.dp)
                                 .padding(vertical = 12.dp),
                         )
                     }
