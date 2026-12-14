@@ -14,6 +14,9 @@ object CountryMethodTable {
         val method: CalcMethod,
         val verified: Boolean,
         val note: String,
+        val fajrAngle: Double? = null,
+        val ishaAngle: Double? = null,
+        val adjustments: MethodAdjustments = MethodAdjustments(),
     )
 
     val DEFAULT: CalcMethod = CalcMethod.MUSLIM_WORLD_LEAGUE
@@ -42,6 +45,19 @@ object CountryMethodTable {
     )
 
     private val byCountry: Map<String, Entry> = entries.associateBy { it.countryCode }
+
+    /** Keeps the built-in order, appending codes introduced by the file. */
+    fun merged(config: PrayerMethodsConfig?): List<Entry> {
+        if (config == null || config.countries.isEmpty()) return entries
+        val result = byCountry.toMutableMap()
+        for ((code, row) in config.countries) {
+            result[code] = Entry(
+                code, row.method, row.verified, row.sourceRef,
+                row.fajrAngle, row.ishaAngle, row.adjustments,
+            )
+        }
+        return result.values.toList()
+    }
 
     fun entryFor(countryCode: String?): Entry? = countryCode?.uppercase()?.let { byCountry[it] }
 
