@@ -115,10 +115,13 @@ jobs:
 
       - name: Smoke test the local web distribution
         working-directory: webApp/smoke
+        timeout-minutes: 6
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps --only-shell chromium
           npm test
+          # الاختبار الذاتي: سكربت متأخر يرجع 404 يجب أن يُفشل الفحص.
+          if SMOKE_SELFTEST=late404 npm test; then echo "::error::smoke test passed despite a late 404"; exit 1; fi
 
       - name: Upload Chromium screenshot
         if: always()

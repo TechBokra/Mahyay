@@ -18,6 +18,16 @@ const types = {
 const server = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (selftest && path === '/late-selftest.js') {
+      await delay(4_000);
+      return res.writeHead(404).end();
+    }
+    if (selftest && (path === '/' || path === '/index.html')) {
+      const html = await readFile(resolve(dist, 'index.html'), 'utf8');
+      const late = '<script>setTimeout(() => { const s = document.createElement("script"); s.src = "/late-selftest.js"; document.head.append(s); }, 1500)</script>';
+      res.writeHead(200, { 'Content-Type': types['.html'] });
+      return res.end(html.replace('</body>', late + '</body>'));
+    }
     const file = resolve(dist, path === '/' ? 'index.html' : '.' + path);
     if (!file.startsWith(dist + sep)) return res.writeHead(403).end();
     const data = await readFile(file);
@@ -29,6 +39,40 @@ const server = createServer(async (req, res) => {
 });
 
 const isScript = url => /\.(js|wasm)$/i.test(new URL(url).pathname);
+
+// حد خارجي للفحص كله: لو حجزت الصفحة خيطها فلن يعود evaluate ولا طلب CDP أبداً.
+const WATCHDOG_MS = 90_000;
+const watchdog = setTimeout(() => {
+  console.error(`Smoke test exceeded ${WATCHDOG_MS / 1000}s (page unresponsive?)`);
+  process.exit(1);
+}, WATCHDOG_MS);
+watchdog.unref();
+
+// كل خطوة داخل الحلقة محدودة بما تبقى من المهلة، فلا تعلق خطوة واحدة الفحص.
+function bounded(promise, deadline, what) {
+  const left = deadline - performance.now();
+  if (left <= 0) return Promise.reject(new Error('Deadline passed before ' + what));
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Timed out: ' + what)), left); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+// طلبات JS/Wasm الجارية: لا ينجح الفحص قبل أن تنتهي كلها، حتى ما بدأ متأخراً.
+const pending = new Map();
+const track = (url, step) => {
+  const n = (pending.get(url) ?? 0) + step;
+  if (n > 0) pending.set(url, n); else pending.delete(url);
+};
+async function settle(ms) {
+  const end = performance.now() + ms;
+  while (pending.size && performance.now() < end) await delay(100);
+  if (pending.size) throw new Error('Script requests still pending after ' + ms + 'ms: ' + [...pending.keys()].join(', '));
+}
+
+// اختبار ذاتي: SMOKE_SELFTEST=late404 يحقن طلب سكربت يتأخر ثم يرجع 404، والمتوقع أن يفشل الفحص.
+const selftest = process.env.SMOKE_SELFTEST === 'late404';
 
 async function check(page, url) {
   // Parse resources in a detached document. The HTML title alone must never pass.
@@ -58,17 +102,17 @@ async function check(page, url) {
   let canvas = false;
   let opened = false;
   while (performance.now() < deadline) {
-    const state = await page.evaluate(async () => ({
+    const state = await bounded(page.evaluate(async () => ({
       registered: Boolean((await navigator.serviceWorker?.getRegistration())?.active),
       text: document.body.innerText.trim(),
-    }));
-    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    })), deadline, 'page state');
+    const { nodes } = await bounded(cdp.send('Accessibility.getFullAXTree'), deadline, 'accessibility tree');
     const names = nodes
       .filter(node => !node.ignored && !['RootWebArea', 'WebArea'].includes(node.role?.value))
       .map(node => node.name?.value?.trim()).filter(Boolean);
     if (performance.now() > deadline) break;
     registered ||= state.registered;
-    canvas = await page.locator('#composeApp canvas:visible').count() > 0;
+    canvas = await bounded(page.locator('#composeApp canvas:visible').count(), deadline, 'canvas') > 0;
     hasText ||= Boolean(state.text || names.length);
     matched ||= expected.some(label => state.text.includes(label) || names.some(name => name.includes(label)));
     if (matched && registered) break;
@@ -82,6 +126,9 @@ async function check(page, url) {
     await delay(200);
   }
 
+  // ما بدأ من طلبات أثناء الفحص يجب أن ينتهي بنجاح، وإلا يُعدّ فشلاً.
+  await delay(500);
+  await settle(10_000);
   if (!registered) throw new Error('Service worker not active within 30 seconds');
   if (matched) console.log('Found a shared string in the visible or accessible UI');
   else if (canvas && !hasText) console.log('Canvas only: no DOM or accessibility text; skipping text assertion');
@@ -96,7 +143,10 @@ try {
   const failures = new Set();
   page.on('pageerror', error => failures.add(error.stack || error.message));
   // Context events also cover requests made by the service worker.
+  page.context().on('request', request => { if (isScript(request.url())) track(request.url(), 1); });
+  page.context().on('requestfinished', request => { if (isScript(request.url())) track(request.url(), -1); });
   page.context().on('requestfailed', request => {
+    if (isScript(request.url())) track(request.url(), -1);
     if (isScript(request.url())) failures.add(request.url() + ' ' + request.failure()?.errorText);
   });
   page.context().on('response', response => {
