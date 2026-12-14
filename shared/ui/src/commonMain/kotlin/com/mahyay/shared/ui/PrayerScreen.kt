@@ -337,7 +337,10 @@ private fun MethodSetting(platform: MahyayPlatform, onChanged: () -> Unit) {
                             RadioButton(
                                 selected = chosen == m,
                                 onClick = pick,
-                                modifier = Modifier.semantics { contentDescription = label },
+                                // يدمج الويب اسم الصف مع وصف الزر، فيتكرر الاسم إن أضفناه هناك.
+                                modifier = if (platform.isWeb) Modifier else Modifier.semantics {
+                                    contentDescription = label
+                                },
                             )
                             Text(label, style = MaterialTheme.typography.bodyMedium)
                         }
