@@ -78,8 +78,34 @@ class QuranIndexTest {
             AyahRef(46, 1), AyahRef(51, 31), AyahRef(58, 1), AyahRef(67, 1), AyahRef(78, 1),
         )
         all.forEach { ref -> assertEquals(juz.count { it <= ref }, index.juz(ref)) }
-        assertEquals(15, index.sajdas.size)
-        assertEquals(index.sajdas, all.filter { it in index.sajdas })
+        juz.forEachIndexed { i, first ->
+            assertEquals(first, starts[8 * i])
+            assertEquals(8 * i + 1, index.hizbQuarter(first))
+        }
+    }
+
+    @Test
+    fun sajdasMatchPublishedPositions() {
+        // QuranData.Sajda, Tanzil.info Quran Metadata 1.0 (CC BY 3.0).
+        // https://tanzil.net/res/text/metadata/quran-data.js — positions only.
+        val expected = listOf(
+            AyahRef(7, 206), AyahRef(13, 15), AyahRef(16, 50), AyahRef(17, 109), AyahRef(19, 58),
+            AyahRef(22, 18), AyahRef(22, 77), AyahRef(25, 60), AyahRef(27, 26), AyahRef(32, 15),
+            AyahRef(38, 24), AyahRef(41, 38), AyahRef(53, 62), AyahRef(84, 21), AyahRef(96, 19),
+        )
+        assertEquals(expected, index.sajdas)
+        assertTrue(all.containsAll(expected))
+    }
+
+    @Test
+    fun page502SpansTwoJuz() {
+        val range = index.pageRange(502)
+        assertEquals(PageRange(AyahRef(45, 33), AyahRef(46, 5)), range)
+        for (ref in all.filter { it in range.first..range.last }) {
+            assertEquals(502, index.page(ref))
+            assertEquals(if (ref.surah == 45) 25 else 26, index.juz(ref))
+        }
+        assertEquals(201, index.hizbQuarter(AyahRef(46, 1)))
     }
 
     @Test
