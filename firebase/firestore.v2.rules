@@ -335,6 +335,21 @@ service cloud.firestore {
     }
 
     // M07 v2 — new paths only. No legacy admin override.
+    // Only the trusted Auth lifecycle handler can write a generation.
+    match /followAuth/{uid} {
+      allow read, write: if false;
+    }
+
+    function authPath(uid) {
+      return /databases/$(database)/documents/followAuth/$(uid);
+    }
+
+    function currentAccount() {
+      return isAuthenticated()
+        && request.auth.token.get('m07Generation', null) is string
+        && get(authPath(request.auth.uid)).data.generation == request.auth.token.m07Generation;
+    }
+
     function exactFields(data, fields) {
       return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
     }
@@ -391,17 +406,18 @@ service cloud.firestore {
     }
 
     function profilesAfter(d) {
-      return getAfter(userDoc(d.followerUid)).data.followEpoch == d.followerEpoch
+      return exists(authPath(d.followerUid)) && exists(authPath(d.followedUid))
+        && getAfter(userDoc(d.followerUid)).data.followEpoch == d.followerEpoch
         && getAfter(userDoc(d.followedUid)).data.followEpoch == d.followedEpoch;
     }
 
     match /followLinks/{id} {
-      allow read: if isAuthenticated() && participant(resource.data);
-      allow create: if validLink(id, request.resource.data)
+      allow read: if currentAccount() && participant(resource.data);
+      allow create: if currentAccount() && validLink(id, request.resource.data)
         && isSelf(request.resource.data.followerUid)
         && request.resource.data.status == 'pending'
         && profilesAfter(request.resource.data);
-      allow update: if isAuthenticated() && participant(resource.data)
+      allow update: if currentAccount() && participant(resource.data)
         && validLink(id, request.resource.data)
         && onlyChanged(['status', 'worshipApproved'])
         && ((resource.data.status == 'pending'
@@ -426,7 +442,8 @@ service cloud.firestore {
     }
 
     function canFollow(uid, worship) {
-      return isAuthenticated() && linkUid(request.auth.uid) && linkUid(uid)
+      return currentAccount() && linkUid(request.auth.uid) && linkUid(uid)
+        && exists(authPath(uid))
         && currentEpoch(request.auth.uid) is timestamp && currentEpoch(uid) is timestamp
         && activePair(uid, worship, currentEpoch(request.auth.uid), currentEpoch(uid));
     }

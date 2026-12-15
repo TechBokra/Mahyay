@@ -63,7 +63,7 @@ describe('M07 v2 isolated rules', function () {
       },
     });
     db = Object.fromEntries([owner, follower, stranger, 'admin', 'p', 'alice~bob'].map(uid =>
-      [uid, env.authenticatedContext(uid).firestore()]));
+      [uid, env.authenticatedContext(uid, { m07Generation: 'test-' + uid }).firestore()]));
     db.guest = env.unauthenticatedContext().firestore();
   });
   after(async () => { await env?.cleanup(); });
@@ -73,6 +73,9 @@ describe('M07 v2 isolated rules', function () {
     await env.withSecurityRulesDisabled(async context => {
       const seed = context.firestore();
       const batch = writeBatch(seed);
+      for (const uid of [owner, follower]) {
+        batch.set(doc(seed, 'followAuth/' + uid), { generation: 'test-' + uid });
+      }
       batch.set(doc(seed, 'users/admin'), { role: 'admin' });
       batch.set(doc(seed, 'users/bob'), { role: 'user', followEpoch: basic.followedEpoch });
       batch.set(doc(seed, 'users/alice'), { role: 'user', followEpoch: basic.followerEpoch });
