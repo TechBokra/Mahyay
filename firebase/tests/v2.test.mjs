@@ -76,11 +76,25 @@ describe('M07 v2 isolated rules', function () {
     });
   });
 
-  it('keeps the legacy r2 snapshot in sync with firestore.rules', () => {
-    const legacy = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  it('keeps r2 unchanged except for the explicit collection-group restriction', () => {
+    const legacy = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+      .replaceAll('\r\n', '\n');
+    const oldItems = [
+      '    match /{path=**}/items/{itemId} {',
+      '      allow read: if true;',
+      '      allow write: if isAdmin();',
+      '    }',
+    ].join('\n');
+    assert.ok(legacy.includes(oldItems));
+    const restricted = [
+      '    match /{path=**}/items/{itemId} {',
+      '      // Public collection-group query required by 1.3.1. Direct access is scoped above.',
+      '      allow list: if true;',
+      '    }',
+    ].join('\n');
     const snapshot = rules.replaceAll('\r\n', '\n').split('\n').slice(1).join('\n')
       .replace(/    \/\/ M07 v2 —[^]*?    \/\/ End M07 v2\n/, '');
-    assert.equal(snapshot.trimEnd(), legacy.replaceAll('\r\n', '\n').trimEnd());
+    assert.equal(snapshot.trimEnd(), legacy.replace(oldItems, restricted).trimEnd());
   });
 
   it('a link requires two profiles and cannot target a child identifier alone', async () => {
@@ -135,14 +149,41 @@ describe('M07 v2 isolated rules', function () {
     await assertFails(read(follower, path('progress')));
   });
 
+  it('no pending request survives deleting its sender in the creation batch', async () => {
+    const batch = writeBatch(db[follower]);
+    batch.delete(ref(follower, 'users/alice'));
+    batch.set(ref(follower, pair), basic);
+    await assertFails(batch.commit());
+    assert.ok((await read(follower, 'users/alice')).exists());
+  });
+
+  it('an active broad link grants neither child access nor authority over the other party', async () => {
+    await activate(true);
+    for (const uid of [follower, 'admin', 'p', 'guest']) {
+      await assertFails(list(uid, 'children'));
+      await assertFails(read(uid, path('children')));
+      await assertFails(updateDoc(ref(uid, path('children')), updates.children));
+    }
+    for (const uid of ['admin', stranger, 'guest']) {
+      await assertFails(change(uid, { status: 'revoked', worshipApproved: false }));
+      await assertFails(read(uid, path('worshipLog')));
+      await assertFails(list(uid, 'progress'));
+    }
+    await assertFails(change(follower, { status: 'revoked', worshipApproved: true }));
+    await assertSucceeds(change(owner, { status: 'revoked', worshipApproved: false }));
+    await assertFails(setDoc(ref(follower, pair), broad));
+    await assertFails(change(owner, { status: 'active', worshipApproved: true }));
+    await assertFails(read(follower, path('worshipLog')));
+  });
+
   it('cannot upgrade either scope during cancellation or after revocation', async () => {
     await activate();
     for (const uid of [owner, follower]) {
       await assertFails(change(uid, { status: 'revoked', scope: broad.scope }));
       await assertFails(change(uid, { worshipApproved: true }));
       await assertFails(change(uid, { status: 'pending' }));
-      await assertFails(list(uid === owner ? follower : uid, 'children'));
     }
+    await assertFails(list(follower, 'children'));
     await assertSucceeds(change(owner, { status: 'revoked' }));
     await assertFails(change(owner, { status: 'active', scope: broad.scope, worshipApproved: true }));
     await assertFails(read(follower, path('progress')));
@@ -193,7 +234,7 @@ describe('M07 v2 isolated rules', function () {
   it('child id is not a principal, and role escalation cannot unlock v2', async () => {
     await assertFails(read('p', path('children')));
     await assertFails(updateDoc(ref(owner, 'users/bob'), { role: 'admin' }));
-    await assertFails(setDoc(ref(follower, 'users/alice'), { role: 'admin' }));
+    await assertFails(setDoc(ref(stranger, 'users/carol'), { role: 'admin' }));
     await assertFails(setDoc(ref(owner, path('children') + '/progress/p'), rows.progress));
     await assertFails(read(follower, path('progress')));
   });
