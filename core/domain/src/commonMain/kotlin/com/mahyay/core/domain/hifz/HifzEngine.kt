@@ -67,9 +67,16 @@ class HifzEngine(private val index: QuranIndex, private val calendar: HijriCalen
             is HifzEvent.Advance -> current
             is HifzEvent.Change -> {
                 val sameTarget = current.plan.scope == event.plan.scope && current.plan.unit == event.plan.unit
-                current.copy(plan = event.plan, debt = if (sameTarget) current.debt else 0)
+                current.copy(
+                    plan = event.plan,
+                    debt = if (sameTarget) current.debt else 0,
+                    planRevision = current.planRevision + 1,
+                )
             }
-            is HifzEvent.Assess -> assess(current, event.part, event.rating)
+            is HifzEvent.Assess -> {
+                val expected = today(current).assessment(event.part, event.rating)
+                if (event != expected || event.refs.isEmpty()) state else assess(current, event)
+            }
         }
     }
 
@@ -85,27 +92,25 @@ class HifzEngine(private val index: QuranIndex, private val calendar: HijriCalen
             val ordered = old.sortedBy { it.lastReview }.map { it.ref }
             groups(plan, ordered).take(plan.dose).flatten()
         }
-        return Wird(state.date, fresh, recent, distant)
+        return Wird(state.date, fresh, recent, distant, state.planRevision)
     }
 
-    private fun assess(state: HifzState, part: Part, rating: Rating): HifzState {
-        val wird = today(state)
-        val mastered = rating == Rating.MASTERED
+    private fun assess(state: HifzState, event: HifzEvent.Assess): HifzState {
+        val part = event.part
+        val mastered = event.rating == Rating.MASTERED
         val date = state.date
         val done = state.done + part
         if (part == Part.FRESH) {
-            if (wird.fresh.isEmpty()) return state
-            val spent = extra(state.plan, date, groups(state.plan, wird.fresh).size)
-            return state.copy(
-                debt = state.debt - spent,
-                memories = if (mastered) state.memories + wird.fresh.map { Memory(it, date) } else state.memories,
-                pending = if (mastered) emptyList() else wird.fresh,
+            val spent = extra(state.plan, date, groups(state.plan, event.refs).size)
+            val next = state.copy(
+                memories = if (mastered) state.memories + event.refs.map { Memory(it, date) } else state.memories,
+                pending = if (mastered) emptyList() else event.refs,
                 done = done,
             )
+            return next.copy(debt = minOf(state.debt - spent, remaining(next).size))
         }
 
-        val reviewed = (if (part == Part.RECENT) wird.recent else wird.distant).toSet()
-        if (reviewed.isEmpty()) return state
+        val reviewed = event.refs.toSet()
         val promote = part == Part.RECENT && mastered && state.pending.isNotEmpty()
         val updated = state.memories.map {
             if (it.ref in reviewed) it.copy(lastReview = date, reinforce = !mastered) else it
@@ -122,9 +127,11 @@ class HifzEngine(private val index: QuranIndex, private val calendar: HijriCalen
         var date = state.date
         var left = remaining(state).size
         var debt = state.debt
-        if (left == 0 && state.pending.isEmpty()) {
+        if (left == 0) {
             val scope = scoped(state.plan).toSet()
-            date = state.memories.filter { it.ref in scope }.maxOf { it.learned }
+            if (state.pending.none { it in scope }) {
+                date = state.memories.filter { it.ref in scope }.maxOf { it.learned }
+            }
         }
         while (left > 0) {
             if (date != state.date || Part.FRESH !in state.done) {

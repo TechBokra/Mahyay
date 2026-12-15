@@ -45,4 +45,14 @@ data class Wird(
     val fresh: List<AyahRef>,
     val recent: List<AyahRef>,
     val distant: List<AyahRef>,
-)
+    val planRevision: Long,
+) {
+    fun assessment(part: Part, rating: Rating): HifzEvent.Assess {
+        val refs = when (part) {
+            Part.FRESH -> fresh
+            Part.RECENT -> recent
+            Part.DISTANT -> distant
+        }
+        return HifzEvent.Assess(date, part, rating, planRevision, refs)
+    }
+}

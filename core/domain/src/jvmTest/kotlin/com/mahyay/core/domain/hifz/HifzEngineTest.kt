@@ -2,7 +2,6 @@ package com.mahyay.core.domain.hifz
 
 import com.mahyay.core.domain.HijriCalendar
 import com.mahyay.core.domain.hifz.HifzEvent.Advance
-import com.mahyay.core.domain.hifz.HifzEvent.Assess
 import com.mahyay.core.domain.hifz.HifzEvent.Change
 import com.mahyay.core.domain.hifz.MiniIndex.ref
 import com.mahyay.core.model.HijriDate
@@ -23,7 +22,7 @@ class HifzEngineTest {
     private fun start(plan: HifzPlan = base) = HifzState(plan, monday)
     private fun HifzState.on(n: Int) = engine.reduce(this, Advance(day(n)))
     private fun HifzState.assess(part: Part = Part.FRESH, rating: Rating = Rating.MASTERED) =
-        engine.reduce(this, Assess(date, part, rating))
+        engine.reduce(this, wird().assessment(part, rating))
     private fun HifzState.change(plan: HifzPlan) = engine.reduce(this, Change(date, plan))
     private fun HifzState.wird() = engine.today(this)
     private fun HifzState.end() = engine.completion(this).date
@@ -175,9 +174,58 @@ class HifzEngineTest {
     @Test fun roundTrip() {
         val s = start().assess().on(1).assess(Part.FRESH, Rating.REINFORCE)
         assertEquals(s, Json.decodeFromString<HifzState>(Json.encodeToString(s)))
-        for (event in listOf<HifzEvent>(Advance(day(2)), Assess(day(1), Part.RECENT, Rating.MASTERED), Change(day(2), base))) {
+        val review = s.wird().assessment(Part.RECENT, Rating.MASTERED)
+        for (event in listOf<HifzEvent>(Advance(day(2)), review, Change(day(2), base))) {
             assertEquals(event, Json.decodeFromString<HifzEvent>(Json.encodeToString(event)))
         }
+    }
+
+    @Test fun staleAssessment() {
+        val original = start(base.copy(scope = HifzScope.Amma))
+        val delayed = original.wird().assessment(Part.FRESH, Rating.MASTERED)
+        val changed = original.change(base.copy(scope = HifzScope.Tabarak))
+        assertEquals(changed, engine.reduce(changed, delayed))
+        val restored = changed.change(original.plan)
+        assertEquals(restored, engine.reduce(restored, delayed))
+        assertEquals(original, engine.reduce(original, delayed.copy(refs = refs(11, 12))))
+        assertEquals(refs(11, 12), changed.assess().memories.map { it.ref })
+    }
+
+    @Test fun completedScopeWithUnrelatedPending() {
+        val amma = base.copy(scope = HifzScope.Amma, dose = 5)
+        val pending = start(amma).assess().on(1).change(amma.copy(scope = HifzScope.Tabarak))
+            .assess(Part.FRESH, Rating.REINFORCE)
+        assertEquals(day(1), pending.end())
+        val returned = pending.change(amma)
+        assertEquals(monday, returned.end())
+        assertEquals(monday, returned.on(10).end())
+        assertEquals(refs(11, 15), returned.on(10).wird().recent)
+    }
+
+    @Test fun finalDoseClearsDebt() {
+        val plan = base.copy(scope = HifzScope.Amma, catchUp = CatchUp.SPREAD)
+        val late = start(plan).assess().on(2)
+        assertEquals(2, late.debt)
+        assertEquals(refs(18, 20), late.wird().fresh)
+        val completed = late.assess()
+        assertEquals(0, completed.debt)
+        assertEquals(day(2), completed.end())
+        assertEquals(5, completed.memories.size)
+    }
+
+    @Test fun madinahPage502() {
+        val real = HifzEngine(MadinahIndex, HijriCalendar { HijriDate(1447, 7, it.day) })
+        val plan = base.copy(scope = HifzScope(26), unit = DoseUnit.PAGE, dose = 1)
+        val first = real.today(start(plan))
+        assertEquals(PageRange(AyahRef(45, 33), AyahRef(46, 5)), MadinahIndex.pageRange(502))
+        assertEquals(25, MadinahIndex.juz(AyahRef(45, 37)))
+        assertEquals(201, MadinahIndex.hizbQuarter(AyahRef(46, 1)))
+        assertEquals((1..5).map { AyahRef(46, it) }, first.fresh)
+        assertTrue(first.fresh.all { MadinahIndex.page(it) == 502 })
+        val assessed = real.reduce(start(plan), first.assessment(Part.FRESH, Rating.MASTERED))
+        val next = real.today(real.reduce(assessed, Advance(day(1))))
+        assertEquals(AyahRef(46, 6), next.fresh.first())
+        assertTrue(next.fresh.all { MadinahIndex.page(it) == 503 })
     }
 
     @Test fun invalid() {

@@ -22,6 +22,7 @@ data class HifzState(
     val pending: List<AyahRef> = emptyList(),
     val debt: Int = 0,
     val done: Set<Part> = emptySet(),
+    val planRevision: Long = 0,
 )
 
 @Serializable
@@ -32,7 +33,13 @@ sealed interface HifzEvent {
     data class Advance(override val date: LocalDate) : HifzEvent
 
     @Serializable
-    data class Assess(override val date: LocalDate, val part: Part, val rating: Rating) : HifzEvent
+    data class Assess(
+        override val date: LocalDate,
+        val part: Part,
+        val rating: Rating,
+        val planRevision: Long,
+        val refs: List<AyahRef>,
+    ) : HifzEvent
 
     @Serializable
     data class Change(override val date: LocalDate, val plan: HifzPlan) : HifzEvent
