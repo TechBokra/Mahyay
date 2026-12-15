@@ -174,6 +174,8 @@ describe('M07 v2 isolated rules', function () {
 
   it('legacy sign-in preserves an initialized epoch and does not bypass role checks', async () => {
     await activate();
+    await assertFails(updateDoc(ref(owner, 'users/bob'), { followEpoch: serverTimestamp() }));
+    await assertFails(setDoc(ref(owner, 'users/bob'), { role: 'user' }));
     await assertSucceeds(setDoc(ref(owner, 'users/bob'), {
       displayName: 'updated', updatedAt: serverTimestamp(), role: 'user',
     }, { merge: true }));
@@ -183,6 +185,18 @@ describe('M07 v2 isolated rules', function () {
 
   for (const removed of [owner, follower]) {
     const field = removed === owner ? 'followedEpoch' : 'followerEpoch';
+    it('a revoked link stays unusable after re-registration: ' + removed, async () => {
+      await activate(true);
+      await assertSucceeds(change(owner, { status: 'revoked', worshipApproved: false }));
+      const profile = ref(removed, 'users/' + removed);
+      await assertSucceeds(deleteDoc(profile));
+      await assertSucceeds(setDoc(profile, { role: 'user', followEpoch: serverTimestamp() }));
+      await assertFails(create(broad));
+      await assertFails(change(owner, { status: 'active', worshipApproved: true }));
+      await assertFails(list(follower, 'progress'));
+      await assertFails(read(follower, path('worshipLog')));
+    });
+
     it('fresh profile needs a separate request and explicit approval: ' + removed, async () => {
       await activate(true);
       const profile = ref(removed, 'users/' + removed);
