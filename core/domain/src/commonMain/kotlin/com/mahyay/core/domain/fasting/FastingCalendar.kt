@@ -1,0 +1,31 @@
+package com.mahyay.core.domain.fasting
+
+import com.mahyay.core.domain.Hijri
+import com.mahyay.core.domain.HijriCalendar
+import com.mahyay.core.model.HijriDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+
+internal data class FastingDay(val date: LocalDate, val hijri: HijriDate) {
+    fun matches(pattern: DayPattern) = pattern.matches(date.dayOfWeek, hijri)
+}
+
+internal class FastingCalendar(private val calendar: HijriCalendar, private val offset: Int) {
+    init { require(offset in -1..1) }
+
+    fun day(date: LocalDate) = FastingDay(date, Hijri.forDate(calendar, date, offset))
+
+    // A start within Ramadan targets the following year's boundary.
+    fun nextRamadan(start: LocalDate): LocalDate {
+        val first = day(start).hijri
+        val year = if (first.isRamadan) first.year + 1 else first.year
+        // Bound the search even if a platform calendar repeats a date.
+        for (delta in 1..360) {
+            val date = start.plus(delta, DateTimeUnit.DAY)
+            val lunar = day(date).hijri
+            if (lunar.year >= year && lunar.isRamadan && lunar.day == 1) return date
+        }
+        throw IllegalArgumentException()
+    }
+}
