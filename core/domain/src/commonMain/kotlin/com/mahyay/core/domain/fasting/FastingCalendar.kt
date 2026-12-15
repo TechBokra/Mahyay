@@ -9,6 +9,11 @@ import kotlinx.datetime.plus
 
 internal data class FastingDay(val date: LocalDate, val hijri: HijriDate) {
     fun matches(pattern: DayPattern) = pattern.matches(date.dayOfWeek, hijri)
+
+    fun excludedBy(settings: FastingSettings) = settings.excluded.values.any { matches(it) }
+
+    fun reminderIds(settings: FastingSettings): Set<DayId> =
+        if (excludedBy(settings)) emptySet() else settings.reminders.filterValues { matches(it) }.keys
 }
 
 internal class FastingCalendar(private val calendar: HijriCalendar, private val offset: Int) {

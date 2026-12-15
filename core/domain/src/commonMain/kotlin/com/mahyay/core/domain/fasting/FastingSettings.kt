@@ -46,4 +46,12 @@ data class FastingSettings(
         DayOfWeek.MONDAY, // TODO(ق3)
         DayOfWeek.THURSDAY, // TODO(ق3)
     ),
-)
+    val warningMargin: Int = 0,
+    val shawwalTarget: Int = 6, // TODO(ق3)
+    val showAllShawwalOptions: Boolean = false,
+) {
+    init {
+        require(warningMargin >= 0)
+        require(shawwalTarget in 0..30)
+    }
+}
