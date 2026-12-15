@@ -7,6 +7,7 @@
 
 | الملف | المصدر | الترخيص والمعالجة |
 | --- | --- | --- |
+| `core/content/src/commonMain/resources/metadata/quran-index.json` | [Quran Metadata (ver 1.0)](https://tanzil.net/res/text/metadata/quran-data.js) — Copyright (C) 2008-2009 Tanzil.info — `tanzil-metadata` | ترويسة الملف «License: Creative Commons Attribution 3.0». [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) تسمح بالاستخدام التجاري مع النسبة. حُوّلت أعداد الآيات وبدايات الصفحات والأجزاء وأرباع الأحزاب ومواضع السجود إلى JSON دون أسماء أو نصوص أو تصنيفات. حُذفت حدود النهاية الاصطناعية وحُسبت نهاية كل صفحة من بداية التالية، والأخيرة من نهاية السورة 114. هذا ترخيص الفهرس وحده. |
 | `core/content/src/commonMain/resources/content/sources.json` | بيانات وصفية أعدّها فريق المشروع وفق [بحث M03](../docs/research/m03-content-sources.md) | سجل داخلي بلا نصوص من المصادر. [تنزيل](https://tanzil.net/docs/Text_License) للنقل الحرفي مع النسبة والإشعار، ودار الإفتاء بانتظار الإذن. لم يُحسم ق5. |
 
 ## الصوت
