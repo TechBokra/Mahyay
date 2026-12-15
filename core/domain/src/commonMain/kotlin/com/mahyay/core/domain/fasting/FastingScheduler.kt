@@ -67,7 +67,7 @@ class FastingScheduler(
         return MakeupSchedule(deadline, candidates.take(days.count), candidates.size, maxOf(0, -spare), warning)
     }
 
-    /** [start, endExclusive). Completed dates are supplied by the caller, scoped per lunar year. */
+    /** [start, endExclusive). Count prior completions in the same lunar year up to this window's end. */
     fun reminders(
         start: LocalDate,
         endExclusive: LocalDate,
@@ -76,6 +76,7 @@ class FastingScheduler(
         require(endExclusive >= start)
         val counts = mutableMapOf<Int, Int>()
         for (date in completedShawwal) {
+            if (date >= endExclusive) continue
             val day = calendar.day(date)
             if (DayId.SIX_SHAWWAL in day.reminderIds(settings)) {
                 val year = day.hijri.year

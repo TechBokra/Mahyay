@@ -75,6 +75,17 @@ class FastingCalendarTest {
         }
     }
 
+    @Test fun missingFirstDayCannotExtendDeadlineToTheNextYear() {
+        val skipped = HijriCalendar { date ->
+            if (date == dateAt(-30)) HijriDate(1447, 9, 2) else fixtureCalendar.toHijri(date)
+        }
+        for (offset in -1..1) {
+            assertThrows(IllegalArgumentException::class.java) {
+                FastingScheduler(skipped, offset).makeup(dateAt(-31 - offset), MakeupDays.Count(1))
+            }
+        }
+    }
+
     @Test fun invalidInputsFailWithoutAnUnboundedSearch() {
         assertThrows(IllegalArgumentException::class.java) { FastingCalendar(fixtureCalendar, 2) }
         assertThrows(IllegalArgumentException::class.java) { DayPattern.Lunar(13, 1..1) }

@@ -1,6 +1,9 @@
 package com.mahyay.core.domain.fasting
 
+import com.mahyay.core.domain.HijriCalendar
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -90,6 +93,41 @@ class FastingSchedulerTest {
         val rest = all.reminders(dateAt(7), dateAt(30), done)
         assertFalse(rest.any { DayId.SIX_SHAWWAL in it.ids })
         assertTrue(rest.any { DayId.MONDAY in it.ids })
+    }
+
+    @Test fun offsetCanRemoveTheLastAutomaticSlot() {
+        // In this fixture the boundary falls on Tuesday, immediately after the last Monday.
+        val tuesday = HijriCalendar { fixtureCalendar.toHijri(it.plus(1, DateTimeUnit.DAY)) }
+        fun plan(offset: Int) = FastingScheduler(tuesday, offset).makeup(dateAt(321), MakeupDays.Count(1))
+        for (offset in -1..0) {
+            val result = plan(offset)
+            assertEquals(dates(322), result.dates)
+            assertEquals(ScheduleWarning.TIGHT, result.warning)
+        }
+        val short = plan(1)
+        assertEquals(dateAt(322), short.nextRamadan)
+        assertEquals(0, short.available)
+        assertEquals(1, short.unscheduled)
+        assertEquals(ScheduleWarning.INSUFFICIENT, short.warning)
+    }
+
+    @Test fun laterCompletionsDoNotSuppressEarlierReminders() {
+        for (offset in -1..1) {
+            val adjusted = FastingScheduler(fixtureCalendar, offset)
+            val end = dateAt(7 - offset)
+            val later = (7..12).map { dateAt(it - offset) }.toSet()
+            val result = adjusted.reminders(dateAt(1 - offset), end, later)
+            assertEquals(6, result.count { DayId.SIX_SHAWWAL in it.ids })
+            assertTrue(result.all { it.date < end })
+        }
+    }
+
+    @Test fun completingOneOfThreeOverlappingIdsKeepsTheOtherTwo() {
+        val all = FastingScheduler(fixtureCalendar, settings = FastingSettings(showAllShawwalOptions = true))
+        val monday = dateAt(14)
+        val ids = setOf(DayId.MONDAY, DayId.WHITE_DAYS)
+        assertEquals(ids + DayId.SIX_SHAWWAL, all.reminders(monday, dateAt(15)).single().ids)
+        assertEquals(ids, all.reminders(monday, dateAt(15), setOf(monday)).single().ids)
     }
 
     @Test fun invalidInputs() {

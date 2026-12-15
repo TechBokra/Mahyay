@@ -24,12 +24,16 @@ internal class FastingCalendar(private val calendar: HijriCalendar, private val 
     // A start within Ramadan targets the following year's boundary.
     fun nextRamadan(start: LocalDate): LocalDate {
         val first = day(start).hijri
-        val year = if (first.isRamadan) first.year + 1 else first.year
+        val targetYear = if (first.month < 9) first.year else first.year + 1
         // Bound the search even if a platform calendar repeats a date.
         for (delta in 1..360) {
             val date = start.plus(delta, DateTimeUnit.DAY)
             val lunar = day(date).hijri
-            if (lunar.year >= year && lunar.isRamadan && lunar.day == 1) return date
+            require(lunar.year <= targetYear)
+            if (lunar.year == targetYear && lunar.isRamadan) {
+                require(lunar.day == 1)
+                return date
+            }
         }
         throw IllegalArgumentException()
     }
