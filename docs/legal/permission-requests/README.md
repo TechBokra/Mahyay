@@ -6,9 +6,9 @@
 |---|---|---|---|
 | دار الإفتاء المصرية | <info@dar-alifta.org> · [فروع الدار، المقر الرئيسي](https://www.dar-alifta.org/ar/services/Details/85/فروع-الدار) | [عربي](dar-alifta-ar.md) | مسودة |
 | وزارة الشؤون الإسلامية والدعوة والإرشاد السعودية، وكالة المطبوعات والبحث العلمي | <Epd@moia.gov.sa> · [اتصل بنا، أسفل صفحة الوكالة](https://ebook.moia.gov.sa/App) | [عربي](hisn-al-muslim-ar.md) | مسودة |
-| Sunnah.com | [نموذج Contact](https://sunnah.com/contact) · [مسار طلب مفتاح API](https://sunnah.com/developers) | [عربي](sunnah-ar.md) · [English](sunnah-en.md) | مسودة |
+| Sunnah.com | [نموذج Contact](https://sunnah.com/contact) · [مسار طلب مفتاح API](https://sunnah.com/developers) | [عربي](sunnah-ar.md) · [English](sunnah-en.md) | لن يُرسل (احتياطي) |
 | المكتبة الصوتية للقرآن الكريم MP3Quran | [نموذج تواصل معنا](https://www.mp3quran.net/ar/contact-us) | [عربي](mp3quran-ar.md) | مسودة |
-| Tanzil Project | [الموقع الرسمي](https://tanzil.net/) ← Contact Us وفق [إرشادات المشروع](https://tanzil.net/docs/contribution) | [عربي](tanzil-ar.md) · [English](tanzil-en.md) | مسودة |
+| Tanzil Project | [الموقع الرسمي](https://tanzil.net/) ← Contact Us وفق [إرشادات المشروع](https://tanzil.net/docs/contribution) | [عربي](tanzil-ar.md) · [English](tanzil-en.md) | معلّق على ق5 |
 
 ## قبل اعتماد الصياغة
 
@@ -23,3 +23,9 @@
 3. **نطاق الأحاديث:** الخطاب يطلب حديثاً واحداً (مسلم 728، الرواتب). نصوص دخول الوقت (#5) ستحتاج أحاديث أخرى. البديل نفسه: قائمة أوسع أو إذن بنطاق «أحاديث يعرضها التطبيق مع مرجعها».
 4. **وصف التطبيق:** وُسِّع في كل الخطابات ليذكر القرآن والأذكار، لأن الطلبات نفسها عن هذا المحتوى.
 5. **الإرسال:** من صاحب المنتج، من mahyay@tech-bokra.com. تُحدَّث عمود «الحالة» عند الإرسال والرد.
+
+## قرار صاحب المنتج (2026-12-15)
+
+- **تُرسل الآن:** دار الإفتاء (بالنطاق الموسّع: أبواب الصلاة والطهارة والصيام)، وحصن المسلم، وMP3Quran.
+- **Sunnah.com لن يُرسل:** نص الصحيحين تراث لا حقوق فيه؛ الحق على الإصدار الرقمي. يؤخذ النص من مصدر مفتوح الترخيص ويُذكر الكتاب ورقم الحديث. الخطاب يبقى احتياطياً.
+- **Tanzil معلّق على ق5:** مقارنة تراخيص «إتقان» وTanzil أصلاً أصلاً أولاً.
