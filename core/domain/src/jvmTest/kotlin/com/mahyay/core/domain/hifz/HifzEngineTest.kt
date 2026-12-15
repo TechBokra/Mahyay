@@ -116,7 +116,10 @@ class HifzEngineTest {
         val s = start().assess().on(8).assess(Part.DISTANT, Rating.REINFORCE).on(9)
         assertEquals(refs(1, 2), s.wird().recent)
         assertTrue(s.wird().distant.isEmpty())
-        assertTrue(s.assess(Part.RECENT).on(10).wird().recent.isEmpty())
+        val fixed = s.assess(Part.RECENT)
+        assertTrue(fixed.wird().distant.isEmpty())
+        assertTrue(fixed.on(10).wird().recent.isEmpty())
+        assertEquals(refs(1, 2), fixed.on(10).wird().distant)
     }
 
     @Test fun extend() {

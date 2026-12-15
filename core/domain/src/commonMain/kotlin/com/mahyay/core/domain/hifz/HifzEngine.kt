@@ -77,7 +77,7 @@ class HifzEngine(private val index: QuranIndex, private val calendar: HijriCalen
         val plan = state.plan
         val fresh = if (Part.FRESH in state.done || state.pending.isNotEmpty()) emptyList()
             else remaining(state).take(quota(plan, state.date, state.debt)).flatten()
-        val (near, old) = state.memories.filter { it.learned < state.date }.partition {
+        val (near, old) = state.memories.filter { it.lastReview < state.date }.partition {
             it.reinforce || it.learned.daysUntil(state.date) <= 7
         }
         val recent = state.pending + if (Part.RECENT in state.done) emptyList() else near.map { it.ref }
