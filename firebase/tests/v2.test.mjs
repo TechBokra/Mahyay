@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   doc, collection, query, where, getDocsFromServer, getDocFromServer, setDoc,
-  updateDoc, deleteDoc, deleteField, writeBatch, setLogLevel,
+  updateDoc, deleteDoc, deleteField, writeBatch, setLogLevel, serverTimestamp,
 } from 'firebase/firestore';
 
 const projectId = 'demo-mahyay-rules';
@@ -122,6 +122,31 @@ describe('M07 v2 isolated rules', function () {
   });
 
   for (const removed of [owner, follower]) {
+    it('same UID replacement cannot inherit an active link: ' + removed, async () => {
+      await activate(true);
+      await assertSucceeds(read(follower, path('progress')));
+      await assertSucceeds(read(follower, path('worshipLog')));
+      const profile = ref(removed, 'users/' + removed);
+      await assertSucceeds(deleteDoc(profile));
+      // Reproduce 1.3.1 sign-up and subsequent sign-in using the same UID.
+      await assertSucceeds(setDoc(profile, { role: 'user', createdAt: serverTimestamp() }, { merge: true }));
+      await assertSucceeds(setDoc(profile, { displayName: 'new', updatedAt: serverTimestamp() }, { merge: true }));
+      for (const name of ['progress', 'worshipLog']) {
+        await assertFails(read(follower, path(name)));
+        await assertFails(list(follower, name));
+      }
+      await assertFails(read(removed, pair));
+    });
+
+    it('same UID replacement cannot accept an old pending request: ' + removed, async () => {
+      await assertSucceeds(create());
+      const profile = ref(removed, 'users/' + removed);
+      await assertSucceeds(deleteDoc(profile));
+      await assertSucceeds(setDoc(profile, { role: 'user' }));
+      await assertFails(change(owner, { status: 'active' }));
+      await assertFails(read(follower, path('progress')));
+    });
+
     it('stops delegated reads when the profile disappears: ' + removed, async () => {
       await activate(true);
       await assertSucceeds(deleteDoc(ref(removed, 'users/' + removed)));
