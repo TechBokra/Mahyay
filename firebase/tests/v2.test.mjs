@@ -113,6 +113,29 @@ describe('M07 v2 isolated rules', function () {
     assert.equal(snapshot.trimEnd(), expected.trimEnd());
   });
 
+  it('clients cannot read or replace private Auth bindings', async () => {
+    for (const uid of [owner, follower, 'admin', 'guest']) {
+      await assertFails(read(uid, 'followAuth/bob'));
+      await assertFails(setDoc(ref(uid, 'followAuth/bob'), { generation: 'x' }));
+      await assertFails(deleteDoc(ref(uid, 'followAuth/bob')));
+    }
+  });
+
+  it('missing and stale claims fail closed before a replacement binding is ready', async () => {
+    await activate(true);
+    for (const claims of [{}, { m07Generation: 'stale' }]) {
+      const reader = env.authenticatedContext(follower, claims).firestore();
+      const writer = env.authenticatedContext(owner, claims).firestore();
+      await assertFails(getDocFromServer(doc(reader, pair)));
+      await assertFails(getDocFromServer(doc(writer, pair)));
+      for (const name of ['progress', 'worshipLog']) {
+        await assertFails(getDocFromServer(doc(reader, path(name))));
+        await assertFails(updateDoc(doc(writer, path(name)), updates[name]));
+      }
+      await assertSucceeds(setDoc(doc(writer, 'users/bob'), { displayName: 'legacy' }, { merge: true }));
+    }
+  });
+
   it('a link requires two profiles and cannot target a child identifier alone', async () => {
     const child = { ...basic, followedUid: 'p' };
     const missing = { ...basic, followerUid: stranger };

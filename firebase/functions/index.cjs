@@ -31,24 +31,28 @@ exports.bindFollowIdentity = functions.auth.user().onCreate(async (user, context
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return;
   const binding = db.doc('followAuth/' + uid);
   const profile = db.doc('users/' + uid);
-  const generation = await db.runTransaction(async tx => {
+  const result = await db.runTransaction(async tx => {
     const snapshot = await tx.get(binding);
     const current = await lookup(auth, uid);
-    if (!current || current.metadata.creationTime !== user.metadata.creationTime) return null;
-    if (snapshot.exists && snapshot.get('eventId') === context.eventId) return snapshot.get('generation');
+    // Reconcile against the live Auth record. Event timestamps have different
+    // precision across runtimes and are not proof of an account's identity.
+    if (!current) return null;
+    if (snapshot.exists && current.customClaims?.m07Generation === snapshot.get('generation')) return null;
     const existing = await tx.get(profile);
     const fresh = randomUUID();
     // Invalidate the old pair key before issuing a token for the replacement.
     if (existing.exists && existing.get('followEpoch') != null) {
       tx.update(profile, { followEpoch: FieldValue.serverTimestamp() });
     }
-    tx.set(binding, { generation: fresh, eventId: context.eventId, createdAt: current.metadata.creationTime });
-    return fresh;
+    const next = { generation: fresh, eventId: context.eventId, createdAt: current.metadata.creationTime };
+    tx.set(binding, next);
+    return next;
   });
-  if (!generation) return;
+  if (!result) return;
   const current = await lookup(auth, uid);
-  if (!current || current.metadata.creationTime !== user.metadata.creationTime) return;
-  await auth.setCustomUserClaims(uid, { ...current.customClaims, m07Generation: generation });
+  if (!current || current.metadata.creationTime !== result.createdAt ||
+      (await binding.get()).get('generation') !== result.generation) return;
+  await auth.setCustomUserClaims(uid, { ...current.customClaims, m07Generation: result.generation });
 });
 
 exports.unbindFollowIdentity = functions.auth.user().onDelete(async user => {
@@ -61,8 +65,7 @@ exports.unbindFollowIdentity = functions.auth.user().onDelete(async user => {
     const current = await lookup(auth, user.uid);
     // A delayed deletion must not invalidate a replacement's new binding.
     if (current && (current.customClaims?.m07Generation === snapshot.get('generation') ||
-        (current.metadata.creationTime !== user.metadata.creationTime &&
-         current.metadata.creationTime === snapshot.get('createdAt')))) return;
+        current.metadata.creationTime === snapshot.get('createdAt'))) return;
     const profile = db.doc('users/' + user.uid);
     const existing = await tx.get(profile);
     tx.delete(binding);

@@ -350,6 +350,12 @@ service cloud.firestore {
         && get(authPath(request.auth.uid)).data.generation == request.auth.token.m07Generation;
     }
 
+    // Do not put a replacement owner's new data under an earlier grant while
+    // its asynchronous Auth event is still pending.
+    function canChangeShared(uid) {
+      return isSelf(uid) && (currentEpoch(uid) == null || currentAccount());
+    }
+
     function exactFields(data, fields) {
       return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
     }
@@ -485,14 +491,14 @@ service cloud.firestore {
       }
       match /progress/{entryId} {
         allow read: if isSelf(uid) || canFollow(uid, false);
-        allow delete: if isSelf(uid);
-        allow create, update: if isSelf(uid) && shortText(entryId, 64)
+        allow delete: if canChangeShared(uid);
+        allow create, update: if canChangeShared(uid) && shortText(entryId, 64)
           && validProgress(request.resource.data);
       }
       match /worshipLog/{entryId} {
         allow read: if isSelf(uid) || canFollow(uid, true);
-        allow delete: if isSelf(uid);
-        allow create, update: if isSelf(uid) && shortText(entryId, 64)
+        allow delete: if canChangeShared(uid);
+        allow create, update: if canChangeShared(uid) && shortText(entryId, 64)
           && validLog(request.resource.data);
       }
       match /settings/{settingsId} {
