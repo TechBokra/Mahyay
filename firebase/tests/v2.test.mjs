@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 
 const projectId = 'demo-mahyay-rules';
+const rules = readFileSync(new URL('../firestore.v2.rules', import.meta.url), 'utf8');
 const owner = 'bob', follower = 'alice', stranger = 'carol';
 const pair = 'followLinks/alice~bob';
 const basic = {
@@ -53,7 +54,7 @@ describe('M07 v2 isolated rules', function () {
       projectId,
       firestore: {
         host: '127.0.0.1', port: 8080,
-        rules: readFileSync(new URL('../firestore.v2.rules', import.meta.url), 'utf8'),
+        rules,
       },
     });
     db = Object.fromEntries([owner, follower, stranger, 'admin', 'p', 'alice~bob'].map(uid =>
@@ -72,6 +73,26 @@ describe('M07 v2 isolated rules', function () {
       for (const [name, data] of Object.entries(rows)) batch.set(doc(seed, path(name)), data);
       await batch.commit();
     });
+  });
+
+  it('keeps the legacy r2 snapshot in sync with firestore.rules', () => {
+    const legacy = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+    const snapshot = rules.replaceAll('\r\n', '\n').split('\n').slice(1).join('\n')
+      .replace(/    \/\/ M07 v2 —[^]*?    \/\/ End M07 v2\n/, '');
+    assert.equal(snapshot.trimEnd(), legacy.replaceAll('\r\n', '\n').trimEnd());
+  });
+
+  it('malformed or misaddressed imported links cannot grant access', async () => {
+    for (const override of [{ worshipApproved: false }, { followerUid: stranger },
+      { followedUid: stranger }, { scope: 'unknown' }, { role: 'admin' }]) {
+      await env.withSecurityRulesDisabled(async context => {
+        await setDoc(doc(context.firestore(), pair), {
+          ...broad, status: 'active', worshipApproved: true, ...override,
+        });
+      });
+      await assertFails(read(follower, path('progress')));
+      await assertFails(read(follower, path('worshipLog')));
+    }
   });
 
   for (const [name, data] of Object.entries(rows)) {
