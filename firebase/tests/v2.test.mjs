@@ -3,17 +3,22 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   doc, collection, query, where, getDocsFromServer, getDocFromServer, setDoc,
-  updateDoc, deleteDoc, deleteField, writeBatch, setLogLevel, serverTimestamp,
+  updateDoc, deleteDoc, deleteField, writeBatch, setLogLevel, serverTimestamp, Timestamp,
 } from 'firebase/firestore';
 
 const projectId = 'demo-mahyay-rules';
 const rules = readFileSync(new URL('../firestore.v2.rules', import.meta.url), 'utf8');
 const owner = 'bob', follower = 'alice', stranger = 'carol';
-const pair = 'followLinks/alice~bob';
+const epochKey = t => t.seconds + '_' + t.nanoseconds;
+const linkPath = d => 'followLinks/' + [d.followerUid, d.followedUid,
+  epochKey(d.followerEpoch), epochKey(d.followedEpoch)].join('~');
 const basic = {
   followerUid: follower, followedUid: owner, scope: 'progress',
+  followerEpoch: new Timestamp(1700000000, 123000000),
+  followedEpoch: new Timestamp(1700000001, 456000000),
   status: 'pending', worshipApproved: false,
 };
+const pair = linkPath(basic);
 const broad = { ...basic, scope: 'progress+worshipLog' };
 const rows = {
   plans: { unit: 'page', dose: 604, weekMask: 127, juz: 0 },
@@ -69,14 +74,14 @@ describe('M07 v2 isolated rules', function () {
       const seed = context.firestore();
       const batch = writeBatch(seed);
       batch.set(doc(seed, 'users/admin'), { role: 'admin' });
-      batch.set(doc(seed, 'users/bob'), { role: 'user' });
-      batch.set(doc(seed, 'users/alice'), { role: 'user' });
+      batch.set(doc(seed, 'users/bob'), { role: 'user', followEpoch: basic.followedEpoch });
+      batch.set(doc(seed, 'users/alice'), { role: 'user', followEpoch: basic.followerEpoch });
       for (const [name, data] of Object.entries(rows)) batch.set(doc(seed, path(name)), data);
       await batch.commit();
     });
   });
 
-  it('keeps r2 unchanged except for the explicit collection-group restriction', () => {
+  it('keeps r2 apart from the items and profile epoch guards', () => {
     const legacy = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
       .replaceAll('\r\n', '\n');
     const oldItems = [
@@ -94,12 +99,22 @@ describe('M07 v2 isolated rules', function () {
     ].join('\n');
     const snapshot = rules.replaceAll('\r\n', '\n').split('\n').slice(1).join('\n')
       .replace(/    \/\/ M07 v2 —[^]*?    \/\/ End M07 v2\n/, '');
-    assert.equal(snapshot.trimEnd(), legacy.replace(oldItems, restricted).trimEnd());
+    const expected = legacy.replace(oldItems, restricted)
+      .replace("allow create: if isAdmin()\n        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user');",
+        "allow create: if (isAdmin()\n        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user'))\n" +
+        "        && (!('followEpoch' in request.resource.data) || initializesEpoch(userId));")
+      .replace("allow update: if isAdmin()\n        || (isSelf(userId) && roleUnchangedOrBackfilledToUser());",
+        "allow update: if (isAdmin()\n        || (isSelf(userId) && roleUnchangedOrBackfilledToUser()))\n" +
+        "        && (!('followEpoch' in changedKeys())\n" +
+        "          || (!('followEpoch' in resource.data) && initializesEpoch(userId)));");
+    assert.equal(snapshot.trimEnd(), expected.trimEnd());
   });
 
   it('a link requires two profiles and cannot target a child identifier alone', async () => {
-    await assertFails(setDoc(ref(follower, 'followLinks/alice~p'), { ...basic, followedUid: 'p' }));
-    await assertFails(setDoc(ref(stranger, 'followLinks/carol~bob'), { ...basic, followerUid: stranger }));
+    const child = { ...basic, followedUid: 'p' };
+    const missing = { ...basic, followerUid: stranger };
+    await assertFails(setDoc(ref(follower, linkPath(child)), child));
+    await assertFails(setDoc(ref(stranger, linkPath(missing)), missing));
   });
 
   it('a pending request cannot inherit a pre-filled approval from an invalid record', async () => {
@@ -121,7 +136,61 @@ describe('M07 v2 isolated rules', function () {
     }
   });
 
+  it('old unversioned links are inert and cannot be upgraded by a client', async () => {
+    const old = 'followLinks/alice~bob';
+    const { followerEpoch, followedEpoch, ...legacy } = broad;
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), old), { ...legacy, status: 'active', worshipApproved: true });
+    });
+    await assertFails(read(follower, old));
+    await assertFails(read(follower, path('progress')));
+    await assertFails(read(follower, path('worshipLog')));
+    await assertFails(updateDoc(ref(owner, old), { followerEpoch, followedEpoch }));
+  });
+
+  it('legacy sign-in preserves an initialized epoch and does not bypass role checks', async () => {
+    await activate();
+    await assertSucceeds(setDoc(ref(owner, 'users/bob'), {
+      displayName: 'updated', updatedAt: serverTimestamp(), role: 'user',
+    }, { merge: true }));
+    await assertSucceeds(read(follower, path('progress')));
+    await assertFails(setDoc(ref(stranger, 'users/carol'), { role: 'admin', followEpoch: serverTimestamp() }));
+  });
+
   for (const removed of [owner, follower]) {
+    const field = removed === owner ? 'followedEpoch' : 'followerEpoch';
+    it('fresh profile needs a separate request and explicit approval: ' + removed, async () => {
+      await activate(true);
+      const profile = ref(removed, 'users/' + removed);
+      await assertSucceeds(deleteDoc(profile));
+      await assertFails(setDoc(profile, { role: 'user', followEpoch: basic[field] }));
+      await assertSucceeds(setDoc(profile, { role: 'user' }));
+      await assertFails(updateDoc(profile, { followEpoch: basic[field] }));
+      await assertSucceeds(updateDoc(profile, { followEpoch: serverTimestamp() }));
+      const epoch = (await read(removed, 'users/' + removed)).data().followEpoch;
+      assert.ok(!epoch.isEqual(basic[field]));
+      for (const value of [basic[field], deleteField()]) {
+        await assertFails(updateDoc(profile, { followEpoch: value }));
+        await assertFails(updateDoc(ref('admin', 'users/' + removed), { followEpoch: value }));
+      }
+      await assertFails(read(removed, pair));
+      await assertFails(change(removed, { status: 'revoked', worshipApproved: false }));
+      await assertFails(change(owner, { [field]: epoch }));
+      await assertFails(read(follower, path('progress')));
+      await assertFails(list(follower, 'worshipLog'));
+      const request = { ...basic, [field]: epoch };
+      const fresh = linkPath(request);
+      assert.notEqual(fresh, pair);
+      await assertSucceeds(setDoc(ref(follower, fresh), request));
+      await assertFails(read(follower, path('progress')));
+      await assertFails(updateDoc(ref(follower, fresh), { status: 'active' }));
+      await assertSucceeds(updateDoc(ref(owner, fresh), { status: 'active' }));
+      await assertSucceeds(read(follower, path('progress')));
+      await assertFails(read(follower, path('worshipLog')));
+      await assertSucceeds(updateDoc(ref(owner, fresh), { status: 'revoked' }));
+      await assertFails(read(follower, path('progress')));
+    });
+
     it('same UID replacement cannot inherit an active link: ' + removed, async () => {
       await activate(true);
       await assertSucceeds(read(follower, path('progress')));
@@ -143,6 +212,7 @@ describe('M07 v2 isolated rules', function () {
       const profile = ref(removed, 'users/' + removed);
       await assertSucceeds(deleteDoc(profile));
       await assertSucceeds(setDoc(profile, { role: 'user' }));
+      await assertSucceeds(updateDoc(profile, { followEpoch: serverTimestamp() }));
       await assertFails(change(owner, { status: 'active' }));
       await assertFails(read(follower, path('progress')));
     });
@@ -268,7 +338,9 @@ describe('M07 v2 isolated rules', function () {
     await assertSucceeds(create(broad));
     for (const uid of [owner, follower]) await assertSucceeds(read(uid, pair));
     for (const uid of [stranger, 'admin', 'guest']) await assertFails(read(uid, pair));
-    await assertSucceeds(getDocsFromServer(query(collection(db[owner], 'followLinks'), where('followedUid', '==', owner))));
+    const incoming = query(collection(db[owner], 'followLinks'), where('followedUid', '==', owner));
+    await assertFails(getDocsFromServer(incoming));
+    await assertSucceeds(getDocsFromServer(query(incoming, where('followedEpoch', '==', basic.followedEpoch))));
     await assertFails(getDocsFromServer(collection(db[follower], 'followLinks')));
     for (const name of ['progress', 'worshipLog']) {
       await assertFails(read(follower, path(name)));
@@ -288,7 +360,8 @@ describe('M07 v2 isolated rules', function () {
     }
     await assertFails(setDoc(ref(follower, 'followLinks/other'), basic));
     for (const target of [follower, 'x'.repeat(129), 'bob~carol']) {
-      await assertFails(setDoc(ref(follower, 'followLinks/alice~' + target), { ...basic, followedUid: target }));
+      const link = { ...basic, followedUid: target };
+      await assertFails(setDoc(ref(follower, linkPath(link)), link));
     }
     await assertFails(read('alice~bob', path('progress')));
   });

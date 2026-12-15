@@ -1,4 +1,4 @@
-// M07 — emulator only. Legacy r2 below except for the narrowed items wildcard.
+// M07 — emulator only. Legacy r2 with items and followEpoch guards.
 rules_version = '2';
 
 // =====================================================================
@@ -86,11 +86,14 @@ service cloud.firestore {
 
       // [CHANGE 3] منع رفع الصلاحية: صاحب المستند لا يكتب role إلا 'user'
       // عند الإنشاء أو عند ملء الحقل الغائب لأول مرة، ولا يغيّره بعدها.
-      allow create: if isAdmin()
-        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user');
+      allow create: if (isAdmin()
+        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user'))
+        && (!('followEpoch' in request.resource.data) || initializesEpoch(userId));
 
-      allow update: if isAdmin()
-        || (isSelf(userId) && roleUnchangedOrBackfilledToUser());
+      allow update: if (isAdmin()
+        || (isSelf(userId) && roleUnchangedOrBackfilledToUser()))
+        && (!('followEpoch' in changedKeys())
+          || (!('followEpoch' in resource.data) && initializesEpoch(userId)));
 
       allow delete: if isSelf(userId) || isAdmin();
 
@@ -349,36 +352,56 @@ service cloud.firestore {
       return uid is string && uid.matches('^[A-Za-z0-9_-]{1,128}$');
     }
 
-    function pairId(follower, followed) {
-      return follower + '~' + followed;
+    // Optional on legacy profiles. A server timestamp is bound once per profile lifetime.
+    function initializesEpoch(uid) {
+      return isSelf(uid) && request.resource.data.followEpoch == request.time;
+    }
+
+    function epochKey(epoch) {
+      return string(epoch.seconds()) + '_' + string(epoch.nanos());
+    }
+
+    function pairId(follower, followed, fromEpoch, toEpoch) {
+      return follower + '~' + followed + '~' + epochKey(fromEpoch) + '~' + epochKey(toEpoch);
     }
 
     function validLink(id, d) {
-      return exactFields(d, ['followerUid', 'followedUid', 'scope', 'status', 'worshipApproved'])
+      return exactFields(d, ['followerUid', 'followedUid', 'followerEpoch', 'followedEpoch',
+                             'scope', 'status', 'worshipApproved'])
         && linkUid(d.followerUid) && linkUid(d.followedUid)
+        && d.followerEpoch is timestamp && d.followedEpoch is timestamp
         && d.followerUid != d.followedUid
-        && id == pairId(d.followerUid, d.followedUid)
+        && id == pairId(d.followerUid, d.followedUid, d.followerEpoch, d.followedEpoch)
         && d.scope in ['progress', 'progress+worshipLog']
         && d.status in ['pending', 'active', 'revoked']
         && d.worshipApproved is bool
         && d.worshipApproved == (d.status == 'active' && d.scope == 'progress+worshipLog');
     }
 
+    function currentEpoch(uid) {
+      let profile = get(userDoc(uid));
+      return profile == null ? null : profile.data.get('followEpoch', null);
+    }
+
     function participant(d) {
-      return isSelf(d.followerUid) || isSelf(d.followedUid);
+      let epoch = currentEpoch(request.auth.uid);
+      return epoch is timestamp
+        && ((isSelf(d.followerUid) && d.followerEpoch == epoch)
+          || (isSelf(d.followedUid) && d.followedEpoch == epoch));
     }
 
     function profilesAfter(d) {
-      return existsAfter(userDoc(d.followerUid)) && existsAfter(userDoc(d.followedUid));
+      return getAfter(userDoc(d.followerUid)).data.followEpoch == d.followerEpoch
+        && getAfter(userDoc(d.followedUid)).data.followEpoch == d.followedEpoch;
     }
 
     match /followLinks/{id} {
-      allow read: if participant(resource.data);
+      allow read: if isAuthenticated() && participant(resource.data);
       allow create: if validLink(id, request.resource.data)
         && isSelf(request.resource.data.followerUid)
         && request.resource.data.status == 'pending'
         && profilesAfter(request.resource.data);
-      allow update: if participant(resource.data)
+      allow update: if isAuthenticated() && participant(resource.data)
         && validLink(id, request.resource.data)
         && onlyChanged(['status', 'worshipApproved'])
         && ((resource.data.status == 'pending'
@@ -391,20 +414,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    function activePair(uid, worship) {
-      let id = pairId(request.auth.uid, uid);
+    function activePair(uid, worship, fromEpoch, toEpoch) {
+      let id = pairId(request.auth.uid, uid, fromEpoch, toEpoch);
       let path = /databases/$(database)/documents/followLinks/$(id);
       let link = get(path);
       return link != null && validLink(id, link.data)
         && link.data.status == 'active'
         && link.data.followerUid == request.auth.uid && link.data.followedUid == uid
-        && (!worship || link.data.worshipApproved)
-        && exists(userDoc(uid)) && exists(userDoc(request.auth.uid));
+          && link.data.followerEpoch == fromEpoch && link.data.followedEpoch == toEpoch
+          && (!worship || link.data.worshipApproved);
     }
 
     function canFollow(uid, worship) {
       return isAuthenticated() && linkUid(request.auth.uid) && linkUid(uid)
-        && activePair(uid, worship);
+        && currentEpoch(request.auth.uid) is timestamp && currentEpoch(uid) is timestamp
+        && activePair(uid, worship, currentEpoch(request.auth.uid), currentEpoch(uid));
     }
 
     function validPlan(d) {
