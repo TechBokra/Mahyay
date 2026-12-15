@@ -1,5 +1,15 @@
 [
   {
+    "id": "tanzil-metadata",
+    "title": "Quran Metadata 1.0",
+    "publisher": "Tanzil.info",
+    "url": "https://tanzil.net/res/text/metadata/quran-data.js",
+    "license": "Creative Commons Attribution 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Quran Metadata (ver 1.0) — Copyright (C) 2008-2009 Tanzil.info — https://tanzil.net/res/text/metadata/quran-data.js — CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ — استخراج الفهارس الرقمية وتحويلها إلى JSON وحساب نهايات الصفحات."
+  },
+  {
     "id": "tanzil",
     "title": "Tanzil Quran Text",
     "publisher": "Tanzil Project",
