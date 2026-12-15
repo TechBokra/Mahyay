@@ -1,10 +1,10 @@
 const functions = require('firebase-functions/v1');
-const { initializeApp } = require('firebase-admin/app');
+const { initializeApp, getApps } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { randomUUID } = require('node:crypto');
 
-initializeApp();
+if (getApps().length === 0) initializeApp();
 
 function services() {
   // Emulator-only prototype. No fallback to an external Auth or Firestore endpoint.

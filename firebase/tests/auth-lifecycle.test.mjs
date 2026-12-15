@@ -17,6 +17,7 @@ assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9099');
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const admin = require('firebase-admin');
 const app = admin.initializeApp({ projectId });
+const handlers = require('./index.cjs');
 const auth = app.auth();
 const store = app.firestore();
 const clients = [];
@@ -87,6 +88,7 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
       for (const path of [progress, log]) await assertSucceeds(getDocFromServer(doc(from.db, path)));
 
       const previous = side === 'owner' ? to : from;
+      const deletedUser = await auth.getUser(previous.uid);
       const profile = store.doc('users/' + previous.uid);
       await profile.update({ legacyMarker: 'retained' });
       await auth.deleteUser(previous.uid);
@@ -111,6 +113,11 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
       assert.notEqual(old, fresh);
       await assertFails(getDocFromServer(doc(from.db, progress)));
       await updateDoc(doc(to.db, fresh), { status: 'active' });
+      await assertSucceeds(getDocFromServer(doc(from.db, progress)));
+      // Redeliver old events after the replacement has already accepted a fresh request.
+      await handlers.unbindFollowIdentity.run(deletedUser, { eventId: 'late-delete' });
+      await handlers.bindFollowIdentity.run(deletedUser, { eventId: 'late-create' });
+      assert.equal((await store.doc('followAuth/' + previous.uid).get()).get('generation'), replacement.generation);
       await assertSucceeds(getDocFromServer(doc(from.db, progress)));
       await assertFails(getDocFromServer(doc(from.db, log)));
       await assertFails(getDocFromServer(doc(previous.db, fresh)));
