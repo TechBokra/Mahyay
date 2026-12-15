@@ -9,7 +9,7 @@ import {
 const projectId = 'demo-mahyay-rules';
 const rules = readFileSync(new URL('../firestore.v2.rules', import.meta.url), 'utf8');
 const owner = 'bob', follower = 'alice', stranger = 'carol';
-const epochKey = t => t.seconds + '_' + t.nanoseconds;
+const epochKey = t => Math.floor(t.toMillis()) + '_' + t.nanoseconds;
 const linkPath = d => 'followLinks/' + [d.followerUid, d.followedUid,
   epochKey(d.followerEpoch), epochKey(d.followedEpoch)].join('~');
 const basic = {
@@ -146,6 +146,30 @@ describe('M07 v2 isolated rules', function () {
     await assertFails(read(follower, path('progress')));
     await assertFails(read(follower, path('worshipLog')));
     await assertFails(updateDoc(ref(owner, old), { followerEpoch, followedEpoch }));
+  });
+
+  it('recreating both profiles with server timestamps keeps the previous pair isolated', async () => {
+    await activate(true);
+    const next = { ...broad };
+    for (const uid of [follower, owner]) {
+      const profile = ref(uid, 'users/' + uid);
+      await assertSucceeds(deleteDoc(profile));
+      await assertSucceeds(setDoc(profile, { role: 'user', followEpoch: serverTimestamp() }));
+      const field = uid === owner ? 'followedEpoch' : 'followerEpoch';
+      const uidField = uid === owner ? 'followedUid' : 'followerUid';
+      next[field] = (await read(uid, 'users/' + uid)).data().followEpoch;
+      const links = query(collection(db[uid], 'followLinks'), where(uidField, '==', uid));
+      await assertFails(getDocsFromServer(query(links, where(field, '==', basic[field]))));
+      assert.equal((await getDocsFromServer(query(links, where(field, '==', next[field])))).size, 0);
+    }
+    await assertFails(read(follower, path('progress')));
+    await assertFails(read(follower, path('worshipLog')));
+    const fresh = linkPath(next);
+    await assertSucceeds(setDoc(ref(follower, fresh), next));
+    await assertFails(change(owner, { status: 'active', worshipApproved: true }));
+    await assertFails(read(follower, path('worshipLog')));
+    await assertSucceeds(updateDoc(ref(owner, fresh), { status: 'active', worshipApproved: true }));
+    await assertSucceeds(read(follower, path('worshipLog')));
   });
 
   it('legacy sign-in preserves an initialized epoch and does not bypass role checks', async () => {

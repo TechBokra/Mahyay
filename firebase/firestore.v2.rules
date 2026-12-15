@@ -358,7 +358,7 @@ service cloud.firestore {
     }
 
     function epochKey(epoch) {
-      return string(epoch.seconds()) + '_' + string(epoch.nanos());
+      return string(epoch.toMillis()) + '_' + string(epoch.nanos());
     }
 
     function pairId(follower, followed, fromEpoch, toEpoch) {
