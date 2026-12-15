@@ -70,6 +70,7 @@ describe('M07 v2 isolated rules', function () {
       const batch = writeBatch(seed);
       batch.set(doc(seed, 'users/admin'), { role: 'admin' });
       batch.set(doc(seed, 'users/bob'), { role: 'user' });
+      batch.set(doc(seed, 'users/alice'), { role: 'user' });
       for (const [name, data] of Object.entries(rows)) batch.set(doc(seed, path(name)), data);
       await batch.commit();
     });
@@ -80,6 +81,71 @@ describe('M07 v2 isolated rules', function () {
     const snapshot = rules.replaceAll('\r\n', '\n').split('\n').slice(1).join('\n')
       .replace(/    \/\/ M07 v2 —[^]*?    \/\/ End M07 v2\n/, '');
     assert.equal(snapshot.trimEnd(), legacy.replaceAll('\r\n', '\n').trimEnd());
+  });
+
+  it('a link requires two profiles and cannot target a child identifier alone', async () => {
+    await assertFails(setDoc(ref(follower, 'followLinks/alice~p'), { ...basic, followedUid: 'p' }));
+    await assertFails(setDoc(ref(stranger, 'followLinks/carol~bob'), { ...basic, followerUid: stranger }));
+  });
+
+  it('a pending request cannot inherit a pre-filled approval from an invalid record', async () => {
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), pair), { ...broad, worshipApproved: true });
+    });
+    await assertFails(change(owner, { status: 'active' }));
+    await assertFails(read(follower, path('worshipLog')));
+  });
+
+  it('legacy items writes stay in azkar, never under private records', async () => {
+    const publicItem = 'azkar/morning/items/public';
+    await assertSucceeds(setDoc(ref('admin', publicItem), { n: 1 }));
+    await assertSucceeds(read('guest', publicItem));
+    for (const name of Object.keys(rows)) {
+      for (const uid of ['admin', owner, follower]) {
+        await assertFails(setDoc(ref(uid, path(name) + '/items/example'), { n: 1 }));
+      }
+    }
+  });
+
+  for (const removed of [owner, follower]) {
+    it('stops delegated reads when the profile disappears: ' + removed, async () => {
+      await activate(true);
+      await assertSucceeds(deleteDoc(ref(removed, 'users/' + removed)));
+      for (const name of ['progress', 'worshipLog']) {
+        await assertFails(read(follower, path(name)));
+        await assertFails(list(follower, name));
+      }
+      const remaining = removed === owner ? follower : owner;
+      await assertSucceeds(change(remaining, { status: 'revoked', worshipApproved: false }));
+    });
+
+    it('rejects acceptance after profile removal: ' + removed, async () => {
+      await assertSucceeds(create());
+      await assertSucceeds(deleteDoc(ref(removed, 'users/' + removed)));
+      await assertFails(change(owner, { status: 'active' }));
+    });
+  }
+
+  it('rechecks the final profile state during an atomic acceptance', async () => {
+    await assertSucceeds(create());
+    const batch = writeBatch(db[owner]);
+    batch.delete(ref(owner, 'users/bob'));
+    batch.update(ref(owner, pair), { status: 'active' });
+    await assertFails(batch.commit());
+    await assertFails(read(follower, path('progress')));
+  });
+
+  it('cannot upgrade either scope during cancellation or after revocation', async () => {
+    await activate();
+    for (const uid of [owner, follower]) {
+      await assertFails(change(uid, { status: 'revoked', scope: broad.scope }));
+      await assertFails(change(uid, { worshipApproved: true }));
+      await assertFails(change(uid, { status: 'pending' }));
+      await assertFails(list(uid === owner ? follower : uid, 'children'));
+    }
+    await assertSucceeds(change(owner, { status: 'revoked' }));
+    await assertFails(change(owner, { status: 'active', scope: broad.scope, worshipApproved: true }));
+    await assertFails(read(follower, path('progress')));
   });
 
   it('malformed or misaddressed imported links cannot grant access', async () => {
