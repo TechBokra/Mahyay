@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import {
+  doc, collection, query, where, getDocsFromServer, getDocFromServer, setDoc,
+  updateDoc, deleteDoc, deleteField, writeBatch, setLogLevel,
+} from 'firebase/firestore';
+
+const projectId = 'demo-mahyay-rules';
+const owner = 'bob', follower = 'alice', stranger = 'carol';
+const pair = 'followLinks/alice~bob';
+const basic = {
+  followerUid: follower, followedUid: owner, scope: 'progress',
+  status: 'pending', worshipApproved: false,
+};
+const broad = { ...basic, scope: 'progress+worshipLog' };
+const rows = {
+  plans: { unit: 'page', dose: 604, weekMask: 127, juz: 0 },
+  progress: { planId: 'p', ayahIndex: 6236, mastered: true },
+  worshipLog: { kind: 'fasting', day: 20000, done: false },
+  settings: { hijriOffset: -1, reminders: true },
+  children: { displayName: 'س'.repeat(40), birthYear: 2020 },
+};
+const updates = {
+  plans: { dose: 1 }, progress: { mastered: false }, worshipLog: { done: true },
+  settings: { hijriOffset: 1 }, children: { displayName: 'child' },
+};
+const invalid = {
+  plans: [{ dose: 605 }, { dose: 0 }, { dose: 1.5 }, { weekMask: 128 }, { juz: 31 }, { unit: 'x' }],
+  progress: [{ planId: 'x'.repeat(65) }, { ayahIndex: 6237 }, { mastered: 1 }],
+  worshipLog: [{ kind: 'x' }, { day: -1 }, { done: 'true' }],
+  settings: [{ hijriOffset: 2 }, { reminders: [] }],
+  children: [{ displayName: 'س'.repeat(41) }, { birthYear: '2020' }, { uid: 'child' }],
+};
+
+describe('M07 v2 isolated rules', function () {
+  let env, db;
+  const path = (name, id = 'p') => 'users/bob/' + name + '/' + id;
+  const ref = (uid, name) => doc(db[uid], name);
+  const read = (uid, name) => getDocFromServer(ref(uid, name));
+  const list = (uid, name) => getDocsFromServer(collection(db[uid], 'users/bob/' + name));
+  const create = (data = basic) => setDoc(ref(follower, pair), data);
+  const change = (uid, data) => updateDoc(ref(uid, pair), data);
+  const activate = async (wide = false) => {
+    await assertSucceeds(create(wide ? broad : basic));
+    await assertSucceeds(change(owner, { status: 'active', worshipApproved: wide }));
+  };
+
+  before(async () => {
+    assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
+    setLogLevel('error');
+    env = await initializeTestEnvironment({
+      projectId,
+      firestore: {
+        host: '127.0.0.1', port: 8080,
+        rules: readFileSync(new URL('../firestore.v2.rules', import.meta.url), 'utf8'),
+      },
+    });
+    db = Object.fromEntries([owner, follower, stranger, 'admin', 'p', 'alice~bob'].map(uid =>
+      [uid, env.authenticatedContext(uid).firestore()]));
+    db.guest = env.unauthenticatedContext().firestore();
+  });
+  after(async () => { await env?.cleanup(); });
+
+  beforeEach(async () => {
+    await env.clearFirestore();
+    await env.withSecurityRulesDisabled(async context => {
+      const seed = context.firestore();
+      const batch = writeBatch(seed);
+      batch.set(doc(seed, 'users/admin'), { role: 'admin' });
+      batch.set(doc(seed, 'users/bob'), { role: 'user' });
+      for (const [name, data] of Object.entries(rows)) batch.set(doc(seed, path(name)), data);
+      await batch.commit();
+    });
+  });
+
+  for (const [name, data] of Object.entries(rows)) {
+    it(name + ': owner CRUD and list, no access via legacy admin, guest or foreign UID', async () => {
+      const other = path(name, 'new');
+      await assertSucceeds(setDoc(ref(owner, other), data));
+      await assertSucceeds(read(owner, other));
+      await assertSucceeds(list(owner, name));
+      await assertSucceeds(updateDoc(ref(owner, other), updates[name]));
+      for (const uid of [stranger, 'admin', 'guest']) {
+        await assertFails(read(uid, other));
+        await assertFails(list(uid, name));
+        await assertFails(setDoc(ref(uid, path(name, 'foreign')), data));
+        await assertFails(updateDoc(ref(uid, other), data));
+        await assertFails(deleteDoc(ref(uid, other)));
+      }
+      await assertSucceeds(deleteDoc(ref(owner, other)));
+    });
+
+    it(name + ': shape, byte length, field types and bounds on create and update', async () => {
+      await assertFails(setDoc(ref(owner, path(name, 'x'.repeat(65))), data));
+      await assertFails(setDoc(ref(owner, path(name, 'empty')), {}));
+      const target = ref(owner, path(name));
+      await assertFails(updateDoc(target, { [Object.keys(data)[0]]: deleteField() }));
+      for (const bad of [{ role: 'admin' }, ...invalid[name]]) {
+        await assertFails(setDoc(ref(owner, path(name, 'bad')), { ...data, ...bad }));
+        await assertFails(updateDoc(target, bad));
+      }
+    });
+  }
+
+  it('child id is not a principal, and role escalation cannot unlock v2', async () => {
+    await assertFails(read('p', path('children')));
+    await assertFails(updateDoc(ref(owner, 'users/bob'), { role: 'admin' }));
+    await assertFails(setDoc(ref(follower, 'users/alice'), { role: 'admin' }));
+    await assertFails(setDoc(ref(owner, path('children') + '/progress/p'), rows.progress));
+    await assertFails(read(follower, path('progress')));
+  });
+
+  it('pending request is visible only to participants and grants no data access', async () => {
+    await assertSucceeds(create(broad));
+    for (const uid of [owner, follower]) await assertSucceeds(read(uid, pair));
+    for (const uid of [stranger, 'admin', 'guest']) await assertFails(read(uid, pair));
+    await assertSucceeds(getDocsFromServer(query(collection(db[owner], 'followLinks'), where('followedUid', '==', owner))));
+    await assertFails(getDocsFromServer(collection(db[follower], 'followLinks')));
+    for (const name of ['progress', 'worshipLog']) {
+      await assertFails(read(follower, path(name)));
+      await assertFails(list(follower, name));
+    }
+    await assertFails(change(follower, { status: 'active', worshipApproved: true }));
+    await assertFails(change(stranger, { status: 'active', worshipApproved: true }));
+    await assertFails(change(owner, { status: 'active' }));
+    await assertFails(change(owner, { status: 'active', scope: 'progress' }));
+  });
+
+  it('rejects forged identities, noncanonical keys, unknown fields and pre-approval', async () => {
+    for (const uid of [owner, 'guest', stranger]) await assertFails(setDoc(ref(uid, pair), basic));
+    for (const bad of [{ status: 'active' }, { status: 'revoked' }, { scope: 'all' },
+      { worshipApproved: true }, { role: 'admin' }, { followedUid: stranger }]) {
+      await assertFails(create({ ...basic, ...bad }));
+    }
+    await assertFails(setDoc(ref(follower, 'followLinks/other'), basic));
+    for (const target of [follower, 'x'.repeat(129), 'bob~carol']) {
+      await assertFails(setDoc(ref(follower, 'followLinks/alice~' + target), { ...basic, followedUid: target }));
+    }
+    await assertFails(read('alice~bob', path('progress')));
+  });
+
+  it('progress scope cannot be widened or transferred even by rewriting the whole link', async () => {
+    await activate();
+    await assertSucceeds(read(follower, path('progress')));
+    await assertSucceeds(list(follower, 'progress'));
+    await assertFails(read(follower, path('worshipLog')));
+    await assertFails(list(follower, 'worshipLog'));
+    for (const uid of [owner, follower]) {
+      await assertFails(change(uid, { scope: broad.scope, worshipApproved: true }));
+      await assertFails(change(uid, { followerUid: stranger }));
+      await assertFails(change(uid, { followedUid: stranger }));
+      await assertFails(setDoc(ref(uid, pair), { ...broad, status: 'active', worshipApproved: true }));
+    }
+    await assertFails(read(stranger, path('progress')));
+    await assertFails(read(owner, 'users/alice/progress/p'));
+    await assertFails(read(follower, 'users/carol/progress/p'));
+  });
+
+  for (const uid of [follower, owner]) {
+    it(uid + ': cancel pending, no replay or deletion', async () => {
+      await assertSucceeds(create());
+      await assertSucceeds(change(uid, { status: 'revoked' }));
+      await assertFails(change(owner, { status: 'active' }));
+      await assertFails(create());
+      await assertFails(deleteDoc(ref(uid, pair)));
+    });
+
+    it(uid + ': revoke active access, including reads and queries on the same client', async () => {
+      await activate(true);
+      for (const name of ['progress', 'worshipLog']) {
+        await assertSucceeds(read(follower, path(name)));
+        await assertSucceeds(list(follower, name));
+        await assertFails(updateDoc(ref(follower, path(name)), updates[name]));
+        await assertFails(deleteDoc(ref(follower, path(name))));
+      }
+      for (const name of ['plans', 'settings', 'children']) await assertFails(read(follower, path(name)));
+      await assertFails(change(stranger, { status: 'revoked', worshipApproved: false }));
+      await assertSucceeds(change(uid, { status: 'revoked', worshipApproved: false }));
+      for (const name of ['progress', 'worshipLog']) {
+        await assertFails(read(follower, path(name)));
+        await assertFails(list(follower, name));
+        await assertSucceeds(read(owner, path(name)));
+      }
+      await assertFails(change(owner, { status: 'active', worshipApproved: true }));
+    });
+  }
+});

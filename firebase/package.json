@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:v2": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.v2.rules mocha --timeout 20000 tests/rules.test.mjs && mocha --timeout 20000 tests/v2.test.mjs\"",
     "test": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"mocha --timeout 20000 tests/rules.test.mjs\"",
     "test:fallback": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.fallback.rules mocha --timeout 20000 tests/rules.test.mjs --grep 'compat:|unchanged:|core-attack'\"",
     "test:baseline": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules SUITE=compat mocha --timeout 20000 tests/rules.test.mjs\"",
