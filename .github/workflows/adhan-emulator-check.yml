@@ -1,0 +1,71 @@
+name: Adhan emulator check
+on:
+  push:
+    branches: [codex/adhan-emulator-check]
+permissions:
+  contents: read
+jobs:
+  alarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build debug and isolated one-shot scheduler
+        run: |
+          sed -i '/defaultConfig {/a\        testInstrumentationRunner = "com.mahyay.app.AlarmProbe"' app/build.gradle.kts
+          mkdir -p app/src/androidTest/java/com/mahyay/app
+          cat > app/src/androidTest/java/com/mahyay/app/AlarmProbe.kt <<'EOF'
+          package com.mahyay.app
+          import android.app.Instrumentation
+          import android.os.Bundle
+          import com.mahyay.app.adhan.*
+
+          class AlarmProbe : Instrumentation() {
+              override fun onCreate(arguments: Bundle?) {
+                  super.onCreate(arguments)
+                  start()
+              }
+              override fun onStart() {
+                  val prayer = AdhanPrayer.DHUHR
+                  AdhanStore(targetContext).setMode(prayer, AdhanMode.FULL)
+                  check(AdhanScheduler.scheduleTest(targetContext, prayer))
+                  finish(-1, Bundle().apply { putString("probe", "scheduled") })
+              }
+          }
+          EOF
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Start Android 34
+        run: |
+          sudo chown "$USER" /dev/kvm
+          sdkmanager "system-images;android-34;default;x86_64" "emulator"
+          echo no | avdmanager create avd -n check -k "system-images;android-34;default;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > /tmp/avd.log 2>&1 &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+      - name: Schedule, turn screen off and check alarm playback
+        run: |
+          pkg=com.mahyay.app.dev
+          adb install -g app/build/outputs/apk/debug/app-debug.apk
+          adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell appops set "$pkg" SCHEDULE_EXACT_ALARM allow
+          adb logcat -c
+          adb shell am instrument -w "$pkg.test/com.mahyay.app.AlarmProbe" | tee /tmp/result
+          grep -q 'probe=scheduled' /tmp/result
+          adb shell input keyevent KEYCODE_SLEEP
+          adb shell dumpsys power | grep 'mWakefulness=Asleep\|mWakefulness=Dozing'
+          sleep 64
+          adb logcat -d | grep -E 'alarm prayer=|cannot play|player error|FATAL EXCEPTION' || true
+          test "$(adb logcat -d | grep -c 'alarm prayer=DHUHR source=test')" = 1
+          adb shell dumpsys activity services "$pkg" | grep AdhanService
+          uid=$(adb shell pm list packages -U "$pkg" | awk -F'uid:' '/dev uid:/{print $2}' | tr -d '\r')
+          test -n "$uid"
+          adb shell dumpsys audio | grep "u/pid:$uid/" | grep 'state:started' | grep USAGE_ALARM
+      - if: failure()
+        run: tail -60 /tmp/avd.log || true
