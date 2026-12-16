@@ -27,6 +27,7 @@ const rows = {
   settings: { hijriOffset: -1, reminders: true },
   children: { displayName: 'س'.repeat(40), birthYear: 2020 },
 };
+for (const data of Object.values(rows)) data.ownerGeneration = 'test-bob';
 const updates = {
   plans: { dose: 1 }, progress: { mastered: false }, worshipLog: { done: true },
   settings: { hijriOffset: 1 }, children: { displayName: 'child' },
@@ -44,7 +45,8 @@ describe('M07 v2 isolated rules', function () {
   const path = (name, id = 'p') => 'users/bob/' + name + '/' + id;
   const ref = (uid, name) => doc(db[uid], name);
   const read = (uid, name) => getDocFromServer(ref(uid, name));
-  const list = (uid, name) => getDocsFromServer(collection(db[uid], 'users/bob/' + name));
+  const list = (uid, name) => getDocsFromServer(query(collection(db[uid], 'users/bob/' + name),
+    where('ownerGeneration', '==', 'test-bob')));
   const create = (data = basic) => setDoc(ref(follower, pair), data);
   const change = (uid, data) => updateDoc(ref(uid, pair), data);
   const activate = async (wide = false) => {
@@ -128,7 +130,10 @@ describe('M07 v2 isolated rules', function () {
       const writer = env.authenticatedContext(owner, claims).firestore();
       await assertFails(getDocFromServer(doc(reader, pair)));
       await assertFails(getDocFromServer(doc(writer, pair)));
-      for (const name of ['progress', 'worshipLog']) {
+      for (const name of Object.keys(rows)) {
+        await assertFails(getDocFromServer(doc(writer, path(name))));
+        await assertFails(deleteDoc(doc(writer, path(name))));
+        await assertFails(setDoc(doc(writer, path(name, 'new')), rows[name]));
         await assertFails(getDocFromServer(doc(reader, path(name))));
         await assertFails(updateDoc(doc(writer, path(name)), updates[name]));
       }
@@ -367,6 +372,8 @@ describe('M07 v2 isolated rules', function () {
       await assertSucceeds(setDoc(ref(owner, other), data));
       await assertSucceeds(read(owner, other));
       await assertSucceeds(list(owner, name));
+      await assertFails(getDocsFromServer(collection(db[owner], 'users/bob/' + name)));
+      await assertFails(updateDoc(ref(owner, other), { ownerGeneration: deleteField() }));
       await assertSucceeds(updateDoc(ref(owner, other), updates[name]));
       for (const uid of [stranger, 'admin', 'guest']) {
         await assertFails(read(uid, other));
@@ -383,7 +390,7 @@ describe('M07 v2 isolated rules', function () {
       await assertFails(setDoc(ref(owner, path(name, 'empty')), {}));
       const target = ref(owner, path(name));
       await assertFails(updateDoc(target, { [Object.keys(data)[0]]: deleteField() }));
-      for (const bad of [{ role: 'admin' }, ...invalid[name]]) {
+      for (const bad of [{ ownerGeneration: 'other' }, { role: 'admin' }, ...invalid[name]]) {
         await assertFails(setDoc(ref(owner, path(name, 'bad')), { ...data, ...bad }));
         await assertFails(updateDoc(target, bad));
       }

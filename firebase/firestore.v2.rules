@@ -350,10 +350,24 @@ service cloud.firestore {
         && get(authPath(request.auth.uid)).data.generation == request.auth.token.m07Generation;
     }
 
-    // Do not put a replacement owner's new data under an earlier grant while
-    // its asynchronous Auth event is still pending.
-    function canChangeShared(uid) {
-      return isSelf(uid) && (currentEpoch(uid) == null || currentAccount());
+    function owner(uid) {
+      return isSelf(uid) && currentAccount();
+    }
+
+    function currentData(uid) {
+      return resource.data.ownerGeneration == get(authPath(uid)).data.generation;
+    }
+
+    function writeOwn(uid) {
+      return owner(uid)
+        && request.resource.data.ownerGeneration == request.auth.token.m07Generation
+        && (resource == null || currentData(uid));
+    }
+
+    // Only the query key, never the private Auth binding or event metadata.
+    match /followScopes/{uid} {
+      allow get: if canFollow(uid, false);
+      allow list, write: if false;
     }
 
     function exactFields(data, fields) {
@@ -455,60 +469,63 @@ service cloud.firestore {
     }
 
     function validPlan(d) {
-      return exactFields(d, ['unit', 'dose', 'weekMask', 'juz'])
+      return exactFields(d, ['ownerGeneration', 'unit', 'dose', 'weekMask', 'juz'])
         && d.unit in ['ayah', 'page']
         && boundedInt(d.dose, 1, d.unit == 'page' ? 604 : 6236)
         && boundedInt(d.weekMask, 1, 127) && boundedInt(d.juz, 0, 30);
     }
 
     function validProgress(d) {
-      return exactFields(d, ['planId', 'ayahIndex', 'mastered'])
+      return exactFields(d, ['ownerGeneration', 'planId', 'ayahIndex', 'mastered'])
         && shortText(d.planId, 64) && boundedInt(d.ayahIndex, 1, 6236)
         && d.mastered is bool;
     }
 
     function validLog(d) {
-      return exactFields(d, ['kind', 'day', 'done'])
+      return exactFields(d, ['ownerGeneration', 'kind', 'day', 'done'])
         && d.kind in ['prayer', 'fasting', 'reading']
         && boundedInt(d.day, 0, 3652058) && d.done is bool;
     }
 
     function validSettings(d) {
-      return exactFields(d, ['hijriOffset', 'reminders'])
+      return exactFields(d, ['ownerGeneration', 'hijriOffset', 'reminders'])
         && boundedInt(d.hijriOffset, -1, 1) && d.reminders is bool;
     }
 
     function validChild(d) {
-      return exactFields(d, ['displayName', 'birthYear'])
+      return exactFields(d, ['ownerGeneration', 'displayName', 'birthYear'])
         && shortText(d.displayName, 80) && boundedInt(d.birthYear, 1900, 2100);
     }
 
     match /users/{uid} {
       match /plans/{planId} {
-        allow read, delete: if isSelf(uid);
-        allow create, update: if isSelf(uid) && shortText(planId, 64)
+        allow read: if owner(uid) && currentData(uid);
+        allow delete: if owner(uid) && currentData(uid);
+        allow create, update: if writeOwn(uid) && shortText(planId, 64)
           && validPlan(request.resource.data);
       }
       match /progress/{entryId} {
-        allow read: if isSelf(uid) || canFollow(uid, false);
-        allow delete: if canChangeShared(uid);
-        allow create, update: if canChangeShared(uid) && shortText(entryId, 64)
+        allow read: if (owner(uid) || canFollow(uid, false)) && currentData(uid);
+        allow delete: if owner(uid) && currentData(uid);
+        allow create, update: if writeOwn(uid) && shortText(entryId, 64)
           && validProgress(request.resource.data);
       }
       match /worshipLog/{entryId} {
-        allow read: if isSelf(uid) || canFollow(uid, true);
-        allow delete: if canChangeShared(uid);
-        allow create, update: if canChangeShared(uid) && shortText(entryId, 64)
+        allow read: if (owner(uid) || canFollow(uid, true)) && currentData(uid);
+        allow delete: if owner(uid) && currentData(uid);
+        allow create, update: if writeOwn(uid) && shortText(entryId, 64)
           && validLog(request.resource.data);
       }
       match /settings/{settingsId} {
-        allow read, delete: if isSelf(uid);
-        allow create, update: if isSelf(uid) && shortText(settingsId, 64)
+        allow read: if owner(uid) && currentData(uid);
+        allow delete: if owner(uid) && currentData(uid);
+        allow create, update: if writeOwn(uid) && shortText(settingsId, 64)
           && validSettings(request.resource.data);
       }
       match /children/{childId} {
-        allow read, delete: if isSelf(uid);
-        allow create, update: if isSelf(uid) && shortText(childId, 64)
+        allow read: if owner(uid) && currentData(uid);
+        allow delete: if owner(uid) && currentData(uid);
+        allow create, update: if writeOwn(uid) && shortText(childId, 64)
           && validChild(request.resource.data);
       }
     }

@@ -6,7 +6,7 @@ import { initializeApp, deleteApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword, getIdTokenResult, inMemoryPersistence, setPersistence } from 'firebase/auth';
 import {
   getFirestore, connectFirestoreEmulator, doc, collection, getDocFromServer, getDocsFromServer,
-  setDoc, updateDoc, serverTimestamp, setLogLevel,
+  setDoc, updateDoc, deleteDoc, query, where, serverTimestamp, setLogLevel,
 } from 'firebase/firestore';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 
@@ -79,12 +79,27 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
       let from = await register('from-' + side);
       let to = await register('to-' + side);
       const root = 'users/' + to.uid;
-      const progress = root + '/progress/a';
+      let progress = root + '/progress/a';
       const log = root + '/worshipLog/a';
-      await setDoc(doc(to.db, progress), { planId: 'a', ayahIndex: 1, mastered: true });
-      await setDoc(doc(to.db, log), { day: 10, done: true, kind: 'reading' });
+      const samples = {
+        progress: { planId: 'a', ayahIndex: 1, mastered: true },
+        worshipLog: { day: 10, done: true, kind: 'reading' },
+        children: { displayName: 'test', birthYear: 2020 },
+        plans: { unit: 'page', dose: 1, weekMask: 127, juz: 1 },
+        settings: { hijriOffset: 0, reminders: true },
+      };
+      const scope = 'followScopes/' + to.uid;
+      const list = (db, name, generation) => getDocsFromServer(query(
+        collection(db, root + '/' + name), where('ownerGeneration', '==', generation)));
+      for (const [name, data] of Object.entries(samples)) {
+        await setDoc(doc(to.db, root + '/' + name + '/a'), { ...data, ownerGeneration: to.generation });
+      }
+      await assertFails(getDocFromServer(doc(from.db, scope)));
+      await assertFails(setDoc(doc(from.db, scope), { generation: 'fake' }));
       const old = await request(from, to, true);
       await updateDoc(doc(to.db, old), { status: 'active', worshipApproved: true });
+      assert.equal((await getDocFromServer(doc(from.db, scope))).get('generation'), to.generation);
+      await assertFails(list(from.db, 'children', to.generation));
       for (const path of [progress, log]) await assertSucceeds(getDocFromServer(doc(from.db, path)));
 
       const previous = side === 'owner' ? to : from;
@@ -110,9 +125,35 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
       for (const path of [progress, log]) await assertFails(getDocFromServer(doc(from.db, path)));
 
       const fresh = await request(from, to, false);
+      await assertFails(getDocFromServer(doc(from.db, scope)));
       assert.notEqual(old, fresh);
       await assertFails(getDocFromServer(doc(from.db, progress)));
       await updateDoc(doc(to.db, fresh), { status: 'active' });
+      const key = (await getDocFromServer(doc(from.db, scope))).get('generation');
+      assert.equal(key, to.generation);
+      if (side === 'owner') {
+        for (const [name, data] of Object.entries(samples)) {
+          const path = root + '/' + name + '/a';
+          const oldRef = doc(to.db, path);
+          const row = { ...data, ownerGeneration: key };
+          await assertFails(getDocFromServer(oldRef));
+          await assertFails(getDocFromServer(doc(previous.db, path)));
+          await assertFails(getDocFromServer(doc(from.db, path)));
+          await assertFails(list(to.db, name, previous.generation));
+          await assertFails(list(from.db, name, previous.generation));
+          await assertFails(setDoc(oldRef, row));
+          await assertFails(deleteDoc(oldRef));
+          await assertFails(updateDoc(oldRef, { ownerGeneration: key }));
+          await setDoc(doc(to.db, root + '/' + name + '/b'), row);
+          assert.deepEqual((await list(to.db, name, key)).docs.map(d => d.id), ['b']);
+          assert.equal((await store.doc(path).get()).get('ownerGeneration'), previous.generation);
+        }
+        progress = root + '/progress/b';
+        assert.deepEqual((await list(from.db, 'progress', key)).docs.map(d => d.id), ['b']);
+        await assertFails(list(from.db, 'worshipLog', key));
+        await assertFails(list(from.db, 'children', key));
+        await assertFails(getDocFromServer(doc(previous.db, progress)));
+      }
       await assertSucceeds(getDocFromServer(doc(from.db, progress)));
       // Redeliver old events after the replacement has already accepted a fresh request.
       await handlers.unbindFollowIdentity.run(deletedUser, { eventId: 'late-delete' });
