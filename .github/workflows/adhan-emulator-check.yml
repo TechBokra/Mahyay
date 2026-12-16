@@ -48,9 +48,20 @@ jobs:
           export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" "platform-tools"
-          echo no | avdmanager create avd -n check -k "system-images;android-34;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name check --device pixel_4 --package "system-images;android-34;google_apis;x86_64"
+          if ! test -f "$ANDROID_AVD_HOME/check.ini"; then
+            ini=$(find "$HOME" -name check.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME=$(dirname "$ini")
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x check
           "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > /tmp/avd.log 2>&1 &
-          timeout 240 adb wait-for-device
+          emulator_pid=$!
+          sleep 8
+          kill -0 "$emulator_pid"
+          timeout 100 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
       - name: Schedule, turn screen off and check alarm playback
         run: |
