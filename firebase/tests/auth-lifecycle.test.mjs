@@ -31,7 +31,7 @@ async function waitFor(label, test) {
   throw new Error('Timed out: ' + label);
 }
 
-async function register(uid) {
+async function register(uid, initializeRole = true) {
   const email = uid + '@example.test';
   const password = randomUUID();
   await auth.createUser({ uid, email, password });
@@ -50,12 +50,12 @@ async function register(uid) {
   const generation = (await getIdTokenResult(user, true)).claims.m07Generation;
   assert.ok(generation);
   const profile = doc(db, 'users', uid);
-  await setDoc(profile, { role: 'user', displayName: uid }, { merge: true });
+  if (initializeRole) await setDoc(profile, { role: 'user', displayName: uid }, { merge: true });
   if (!(await getDocFromServer(profile)).get('followEpoch')) {
     await updateDoc(profile, { followEpoch: serverTimestamp() });
   }
   const epoch = (await getDocFromServer(profile)).get('followEpoch');
-  return { uid, db, generation, epoch };
+  return { uid, db, generation, epoch, user };
 }
 
 async function request(from, to, wide) {
@@ -72,6 +72,36 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
   after(async () => {
     await Promise.all(clients.map(client => deleteApp(client)));
     await app.delete();
+  });
+
+  it('provisions an existing account once without inheriting legacy admin privileges', async () => {
+    const { uid, db, generation, user } = await register('existing');
+    const profile = store.doc('users/' + uid);
+    const item = 'azkar/test/items/existing';
+    const grant = store.doc('adminGrants/' + uid);
+    await profile.update({ role: 'admin', legacyMarker: 'kept' });
+    await store.doc('followAuth/' + uid).delete();
+    await store.doc('followScopes/' + uid).delete();
+    await auth.setCustomUserClaims(uid, { other: true });
+    await handlers.provisionExisting(uid);
+    const claims = (await auth.getUser(uid)).customClaims;
+    assert.equal(claims.other, true);
+    const next = claims.m07Generation;
+    assert.ok(next && next !== generation);
+    await handlers.provisionExisting(uid);
+    assert.equal((await store.doc('followAuth/' + uid).get()).get('generation'), next);
+    assert.equal((await profile.get()).get('legacyMarker'), 'kept');
+    assert.equal((await grant.get()).exists, false);
+    await getIdTokenResult(user, true);
+    await assertFails(setDoc(doc(db, item), { n: 1 }));
+    await grant.set({ generation: next });
+    await assertSucceeds(setDoc(doc(db, item), { n: 2 }));
+    await auth.deleteUser(uid);
+    await waitFor('admin grant removed', async () => !(await grant.get()).exists);
+    const replacement = await register(uid, false);
+    assert.equal((await profile.get()).get('role'), 'admin');
+    await assertFails(setDoc(doc(replacement.db, item), { n: 3 }));
+    await assertFails(setDoc(doc(db, item), { n: 4 }));
   });
 
   it('blocks the current session and both follow directions before deleting Auth', async () => {
@@ -102,6 +132,7 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
     await assertSucceeds(getDocFromServer(doc(db, child)));
     const original = await auth.getUser(uid);
     await handlers.prepareDeletion(uid, generation);
+    await assert.rejects(handlers.provisionExisting(uid), /Account blocked/);
     // Simulate an interrupted deletion while the Auth identity is still live.
     assert.equal((await auth.getUser(uid)).uid, uid);
     await handlers.bindFollowIdentity.run(original, { eventId: 'delayed' });

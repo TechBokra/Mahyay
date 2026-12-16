@@ -25,27 +25,33 @@ async function lookup(auth, uid) {
   }
 }
 
-exports.bindFollowIdentity = functions.auth.user().onCreate(async (user, context) => {
+async function bindIdentity(uid, eventId, provisioning = false) {
   const { auth, db } = services();
-  const { uid } = user;
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return;
+  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('Unsupported UID');
   const binding = db.doc('followAuth/' + uid);
   const profile = db.doc('users/' + uid);
   const result = await db.runTransaction(async tx => {
-    if ((await tx.get(db.doc('accountBlocks/' + uid))).exists) return null;
+    if ((await tx.get(db.doc('accountBlocks/' + uid))).exists) {
+      if (provisioning) throw new Error('Account blocked');
+      return null;
+    }
     const snapshot = await tx.get(binding);
     const current = await lookup(auth, uid);
     // Reconcile against the live Auth record. Event timestamps have different
     // precision across runtimes and are not proof of an account's identity.
+    if (provisioning && !current) throw new Error('Missing account');
     if (!current) return null;
     if (snapshot.exists && current.customClaims?.m07Generation === snapshot.get('generation')) return null;
+    if (provisioning && (snapshot.exists || current.customClaims?.m07Generation)) {
+      throw new Error('Review inconsistent binding');
+    }
     const existing = await tx.get(profile);
     const fresh = randomUUID();
     // Invalidate the old pair key before issuing a token for the replacement.
     if (existing.exists && existing.get('followEpoch') != null) {
       tx.update(profile, { followEpoch: FieldValue.serverTimestamp() });
     }
-    const next = { generation: fresh, eventId: context.eventId, createdAt: current.metadata.creationTime };
+    const next = { generation: fresh, eventId, createdAt: current.metadata.creationTime };
     tx.set(binding, next);
     tx.delete(db.doc('adminGrants/' + uid));
     tx.set(db.doc('followScopes/' + uid), { generation: fresh });
@@ -54,9 +60,16 @@ exports.bindFollowIdentity = functions.auth.user().onCreate(async (user, context
   if (!result) return;
   const current = await lookup(auth, uid);
   if (!current || current.metadata.creationTime !== result.createdAt ||
-      (await binding.get()).get('generation') !== result.generation) return;
+      (await binding.get()).get('generation') !== result.generation) {
+    if (provisioning) throw new Error('Identity changed');
+    return;
+  }
   await auth.setCustomUserClaims(uid, { ...current.customClaims, m07Generation: result.generation });
-});
+}
+
+exports.bindFollowIdentity = functions.auth.user().onCreate((user, context) =>
+  bindIdentity(user.uid, context.eventId));
+exports.provisionExisting = uid => bindIdentity(uid, 'provision-' + randomUUID(), true);
 
 // Trusted local maintenance only. Never expose these helpers as client endpoints.
 // Resolve and authorize the expected generation before invoking this operation.
