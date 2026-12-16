@@ -32,6 +32,7 @@ exports.bindFollowIdentity = functions.auth.user().onCreate(async (user, context
   const binding = db.doc('followAuth/' + uid);
   const profile = db.doc('users/' + uid);
   const result = await db.runTransaction(async tx => {
+    if ((await tx.get(db.doc('accountBlocks/' + uid))).exists) return null;
     const snapshot = await tx.get(binding);
     const current = await lookup(auth, uid);
     // Reconcile against the live Auth record. Event timestamps have different
@@ -56,6 +57,60 @@ exports.bindFollowIdentity = functions.auth.user().onCreate(async (user, context
       (await binding.get()).get('generation') !== result.generation) return;
   await auth.setCustomUserClaims(uid, { ...current.customClaims, m07Generation: result.generation });
 });
+
+// Trusted local maintenance only. Never expose these helpers as client endpoints.
+// Resolve and authorize the expected generation before invoking this operation.
+function checkIdentity(uid, generation) {
+  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) ||
+      typeof generation !== 'string' || !generation) throw new Error('Invalid identity');
+}
+
+async function prepareDeletion(uid, generation) {
+  checkIdentity(uid, generation);
+  const { auth, db } = services();
+  const block = db.doc('accountBlocks/' + uid);
+  const binding = db.doc('followAuth/' + uid);
+  const profile = db.doc('users/' + uid);
+  await db.runTransaction(async tx => {
+    const existing = await tx.get(block);
+    if (existing.exists) {
+      if (existing.get('generation') !== generation) throw new Error('Different deletion');
+      return;
+    }
+    const current = await tx.get(binding);
+    const user = await lookup(auth, uid);
+    if (current.get('generation') !== generation || user?.customClaims?.m07Generation !== generation) {
+      throw new Error('Identity mismatch');
+    }
+    const previous = await tx.get(profile);
+    tx.create(block, { generation, createdAt: user.metadata.creationTime });
+    tx.delete(binding);
+    tx.delete(db.doc('adminGrants/' + uid));
+    tx.delete(db.doc('followScopes/' + uid));
+    if (previous.exists) {
+      const changes = { followEpoch: FieldValue.delete() };
+      if (previous.get('role') === 'admin') changes.role = 'user';
+      tx.update(profile, changes);
+    }
+  });
+}
+
+async function deleteAccount(uid, generation) {
+  await prepareDeletion(uid, generation);
+  const { auth, db } = services();
+  const block = await db.doc('accountBlocks/' + uid).get();
+  const user = await lookup(auth, uid);
+  if (!user) return;
+  if (!block.exists || block.get('generation') !== generation ||
+      user.customClaims?.m07Generation !== generation || block.get('createdAt') !== user.metadata.creationTime) {
+    throw new Error('Identity changed');
+  }
+  // No automatic rollback or unlock, including on failure or UID reuse.
+  await auth.deleteUser(uid);
+}
+
+exports.prepareDeletion = prepareDeletion;
+exports.deleteAccount = deleteAccount;
 
 exports.unbindFollowIdentity = functions.auth.user().onDelete(async user => {
   const { auth, db } = services();

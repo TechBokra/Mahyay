@@ -74,6 +74,59 @@ describe('M07 Auth lifecycle with real emulator tokens', function () {
     await app.delete();
   });
 
+  it('blocks the current session and both follow directions before deleting Auth', async () => {
+    const account = await register('retiring');
+    const peer = await register('remaining');
+    const { uid, db, generation } = account;
+    const incoming = await request(peer, account, true);
+    const outgoing = await request(account, peer, false);
+    await updateDoc(doc(db, incoming), { status: 'active', worshipApproved: true });
+    await updateDoc(doc(peer.db, outgoing), { status: 'active' });
+    const own = 'users/' + uid;
+    const child = own + '/children/x';
+    const item = 'azkar/test/items/example';
+    const grant = store.doc('adminGrants/' + uid);
+    await store.doc(own).update({ role: 'admin' });
+    await grant.set({ generation });
+    await setDoc(doc(db, item), { n: 1 });
+    await setDoc(doc(db, child), { displayName: 'test', birthYear: 2020, ownerGeneration: generation });
+    const progress = a => 'users/' + a.uid + '/progress/p';
+    for (const a of [account, peer]) {
+      await setDoc(doc(a.db, progress(a)), {
+        planId: 'p', ayahIndex: 1, mastered: true, ownerGeneration: a.generation,
+      });
+    }
+    await assertSucceeds(getDocFromServer(doc(peer.db, progress(account))));
+    await assertSucceeds(getDocFromServer(doc(db, progress(peer))));
+    await assert.rejects(handlers.deleteAccount(uid, 'wrong'), /Identity mismatch/);
+    await assertSucceeds(getDocFromServer(doc(db, child)));
+    const original = await auth.getUser(uid);
+    await handlers.prepareDeletion(uid, generation);
+    // Simulate an interrupted deletion while the Auth identity is still live.
+    assert.equal((await auth.getUser(uid)).uid, uid);
+    await handlers.bindFollowIdentity.run(original, { eventId: 'delayed' });
+    assert.equal((await store.doc(own).get()).get('role'), 'user');
+    for (const name of ['followAuth', 'adminGrants', 'followScopes']) {
+      assert.equal((await store.doc(name + '/' + uid).get()).exists, false);
+    }
+    await assertFails(setDoc(doc(db, item), { n: 2 }));
+    await assertFails(updateDoc(doc(db, own), { displayName: 'changed' }));
+    await assertFails(deleteDoc(doc(db, own)));
+    await assertFails(deleteDoc(doc(db, 'accountBlocks/' + uid)));
+    await assertFails(getDocFromServer(doc(db, child)));
+    await assertFails(getDocFromServer(doc(db, progress(peer))));
+    await assertFails(getDocFromServer(doc(peer.db, progress(account))));
+    await assertSucceeds(getDocFromServer(doc(peer.db, progress(peer))));
+    await handlers.deleteAccount(uid, generation);
+    await assert.rejects(auth.getUser(uid), { code: 'auth/user-not-found' });
+    await handlers.deleteAccount(uid, generation);
+    const replacement = await auth.createUser({ uid });
+    await handlers.bindFollowIdentity.run(replacement, { eventId: 'reused' });
+    await assert.rejects(handlers.deleteAccount(uid, generation), /Identity changed/);
+    assert.equal((await auth.getUser(uid)).customClaims?.m07Generation, undefined);
+    assert.equal((await store.doc(child).get()).exists, true);
+  });
+
   for (const side of ['follower', 'owner']) {
     it('reusing the ' + side + ' UID keeps the old grants inaccessible', async () => {
       let from = await register('from-' + side);

@@ -18,7 +18,8 @@ service cloud.firestore {
     // دوال مساعدة
     // ------------------------------------------------------------------
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null
+        && !exists(/databases/$(database)/documents/accountBlocks/$(request.auth.uid));
     }
 
     function isSelf(uid) {
@@ -343,6 +344,10 @@ service cloud.firestore {
 
     // Only trusted provisioning may approve a particular account generation.
     match /adminGrants/{uid} {
+      allow read, write: if false;
+    }
+
+    match /accountBlocks/{uid} {
       allow read, write: if false;
     }
 

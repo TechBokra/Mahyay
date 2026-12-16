@@ -109,6 +109,8 @@ describe('M07 v2 isolated rules', function () {
     const snapshot = rules.replaceAll('\r\n', '\n').split('\n').slice(1).join('\n')
       .replace(/    \/\/ M07 v2 —[^]*?    \/\/ End M07 v2\n/, '');
     const expected = legacy.replace(oldItems, restricted)
+      .replace('return request.auth != null;', 'return request.auth != null\n' +
+        '        && !exists(/databases/$(database)/documents/accountBlocks/$(request.auth.uid));')
       .replace("== 'admin';", "== 'admin'\n        && activeAdminGrant(request.auth.uid);")
       .replace("allow create: if isAdmin()\n        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user');",
         "allow create: if (isAdmin()\n        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user'))\n" +
@@ -129,6 +131,8 @@ describe('M07 v2 isolated rules', function () {
       await assertFails(read(uid, grant));
       await assertFails(setDoc(ref(uid, 'adminGrants/bob'), { generation: 'test-bob' }));
       await assertFails(deleteDoc(ref(uid, grant)));
+      await assertFails(setDoc(ref(uid, 'accountBlocks/bob'), { generation: 'test-bob' }));
+      await assertFails(deleteDoc(ref(uid, 'accountBlocks/bob')));
     }
     await assertSucceeds(updateDoc(ref('admin', 'users/bob'), { role: 'admin' }));
     await assertFails(setDoc(ref(owner, target), { n: 2 }));
