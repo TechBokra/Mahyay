@@ -79,6 +79,9 @@ describe('M07 v2 isolated rules', function () {
         batch.set(doc(seed, 'followAuth/' + uid), { generation: 'test-' + uid });
       }
       batch.set(doc(seed, 'users/admin'), { role: 'admin' });
+      for (const name of ['followAuth', 'adminGrants']) {
+        batch.set(doc(seed, name, 'admin'), { generation: 'test-admin' });
+      }
       batch.set(doc(seed, 'followScopes/bob'), { generation: 'test-bob' });
       batch.set(doc(seed, 'users/bob'), { role: 'user', followEpoch: basic.followedEpoch });
       batch.set(doc(seed, 'users/alice'), { role: 'user', followEpoch: basic.followerEpoch });
@@ -106,6 +109,7 @@ describe('M07 v2 isolated rules', function () {
     const snapshot = rules.replaceAll('\r\n', '\n').split('\n').slice(1).join('\n')
       .replace(/    \/\/ M07 v2 —[^]*?    \/\/ End M07 v2\n/, '');
     const expected = legacy.replace(oldItems, restricted)
+      .replace("== 'admin';", "== 'admin'\n        && activeAdminGrant(request.auth.uid);")
       .replace("allow create: if isAdmin()\n        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user');",
         "allow create: if (isAdmin()\n        || (isSelf(userId) && request.resource.data.get('role', 'user') == 'user'))\n" +
         "        && (!('followEpoch' in request.resource.data) || initializesEpoch(userId));")
@@ -114,6 +118,33 @@ describe('M07 v2 isolated rules', function () {
         "        && (!('followEpoch' in changedKeys())\n" +
         "          || (!('followEpoch' in resource.data) && initializesEpoch(userId)));");
     assert.equal(snapshot.trimEnd(), expected.trimEnd());
+  });
+
+  it('requires both the admin role and a current server grant, rechecking every request', async () => {
+    const target = 'azkar/morning/items/public';
+    const grant = 'adminGrants/admin';
+    const write = () => setDoc(ref('admin', target), { n: 1 });
+    await assertSucceeds(write());
+    for (const uid of ['admin', owner, 'guest']) {
+      await assertFails(read(uid, grant));
+      await assertFails(setDoc(ref(uid, 'adminGrants/bob'), { generation: 'test-bob' }));
+      await assertFails(deleteDoc(ref(uid, grant)));
+    }
+    await assertSucceeds(updateDoc(ref('admin', 'users/bob'), { role: 'admin' }));
+    await assertFails(setDoc(ref(owner, target), { n: 2 }));
+    for (const claims of [{}, { m07Generation: 'expired' }]) {
+      await assertFails(setDoc(doc(env.authenticatedContext('admin', claims).firestore(), target), { n: 3 }));
+    }
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await updateDoc(doc(db, 'users/admin'), { role: 'user' });
+      await assertFails(write());
+      await updateDoc(doc(db, 'users/admin'), { role: 'admin' });
+      await updateDoc(doc(db, grant), { generation: 'old' });
+      await assertFails(write());
+      await deleteDoc(doc(db, grant));
+      await assertFails(write());
+    });
   });
 
   it('clients cannot read or replace private Auth bindings', async () => {

@@ -28,7 +28,9 @@ let env;
 const ALICE = 'alice', BOB = 'bob', CAROL = 'carol', ADMIN = 'admin1';
 const G1 = 'group1';
 
-const as = (uid) => env.authenticatedContext(uid).firestore();
+const v2 = RULES_FILE.endsWith('/firestore.v2.rules') || RULES_FILE.endsWith('\\firestore.v2.rules');
+const as = (uid) => env.authenticatedContext(uid,
+  v2 && uid === ADMIN ? { m07Generation: 'approved-admin' } : {}).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
 
 async function seed() {
@@ -39,6 +41,11 @@ async function seed() {
     await setDoc(doc(db, 'users', BOB), { email: 'bob@x.com', displayName: 'Bob', role: 'user', friends: [], stats: { points: 5 } });
     await setDoc(doc(db, 'users', CAROL), { email: 'carol@x.com', displayName: 'Carol', friends: [] }); // legacy: no role
     await setDoc(doc(db, 'users', ADMIN), { email: 'admin@x.com', displayName: 'Admin', role: 'admin' });
+    if (v2) {
+      for (const name of ['followAuth', 'adminGrants']) {
+        await setDoc(doc(db, name, ADMIN), { generation: 'approved-admin' });
+      }
+    }
     await setDoc(doc(db, 'groups', G1), { name: 'G', description: '', adminId: ALICE, members: [ALICE, BOB], createdAt: now });
     await setDoc(doc(db, 'group_challenges', 'gc1'), { groupId: G1, title: 't', targetValue: 10, memberProgress: {}, deadline: Timestamp.fromMillis(Date.now() + 864e5), type: 'prayer', description: '' });
     await setDoc(doc(db, 'activities', 'a1'), { userId: BOB, userName: 'Bob', groupId: G1, type: 'prayer', value: 1, description: 'x', timestamp: now });

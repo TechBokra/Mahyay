@@ -46,6 +46,7 @@ exports.bindFollowIdentity = functions.auth.user().onCreate(async (user, context
     }
     const next = { generation: fresh, eventId: context.eventId, createdAt: current.metadata.creationTime };
     tx.set(binding, next);
+    tx.delete(db.doc('adminGrants/' + uid));
     tx.set(db.doc('followScopes/' + uid), { generation: fresh });
     return next;
   });
@@ -70,6 +71,7 @@ exports.unbindFollowIdentity = functions.auth.user().onDelete(async user => {
     const profile = db.doc('users/' + user.uid);
     const existing = await tx.get(profile);
     tx.delete(binding);
+    tx.delete(db.doc('adminGrants/' + user.uid));
     tx.delete(db.doc('followScopes/' + user.uid));
     if (existing.exists && existing.get('followEpoch') != null) {
       tx.update(profile, { followEpoch: FieldValue.delete() });

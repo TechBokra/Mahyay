@@ -34,7 +34,8 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated()
         && exists(userDoc(request.auth.uid))
-        && get(userDoc(request.auth.uid)).data.get('role', 'user') == 'admin';
+        && get(userDoc(request.auth.uid)).data.get('role', 'user') == 'admin'
+        && activeAdminGrant(request.auth.uid);
     }
 
     // الحقول التي تغيّرت في عملية update
@@ -338,6 +339,17 @@ service cloud.firestore {
     // Only the trusted Auth lifecycle handler can write a generation.
     match /followAuth/{uid} {
       allow read, write: if false;
+    }
+
+    // Only trusted provisioning may approve a particular account generation.
+    match /adminGrants/{uid} {
+      allow read, write: if false;
+    }
+
+    function activeAdminGrant(uid) {
+      let path = /databases/$(database)/documents/adminGrants/$(uid);
+      return currentAccount() && exists(path)
+        && get(path).data.generation == request.auth.token.m07Generation;
     }
 
     function authPath(uid) {
