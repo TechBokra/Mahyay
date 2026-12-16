@@ -79,6 +79,7 @@ describe('M07 v2 isolated rules', function () {
         batch.set(doc(seed, 'followAuth/' + uid), { generation: 'test-' + uid });
       }
       batch.set(doc(seed, 'users/admin'), { role: 'admin' });
+      batch.set(doc(seed, 'followScopes/bob'), { generation: 'test-bob' });
       batch.set(doc(seed, 'users/bob'), { role: 'user', followEpoch: basic.followedEpoch });
       batch.set(doc(seed, 'users/alice'), { role: 'user', followEpoch: basic.followerEpoch });
       for (const [name, data] of Object.entries(rows)) batch.set(doc(seed, path(name)), data);
@@ -397,6 +398,21 @@ describe('M07 v2 isolated rules', function () {
     });
   }
 
+  it('documents without an owner generation stay quarantined, including after consent', async () => {
+    await activate(true);
+    for (const [name, data] of Object.entries(rows)) {
+      const target = path(name, 'unbound');
+      const { ownerGeneration, ...unbound } = data;
+      await assertFails(setDoc(ref(owner, target), unbound));
+      await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), target), unbound));
+      await assertFails(read(owner, target));
+      await assertFails(read(follower, target));
+      await assertFails(setDoc(ref(owner, target), data));
+      await assertFails(deleteDoc(ref(owner, target)));
+      assert.deepEqual((await list(owner, name)).docs.map(d => d.id), ['p']);
+    }
+  });
+
   it('child id is not a principal, and role escalation cannot unlock v2', async () => {
     await assertFails(read('p', path('children')));
     await assertFails(updateDoc(ref(owner, 'users/bob'), { role: 'admin' }));
@@ -465,6 +481,10 @@ describe('M07 v2 isolated rules', function () {
 
     it(uid + ': revoke active access, including reads and queries on the same client', async () => {
       await activate(true);
+      await assertSucceeds(read(follower, 'followScopes/bob'));
+      await assertFails(getDocsFromServer(collection(db[follower], 'followScopes')));
+      await assertFails(deleteDoc(ref(follower, 'followScopes/bob')));
+      for (const other of [stranger, 'guest', 'admin']) await assertFails(read(other, 'followScopes/bob'));
       for (const name of ['progress', 'worshipLog']) {
         await assertSucceeds(read(follower, path(name)));
         await assertSucceeds(list(follower, name));
@@ -474,6 +494,7 @@ describe('M07 v2 isolated rules', function () {
       for (const name of ['plans', 'settings', 'children']) await assertFails(read(follower, path(name)));
       await assertFails(change(stranger, { status: 'revoked', worshipApproved: false }));
       await assertSucceeds(change(uid, { status: 'revoked', worshipApproved: false }));
+      await assertFails(read(follower, 'followScopes/bob'));
       for (const name of ['progress', 'worshipLog']) {
         await assertFails(read(follower, path(name)));
         await assertFails(list(follower, name));
