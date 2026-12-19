@@ -29,9 +29,11 @@ class AdhkarCatalog private constructor(
     val sections: Map<AdhkarSection, List<String>>,
 ) {
     companion object {
-        fun forDisplay(json: String): AdhkarCatalog {
+        fun forDisplay(json: String): AdhkarCatalog = checked(json, SourceRegistry.load())
+
+        internal fun checked(json: String, registry: SourceRegistry): AdhkarCatalog {
             val catalog = parse(json)
-            val guard = ContentGuard(SourceRegistry.load())
+            val guard = ContentGuard(registry)
             require(guard.violations(catalog.entries.map { it.text }).isEmpty())
             return catalog
         }
@@ -40,7 +42,7 @@ class AdhkarCatalog private constructor(
             val data = Json.parseToJsonElement(json).record("chapters", "entries", "sections")
             val chapters = data.array("chapters").map {
                 val row = it.record("id", "number", "title")
-                AdhkarChapter(row.requiredString("id"), row.positive("number"), row.requiredString("title"))
+                AdhkarChapter(row.identifier(), row.positive("number"), row.requiredString("title"))
             }.sortedBy { it.number }
             val chapterIds = chapters.map { it.id }.toSet()
             val numbers = chapters.map { it.number }.toSet()
@@ -50,7 +52,7 @@ class AdhkarCatalog private constructor(
                 val row = it.record("id", "chapterNumber", "order", "text", "repetitions", optional = "audio")
                 val text = row.getValue("text").record("text", "sourceId", "reference")
                 AdhkarEntry(
-                    id = row.requiredString("id"),
+                    id = row.identifier(),
                     chapterNumber = row.positive("chapterNumber"),
                     order = row.positive("order"),
                     text = SourcedText(text.requiredString("text"), text.requiredString("sourceId"), text.requiredString("reference")),
@@ -87,6 +89,8 @@ class AdhkarCatalog private constructor(
             require(items is JsonArray)
             return items
         }
+
+        private fun JsonObject.identifier(): String = requiredString("id").also { require(it == it.trim()) }
 
         private fun JsonObject.positive(key: String): Int {
             val value = get(key)

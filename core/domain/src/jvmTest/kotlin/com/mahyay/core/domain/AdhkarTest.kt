@@ -39,6 +39,13 @@ class AdhkarTest {
         assertThrows(IllegalArgumentException::class.java) { counter.reset(day, "missing", morning, cairo) }
     }
 
+    @Test fun malformedCountersCannotShareProgress() {
+        val entry = AdhkarEntry("a", 1, 1, SourcedText("نص تجريبي 1", "test-fixture", "test-1"), 1)
+        for (bad in listOf(entry, entry.copy(id = " a"), entry.copy(id = " "), entry.copy(id = "b", chapterNumber = 0))) {
+            assertThrows(IllegalArgumentException::class.java) { AdhkarCounter(listOf(entry, bad)) }
+        }
+    }
+
     @Test fun resetsAtLocalMidnightNotUtc() {
         val now = Instant.parse("2025-12-31T22:00:00Z")
         val previous = counter.increment(null, "e1", now - 1.minutes, cairo)

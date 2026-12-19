@@ -14,7 +14,8 @@ class AdhkarCounter(entries: List<AdhkarEntry>) {
     private val chapters = entries.groupBy({ it.chapterNumber }, { it.id })
 
     init {
-        require(targets.size == entries.size && targets.values.all { it > 0 })
+        require(targets.size == entries.size)
+        require(entries.all { it.id.isNotBlank() && it.id == it.id.trim() && it.chapterNumber > 0 && it.repetitions > 0 })
     }
 
     fun current(state: AdhkarDay?, now: Instant, zone: TimeZone): AdhkarDay {
