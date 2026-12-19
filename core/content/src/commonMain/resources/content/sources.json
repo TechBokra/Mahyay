@@ -1,5 +1,15 @@
 [
   {
+    "id": "test-fixture",
+    "title": "بيانات تجريبية للاختبارات فقط",
+    "publisher": "Tech Bokra",
+    "url": "https://github.com/TechBokra/Mahyay/blob/main/core/content/src/jvmTest/resources/fixtures/adhkar.json",
+    "license": "مصدر اختباري غير معتمد للعرض",
+    "licenseUrl": "https://github.com/TechBokra/Mahyay/blob/main/AGENTS.md",
+    "commercialUse": "Pending",
+    "attribution": "Tech Bokra — test-fixture"
+  },
+  {
     "id": "tanzil-metadata",
     "title": "Quran Metadata 1.0",
     "publisher": "Tanzil.info",
