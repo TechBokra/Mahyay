@@ -208,6 +208,13 @@ describe('M07 Spark', () => {
     await assertSucceeds(change(follower, 'revoked'));
   });
 
+  it('documents the UID boundary: a different UID is denied, an identical trusted UID is the owner', async () => {
+    await deleteDoc(doc(owner, 'users/bob'));
+    await assertFails(read(client('new-bob'), path('settings')));
+    // Simulated identity only. A regular sign-up cannot request this UID.
+    await assertSucceeds(read(client('bob'), path('settings')));
+  });
+
   it('email re-registration has a different UID and cannot read a leftover row', async () => {
     assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9099');
     const app = initializeApp({ projectId, apiKey: 'demo-only' }, randomUUID());
