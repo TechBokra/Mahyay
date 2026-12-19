@@ -287,4 +287,23 @@
         <item>الفلق</item>
         <item>الناس</item>
     </string-array>
+
+    <!-- M05: المصحف -->
+    <string name="section_mushaf_title">المصحف</string>
+    <string name="section_mushaf_body">604 صفحة برواية حفص، مع الفهرس واستكمال القراءة.</string>
+    <string name="mushaf_title">المصحف</string>
+    <string name="mushaf_loading">جارٍ تحميل المصحف…</string>
+    <string name="mushaf_page">صفحة %1$d</string>
+    <string name="mushaf_juz">الجزء %1$d</string>
+    <string name="mushaf_index">الفهرس</string>
+    <string name="mushaf_surahs">السور</string>
+    <string name="mushaf_ajza">الأجزاء</string>
+    <string name="mushaf_go_page">اذهب إلى صفحة</string>
+    <string name="mushaf_go">اذهب</string>
+    <string name="mushaf_resume">استكمل من صفحة %1$d</string>
+    <string name="mushaf_font_size">حجم الخط</string>
+    <string name="mushaf_source">نص المصحف: مشروع تنزيل (Tanzil Project)، النسخة العثمانية 1.1، برخصة CC BY 3.0. الخط: Amiri Quran برخصة SIL OFL 1.1.</string>
+    <string name="mushaf_source_link">tanzil.net</string>
+    <string name="mushaf_notice_title">إشعار الحقوق</string>
+    <string name="close">إغلاق</string>
 </resources>

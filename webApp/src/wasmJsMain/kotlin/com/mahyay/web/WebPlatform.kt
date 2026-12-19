@@ -124,6 +124,9 @@ class WebPlatform : MahyayPlatform {
 
     override val quranAudio: QuranAudio get() = WebQuranAudio
 
+    override fun readPref(key: String): String? = get("ui.$key")
+    override fun writePref(key: String, value: String) = put("ui.$key", value)
+
     override fun adhanStatus() = StatusLevel.OK
 
     @Composable

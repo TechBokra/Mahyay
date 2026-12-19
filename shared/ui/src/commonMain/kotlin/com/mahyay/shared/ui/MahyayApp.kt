@@ -20,11 +20,15 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "prayer" }
                 QiblaScreen(platform, onBack = { screen = "prayer" })
             }
+            "mushaf" -> {
+                platform.BackHandler(true) { screen = "today" }
+                MushafScreen(platform, onBack = { screen = "today" })
+            }
             "listen" -> {
                 platform.BackHandler(true) { screen = "today" }
                 ListenScreen(platform, onBack = { screen = "today" })
             }
-            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" })
+            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" })
         }
     }
 }
