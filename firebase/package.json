@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"mocha --timeout 20000 tests/rules.test.mjs\"",
+    "test": "npm run test:r2 && npm run test:spark",
+    "test:r2": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"mocha --timeout 20000 tests/rules.test.mjs\"",
+    "test:spark": "firebase emulators:exec --config firebase.spark-test.json --only firestore,auth --project demo-mahyay-rules \"RULES_FILE=firestore.v2.rules mocha --timeout 20000 tests/rules.test.mjs && mocha --timeout 30000 tests/spark.test.mjs\"",
     "test:fallback": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.fallback.rules mocha --timeout 20000 tests/rules.test.mjs --grep 'compat:|unchanged:|core-attack'\"",
     "test:baseline": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules SUITE=compat mocha --timeout 20000 tests/rules.test.mjs\"",
     "test:deployed-attacks": "firebase emulators:exec --only firestore --project demo-mahyay-rules \"RULES_FILE=firestore.deployed.rules mocha --timeout 20000 tests/rules.test.mjs\""
