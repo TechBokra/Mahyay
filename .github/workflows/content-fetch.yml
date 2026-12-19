@@ -4,9 +4,14 @@ name: Content fetch
 # يراجعها المطوّر ثم يضمّنها في المستودع بإشعار الترخيص. لا نشر ولا لمس للإنتاج.
 on:
   workflow_dispatch:
+    inputs:
+      push_branch:
+        description: "ادفع الأصول المتحقق منها إلى فرع content/assets-<run> للمراجعة في PR"
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fetch:
@@ -34,6 +39,30 @@ jobs:
           grep -vE '^[0-9]+\|[0-9]+\|' out/quran-uthmani.txt | head -40
           sha256sum out/* | tee out/SHA256SUMS
           ls -l out
+      - name: Pin checksums
+        run: |
+          set -euo pipefail
+          echo "bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8  out/quran-uthmani.txt" | sha256sum -c -
+          echo "e2a47644762d16bdfb6d33e0d8db8c6ff30beae84150ef5a705316bbd829455c  out/AmiriQuran-Regular.ttf" | sha256sum -c -
+      - uses: actions/checkout@v7
+        if: ${{ inputs.push_branch }}
+        with:
+          path: repo
+      - name: Push verified assets to a review branch
+        if: ${{ inputs.push_branch }}
+        run: |
+          set -euo pipefail
+          cd repo
+          git checkout -b "content/assets-${GITHUB_RUN_ID}"
+          mkdir -p core/content/src/commonMain/resources/quran content/fonts
+          cp ../out/quran-uthmani.txt core/content/src/commonMain/resources/quran/quran-uthmani.txt
+          cp ../out/AmiriQuran-Regular.ttf content/fonts/AmiriQuran-Regular.ttf
+          cp ../out/OFL-AmiriQuran.txt content/fonts/OFL-AmiriQuran.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "content: Tanzil Uthmani 1.1 text + Amiri Quran 1.003 (verified, sha256 pinned)"
+          git push origin "content/assets-${GITHUB_RUN_ID}"
       - uses: actions/upload-artifact@v7
         with:
           name: content-assets
