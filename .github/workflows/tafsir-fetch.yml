@@ -9,6 +9,10 @@ on:
       push_branch:
         type: boolean
         default: false
+      explore:
+        description: "اطبع بنية جداول السور (surah_content, surah_stats, mokhtasar_fawaed) مع عيّنات"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -38,6 +42,22 @@ jobs:
           PY
           curl -fsSL --retry 3 -o work/tafsir.db "https://huggingface.co/datasets/$REPO/resolve/$REV/$(cat work/db_path)"
           echo "$DB_SHA256  work/tafsir.db" | sha256sum -c -
+      - name: Explore surah tables
+        if: ${{ inputs.explore }}
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          con = sqlite3.connect('work/tafsir.db')
+          for t in ['surah_content', 'surah_stats', 'mokhtasar_fawaed']:
+              cols = [r[1] for r in con.execute(f'pragma table_info("{t}")')]
+              n = con.execute(f'select count(*) from "{t}"').fetchone()[0]
+              print('==', t, n, cols)
+              for row in con.execute(f'select * from "{t}" limit 3'):
+                  print([str(v)[:300] for v in row])
+              if t == 'surah_content':
+                  for row in con.execute(f'select * from "{t}" where rowid in (select rowid from "{t}" limit 40)'):
+                      print([str(v)[:120] for v in row])
+          PY
       - name: Extract the Arabic Mukhtasar column
         run: |
           set -euo pipefail

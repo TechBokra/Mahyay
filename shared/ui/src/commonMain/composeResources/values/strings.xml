@@ -304,14 +304,26 @@
     <string name="mushaf_go">اذهب</string>
     <string name="mushaf_resume">استكمل من صفحة %1$d</string>
     <string name="mushaf_font_size">حجم الخط</string>
-    <string name="mushaf_source">نص المصحف: مشروع تنزيل (Tanzil Project)، النسخة العثمانية 1.1، برخصة CC BY 3.0. الخط: Amiri Quran برخصة SIL OFL 1.1. التفسير: المختصر في التفسير، مركز تفسير للدراسات القرآنية (tafsir.net)، برخصة CC BY 4.0.</string>
+    <string name="mushaf_source">نص المصحف: مشروع تنزيل (tanzil.net). التفسير: المختصر في التفسير، مركز تفسير للدراسات القرآنية (tafsir.net). الخط: Amiri Quran.</string>
     <string name="mushaf_source_link">tanzil.net</string>
-    <string name="mushaf_notice_title">إشعار الحقوق</string>
+    <string name="mushaf_notice_title">المصادر والتراخيص</string>
+    <string name="mushaf_licenses">نص المصحف ومعلومات الصفحات: مشروع تنزيل، CC BY 3.0، منقول حرفياً.
+التفسير: مركز تفسير للدراسات القرآنية، CC BY 4.0.
+الخط: Amiri Quran، SIL Open Font License 1.1.</string>
     <string name="close">إغلاق</string>
 
     <!-- M05: التفسير -->
     <string name="tafsir_title">التفسير</string>
     <string name="tafsir_loading">جارٍ تحميل التفسير…</string>
-    <string name="tafsir_source">المختصر في التفسير — مركز تفسير للدراسات القرآنية (tafsir.net)، برخصة CC BY 4.0.</string>
+    <string name="tafsir_source">المختصر في التفسير — مركز تفسير للدراسات القرآنية (tafsir.net)</string>
     <string name="mushaf_tap_hint">المس أي آية لقراءة تفسيرها.</string>
+
+    <!-- M05: العلامات والملاحظات -->
+    <string name="marks_tab">علاماتي</string>
+    <string name="marks_add">أضف علامة</string>
+    <string name="marks_remove">أزل العلامة</string>
+    <string name="marks_note">ملاحظتك على الآية</string>
+    <string name="marks_save">حفظ</string>
+    <string name="marks_empty">لا علامات بعد. المس آية ثم «أضف علامة».</string>
+    <string name="marks_saved_here">العلامات والملاحظات محفوظة على هذا الجهاز فقط.</string>
 </resources>
