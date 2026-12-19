@@ -181,6 +181,30 @@ describe('M07 Spark', () => {
     }
   }
 
+  it('access is directional, including when two requests have different scopes', async () => {
+    const reverse = 'followLinks/alice~bob';
+    const theirs = 'users/alice/worshipLog/p';
+    await setDoc(doc(follower, theirs), rows.worshipLog);
+    await setDoc(doc(follower, pair), basic);
+    await change(owner, 'active');
+    await assertFails(read(owner, theirs));
+    await setDoc(doc(owner, reverse), { ...broad, follower: 'bob', followee: 'alice' });
+    await assertFails(read(owner, theirs));
+    await updateDoc(doc(follower, reverse), { status: 'active' });
+    await assertSucceeds(read(owner, theirs));
+    await assertFails(read(follower, path('worshipLog')));
+    await change(owner, 'revoked');
+    await assertFails(read(follower, path('progress')));
+    await assertSucceeds(read(owner, theirs));
+  });
+
+  it('rejects creation with a departing follower in the same batch', async () => {
+    const batch = writeBatch(follower);
+    batch.set(doc(follower, pair), basic);
+    batch.delete(doc(follower, 'users/alice'));
+    await assertFails(batch.commit());
+  });
+
   it('rejects acceptance with profile deletion in the same batch', async () => {
     await setDoc(doc(follower, pair), basic);
     const batch = writeBatch(owner);
@@ -200,13 +224,23 @@ describe('M07 Spark', () => {
     await assertFails(read(follower, path('worshipLog')));
   });
 
-  it('an absent profile blocks an active grant and the remaining party can revoke', async () => {
-    await setDoc(doc(follower, pair), broad);
-    await change(owner, 'active');
-    await deleteDoc(doc(owner, 'users/bob'));
-    await assertFails(list(follower, 'progress'));
-    await assertSucceeds(change(follower, 'revoked'));
-  });
+  for (const uid of ['alice', 'bob']) {
+    it('revocation survives restoration of the missing profile for ' + uid, async () => {
+      const departing = uid === 'alice' ? follower : owner;
+      const remaining = uid === 'alice' ? owner : follower;
+      await setDoc(doc(follower, pair), broad);
+      await change(owner, 'active');
+      await assertSucceeds(list(follower, 'progress'));
+      await deleteDoc(doc(departing, 'users', uid));
+      await assertFails(list(follower, 'progress'));
+      await assertFails(read(follower, path('worshipLog')));
+      await assertSucceeds(change(remaining, 'revoked'));
+      await setDoc(doc(departing, 'users', uid), { role: 'user' });
+      await assertFails(list(follower, 'progress'));
+      await assertFails(read(follower, path('worshipLog')));
+      await assertFails(change(owner, 'active'));
+    });
+  }
 
   it('documents the UID boundary: a different UID is denied, an identical trusted UID is the owner', async () => {
     await deleteDoc(doc(owner, 'users/bob'));
@@ -226,12 +260,17 @@ describe('M07 Spark', () => {
       const email = randomUUID() + '@example.test';
       const password = randomUUID();
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
-      const old = doc(db, 'users', user.uid, 'settings', 's');
-      await setDoc(old, rows.settings);
+      const old = Object.keys(rows).map(name => doc(db, 'users', user.uid, name, 's'));
+      for (const ref of old) await setDoc(ref, rows[ref.parent.id]);
       await deleteUser(user);
       const replacement = await createUserWithEmailAndPassword(auth, email, password);
       assert.notEqual(replacement.user.uid, user.uid);
-      await assertFails(getDocFromServer(old));
+      for (const ref of old) {
+        await assertFails(getDocFromServer(ref));
+        await assertFails(getDocsFromServer(ref.parent));
+        await assertFails(setDoc(ref, rows[ref.parent.id]));
+        await assertFails(deleteDoc(ref));
+      }
     } finally {
       await deleteApp(app);
     }
