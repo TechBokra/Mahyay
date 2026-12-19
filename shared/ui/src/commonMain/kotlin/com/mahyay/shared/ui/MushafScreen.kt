@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,6 +63,23 @@ import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranTafsir
 import com.mahyay.core.content.TafsirMarkup
 import com.mahyay.core.content.QuranText
+import com.mahyay.core.content.SurahInfo
+import com.mahyay.shared.ui.res.surah_info_title
+import com.mahyay.shared.ui.res.surah_info_order
+import com.mahyay.shared.ui.res.surah_info_of
+import com.mahyay.shared.ui.res.surah_info_nuzul
+import com.mahyay.shared.ui.res.surah_info_type
+import com.mahyay.shared.ui.res.surah_info_section
+import com.mahyay.shared.ui.res.surah_info_ayahs
+import com.mahyay.shared.ui.res.surah_info_sujud
+import com.mahyay.shared.ui.res.surah_info_opening
+import com.mahyay.shared.ui.res.surah_info_words
+import com.mahyay.shared.ui.res.surah_info_prev
+import com.mahyay.shared.ui.res.surah_info_next
+import com.mahyay.shared.ui.res.surah_info_goal
+import com.mahyay.shared.ui.res.surah_info_open
+import com.mahyay.shared.ui.res.surah_info_source
+import com.mahyay.shared.ui.res.surah_info_hint
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.back
@@ -105,6 +123,7 @@ import org.jetbrains.compose.resources.stringResource
 private object MushafText {
     var text: QuranText? = null
     var tafsir: QuranTafsir? = null
+    var surahInfo: SurahInfo? = null
 }
 
 private const val PREF_PAGE = "mushaf.page"
@@ -134,6 +153,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     var sizeIndex by rememberSaveable { mutableIntStateOf(platform.readPref(PREF_SIZE)?.toIntOrNull()?.coerceIn(0, 3) ?: 1) }
     var showNotice by remember { mutableStateOf(false) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
+    var infoSurah by remember { mutableStateOf<Int?>(null) }
     var marks by remember { mutableStateOf(AyahMarks.decode(platform.readPref(PREF_MARKS))) }
     fun saveMarks(next: Map<AyahRef, String>) {
         marks = next
@@ -181,9 +201,10 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     onOpen = { page -> scope.launch { pager.scrollToPage(page - 1) }; showIndex = false },
                     onNotice = { showNotice = true },
                     marks = marks,
+                    onInfo = { infoSurah = it },
                 )
                 else -> HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
-                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys) { tapped = it }
+                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, onSurah = { infoSurah = it }) { tapped = it }
                 }
             }
         }
@@ -197,6 +218,20 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
             note = marks[ref],
             onMark = { note -> saveMarks(if (note == null) marks - ref else marks + (ref to note)) },
             onClose = { tapped = null },
+        )
+    }
+
+    infoSurah?.let { s ->
+        SurahInfoDialog(
+            surah = s,
+            names = names,
+            onSurah = { infoSurah = it },
+            onOpen = {
+                infoSurah = null
+                scope.launch { pager.scrollToPage(QuranIndex.page(AyahRef(s, 1)) - 1) }
+                showIndex = false
+            },
+            onClose = { infoSurah = null },
         )
     }
 
@@ -226,6 +261,7 @@ private fun MushafPage(
     font: FontFamily,
     size: Int,
     marked: Set<AyahRef>,
+    onSurah: (Int) -> Unit,
     onAyah: (AyahRef) -> Unit,
 ) {
     val verses = remember(page) { text.page(page) }
@@ -240,7 +276,7 @@ private fun MushafPage(
             names.getOrElse(first.surah - 1) { "" } + "  ·  " + stringResource(Res.string.mushaf_juz_word) + " " + juz,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onSurah(first.surah) },
         )
         // تُجمع الآيات المتتالية من السورة نفسها في فقرة واحدة، ويبدأ عنوان كل سورة جديدة في الصفحة.
         val blocks = remember(page) { verses.groupContiguousBy { it.first.surah } }
@@ -252,7 +288,7 @@ private fun MushafPage(
                     style = MaterialTheme.typography.titleLarge,
                     color = headerColor,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(role = Role.Button) { onSurah(surah) },
                 )
             }
             val markerColor = MaterialTheme.colorScheme.primary
@@ -303,6 +339,7 @@ private fun MushafIndex(
     onOpen: (Int) -> Unit,
     onNotice: () -> Unit,
     marks: Map<AyahRef, String>,
+    onInfo: (Int) -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pageInput by rememberSaveable { mutableStateOf("") }
@@ -313,6 +350,11 @@ private fun MushafIndex(
         }
         Text(
             stringResource(Res.string.mushaf_tap_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(Res.string.surah_info_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -343,7 +385,7 @@ private fun MushafIndex(
             if (tab == 0) {
                 items((1..QuranIndex.surahCount).toList(), key = { it }) { s ->
                     val page = QuranIndex.page(AyahRef(s, 1))
-                    IndexRow(stringResource(Res.string.surah_number_name, s, names.getOrElse(s - 1) { "" }), page) { onOpen(page) }
+                    IndexRow(stringResource(Res.string.surah_number_name, s, names.getOrElse(s - 1) { "" }), page, onInfo = { onInfo(s) }) { onOpen(page) }
                 }
             } else if (tab == 2) {
                 if (marks.isEmpty()) item {
@@ -388,12 +430,13 @@ private fun juzStartPage(juz: Int): Int =
     (1..QuranIndex.pageCount).first { QuranIndex.juz(QuranIndex.pageRange(it).last) >= juz }
 
 @Composable
-private fun IndexRow(label: String, page: Int, onClick: () -> Unit) {
+private fun IndexRow(label: String, page: Int, onInfo: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+        if (onInfo != null) TextButton(onClick = onInfo) { Text(stringResource(Res.string.surah_info_title)) }
         Text(page.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     HorizontalDivider()
@@ -464,6 +507,71 @@ private fun TafsirDialog(
                         }
                         TextButton(onClick = { onMark(null) }) { Text(stringResource(Res.string.marks_remove)) }
                     }
+                }
+            }
+        },
+    )
+}
+
+private fun arabicDigits(n: Int): String = n.toString().map { '٠' + (it - '0') }.joinToString("")
+
+/** بطاقة «عن السورة»: الأرقام والحقول ومقصد السورة كما في مصدرها، والسابقة واللاحقة للتنقل. */
+@OptIn(ExperimentalResourceApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SurahInfoDialog(
+    surah: Int,
+    names: List<String>,
+    onSurah: (Int) -> Unit,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var info by remember { mutableStateOf(MushafText.surahInfo) }
+    LaunchedEffect(Unit) {
+        if (info == null) {
+            val loaded = SurahInfo.parse(Res.readBytes("files/quran/surah-info.jsonl").decodeToString())
+            MushafText.surahInfo = loaded
+            info = loaded
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onOpen) { Text(stringResource(Res.string.surah_info_open)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.close)) } },
+        title = { Text(stringResource(Res.string.surah_info_title) + " — " + names.getOrElse(surah - 1) { "" }) },
+        text = {
+            val f = info?.of(surah)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (f == null) {
+                    Text(stringResource(Res.string.tafsir_loading))
+                } else {
+                    @Composable
+                    fun row(label: String, value: String) = Row(Modifier.fillMaxWidth()) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text(value, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    row(stringResource(Res.string.surah_info_order), arabicDigits(surah) + " " + stringResource(Res.string.surah_info_of))
+                    row(stringResource(Res.string.surah_info_nuzul), arabicDigits(f.revelationOrder))
+                    row(stringResource(Res.string.surah_info_type), f.type)
+                    row(stringResource(Res.string.surah_info_section), f.section)
+                    row(stringResource(Res.string.surah_info_ayahs), arabicDigits(f.ayahCount))
+                    row(stringResource(Res.string.surah_info_sujud), f.sujud)
+                    row(stringResource(Res.string.surah_info_opening), f.opening)
+                    row(stringResource(Res.string.surah_info_words), arabicDigits(f.wordCount) + " / " + arabicDigits(f.letterCount))
+                    Text(stringResource(Res.string.surah_info_goal), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                    Text(f.goal.text, style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        if (surah > 1) AssistChip(onClick = { onSurah(surah - 1) }, label = {
+                            Text(stringResource(Res.string.surah_info_prev) + ": " + names.getOrElse(surah - 2) { "" })
+                        })
+                        if (surah < 114) AssistChip(onClick = { onSurah(surah + 1) }, label = {
+                            Text(stringResource(Res.string.surah_info_next) + ": " + names.getOrElse(surah) { "" })
+                        })
+                    }
+                    Text(
+                        stringResource(Res.string.surah_info_source),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         },

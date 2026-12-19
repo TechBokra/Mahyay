@@ -48,5 +48,15 @@
     "licenseUrl": "https://www.dar-alifta.org/ar/fatwa",
     "commercialUse": "Pending",
     "attribution": "دار الإفتاء المصرية، رقم الفتوى ورابطها. صيغة النسبة بانتظار تأكيد الدار."
+  },
+  {
+    "id": "tafsircenter-surah-info",
+    "title": "بيانات السور ومقاصدها",
+    "publisher": "مركز تفسير للدراسات القرآنية",
+    "url": "https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data/tree/dbbfa77518a724a10e72d8d7fd48d2d36a50fa9e",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Tafsir Center for Quranic Studies (https://tafsir.net) — جدولا surah_stats وsurah_content (عمود surahGoals) من tafsir-mcp-data عند dbbfa77 — CC BY 4.0. استُخرجت الحقول إلى JSON Lines دون تعديل في النص."
   }
 ]

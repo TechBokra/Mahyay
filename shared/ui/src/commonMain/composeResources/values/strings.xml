@@ -308,7 +308,7 @@
     <string name="mushaf_source_link">tanzil.net</string>
     <string name="mushaf_notice_title">المصادر والتراخيص</string>
     <string name="mushaf_licenses">نص المصحف ومعلومات الصفحات: مشروع تنزيل، CC BY 3.0، منقول حرفياً.
-التفسير: مركز تفسير للدراسات القرآنية، CC BY 4.0.
+التفسير وبيانات السور ومقاصدها: مركز تفسير للدراسات القرآنية، CC BY 4.0.
 الخط: Amiri Quran، SIL Open Font License 1.1.</string>
     <string name="close">إغلاق</string>
 
@@ -326,4 +326,20 @@
     <string name="marks_save">حفظ</string>
     <string name="marks_empty">لا علامات بعد. المس آية ثم «أضف علامة».</string>
     <string name="marks_saved_here">العلامات والملاحظات محفوظة على هذا الجهاز فقط.</string>
+    <string name="surah_info_title">عن السورة</string>
+    <string name="surah_info_order">ترتيبها في المصحف</string>
+    <string name="surah_info_of">من ١١٤</string>
+    <string name="surah_info_nuzul">ترتيب نزولها</string>
+    <string name="surah_info_type">مكية أم مدنية</string>
+    <string name="surah_info_section">قسمها</string>
+    <string name="surah_info_ayahs">عدد آياتها</string>
+    <string name="surah_info_sujud">سجدة تلاوة</string>
+    <string name="surah_info_opening">افتتاحها</string>
+    <string name="surah_info_words">كلماتها وحروفها</string>
+    <string name="surah_info_prev">قبلها</string>
+    <string name="surah_info_next">بعدها</string>
+    <string name="surah_info_goal">مقصدها</string>
+    <string name="surah_info_open">افتح السورة</string>
+    <string name="surah_info_source">المصدر: مركز تفسير للدراسات القرآنية (tafsir.net)</string>
+    <string name="surah_info_hint">المس اسم السورة لمعرفة ترتيبها ومقصدها</string>
 </resources>
