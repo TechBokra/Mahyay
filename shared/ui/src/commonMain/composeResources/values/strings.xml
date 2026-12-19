@@ -341,5 +341,6 @@
     <string name="surah_info_goal">مقصدها</string>
     <string name="surah_info_open">افتح السورة</string>
     <string name="surah_info_source">المصدر: مركز تفسير للدراسات القرآنية (tafsir.net)</string>
+    <string name="mushaf_reader_hint">المس أي آية لعرض تفسيرها، والمس «عن السورة» لمعرفة ترتيبها ومقصدها</string>
     <string name="surah_info_hint">المس اسم السورة لمعرفة ترتيبها ومقصدها</string>
 </resources>

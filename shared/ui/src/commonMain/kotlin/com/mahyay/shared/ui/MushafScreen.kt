@@ -80,6 +80,7 @@ import com.mahyay.shared.ui.res.surah_info_goal
 import com.mahyay.shared.ui.res.surah_info_open
 import com.mahyay.shared.ui.res.surah_info_source
 import com.mahyay.shared.ui.res.surah_info_hint
+import com.mahyay.shared.ui.res.mushaf_reader_hint
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.back
@@ -114,6 +115,13 @@ import com.mahyay.shared.ui.res.tafsir_title
 import com.mahyay.shared.ui.res.surah_names
 import com.mahyay.shared.ui.res.surah_number_name
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.ExperimentalFoundationApi
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
@@ -129,6 +137,9 @@ private object MushafText {
 private const val PREF_PAGE = "mushaf.page"
 private const val PREF_SIZE = "mushaf.size"
 private const val PREF_MARKS = "mushaf.marks"
+private const val PREF_TAFSIR_OPENS = "mushaf.tafsirOpens"
+/** يبقى التلميح ظاهراً حتى يفتح المستخدم التفسير هذا العدد من المرات. */
+private const val HINT_UNTIL = 3
 private val SIZES = listOf(20, 24, 28, 34)
 
 /** رقم الآية بالأرقام العربية بين قوسين مزخرفين (للعرض فقط، خارج نص الآية). */
@@ -154,6 +165,14 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     var showNotice by remember { mutableStateOf(false) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
     var infoSurah by remember { mutableStateOf<Int?>(null) }
+    var tafsirOpens by remember { mutableIntStateOf(platform.readPref(PREF_TAFSIR_OPENS)?.toIntOrNull() ?: 0) }
+    fun openTafsir(ref: AyahRef) {
+        tapped = ref
+        if (tafsirOpens < HINT_UNTIL) {
+            tafsirOpens += 1
+            platform.writePref(PREF_TAFSIR_OPENS, tafsirOpens.toString())
+        }
+    }
     var marks by remember { mutableStateOf(AyahMarks.decode(platform.readPref(PREF_MARKS))) }
     fun saveMarks(next: Map<AyahRef, String>) {
         marks = next
@@ -204,7 +223,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     onInfo = { infoSurah = it },
                 )
                 else -> HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
-                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, onSurah = { infoSurah = it }) { tapped = it }
+                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }) { openTafsir(it) }
                 }
             }
         }
@@ -261,6 +280,7 @@ private fun MushafPage(
     font: FontFamily,
     size: Int,
     marked: Set<AyahRef>,
+    showHint: Boolean,
     onSurah: (Int) -> Unit,
     onAyah: (AyahRef) -> Unit,
 ) {
@@ -272,30 +292,53 @@ private fun MushafPage(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            names.getOrElse(first.surah - 1) { "" } + "  ·  " + stringResource(Res.string.mushaf_juz_word) + " " + juz,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onSurah(first.surah) },
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                names.getOrElse(first.surah - 1) { "" } + "  ·  " + stringResource(Res.string.mushaf_juz_word) + " " + juz,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            InfoPill(stringResource(Res.string.surah_info_title)) { onSurah(first.surah) }
+        }
+        if (showHint) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(Res.string.mushaf_reader_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
         // تُجمع الآيات المتتالية من السورة نفسها في فقرة واحدة، ويبدأ عنوان كل سورة جديدة في الصفحة.
         val blocks = remember(page) { verses.groupContiguousBy { it.first.surah } }
         blocks.forEach { group ->
             val surah = group.first().first.surah
             if (group.first().first.ayah == 1) {
-                Text(
-                    names.getOrElse(surah - 1) { surah.toString() },
-                    style = MaterialTheme.typography.titleLarge,
-                    color = headerColor,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(role = Role.Button) { onSurah(surah) },
-                )
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clickable(role = Role.Button) { onSurah(surah) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        names.getOrElse(surah - 1) { surah.toString() },
+                        style = MaterialTheme.typography.titleLarge,
+                        color = headerColor,
+                        textAlign = TextAlign.Center,
+                    )
+                    InfoPill(stringResource(Res.string.surah_info_title)) { onSurah(surah) }
+                }
             }
             val markerColor = MaterialTheme.colorScheme.primary
             // لمس الآية يفتح تفسيرها؛ لا تغيير في مظهر النص.
-            val plain = TextLinkStyles(style = SpanStyle())
+            val pressedBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+            val plain = TextLinkStyles(style = SpanStyle(), pressedStyle = SpanStyle(background = pressedBg))
             val markedColor = MaterialTheme.colorScheme.tertiary
-            val annotated: AnnotatedString = remember(group, markerColor, marked) {
+            val annotated: AnnotatedString = remember(group, markerColor, marked, pressedBg) {
                 buildAnnotatedString {
                     group.forEach { (ref, ayah) ->
                         withLink(LinkAnnotation.Clickable("ayah:${ref.surah}:${ref.ayah}", plain) { onAyah(ref) }) {
@@ -442,7 +485,7 @@ private fun IndexRow(label: String, page: Int, onInfo: (() -> Unit)? = null, onC
     HorizontalDivider()
 }
 
-@OptIn(ExperimentalResourceApi::class)
+@OptIn(ExperimentalResourceApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun TafsirDialog(
     ref: AyahRef,
@@ -494,11 +537,16 @@ private fun TafsirDialog(
                 if (note == null) {
                     TextButton(onClick = { onMark("") }) { Text(stringResource(Res.string.marks_add)) }
                 } else {
+                    val requester = remember { BringIntoViewRequester() }
+                    val scope = rememberCoroutineScope()
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it.take(1000) },
                         label = { Text(stringResource(Res.string.marks_note)) },
-                        modifier = Modifier.fillMaxWidth(),
+                        // عند ظهور لوحة المفاتيح يُمرَّر الحقل ليبقى ظاهراً فوقها.
+                        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester).onFocusEvent {
+                            if (it.isFocused) scope.launch { delay(350); requester.bringIntoView() }
+                        },
                         minLines = 2,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -576,4 +624,18 @@ private fun SurahInfoDialog(
             }
         },
     )
+}
+
+/** زر صغير ظاهر الشكل (حدّ ولون) يدل على أن هناك معلومات خلفه. */
+@Composable
+private fun InfoPill(label: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.padding(top = 4.dp).heightIn(min = 32.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+    }
 }
