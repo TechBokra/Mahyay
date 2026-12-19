@@ -56,7 +56,7 @@ class ContentAcceptanceTest {
             }
         }
         scan(File(System.getProperty("module.content")), setOf("sources.json"))
-        scan(File(System.getProperty("repository.content")), setOf("LICENSES.md", "fonts/OFL-NotoSansArabic.txt"))
+        scan(File(System.getProperty("repository.content")), setOf("LICENSES.md", "fonts/OFL-NotoSansArabic.txt", "fonts/OFL-AmiriQuran.txt"))
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
     }
 
