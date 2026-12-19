@@ -1,0 +1,41 @@
+name: Content fetch
+
+# جلب أصول المحتوى المرخّصة من مصادرها الأصلية مرة واحدة يدوياً، والتحقق منها، ورفعها artifact.
+# يراجعها المطوّر ثم يضمّنها في المستودع بإشعار الترخيص. لا نشر ولا لمس للإنتاج.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Tanzil Uthmani text and Amiri Quran font
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # Tanzil: النص العثماني، صيغة سورة|آية|نص، مع إشعار الترخيص في آخر الملف
+          curl -fsSL --retry 3 -o out/quran-uthmani.txt \
+            'https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true'
+          curl -fsSL --retry 3 -o out/tanzil-text-license.html 'https://tanzil.net/docs/Text_License'
+          # Amiri Quran (OFL 1.1) من مستودع Google Fonts المثبّت
+          base=https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/amiriquran
+          curl -fsSL --retry 3 -o out/AmiriQuran-Regular.ttf "$base/AmiriQuran-Regular.ttf"
+          curl -fsSL --retry 3 -o out/OFL-AmiriQuran.txt "$base/OFL.txt"
+      - name: Verify
+        run: |
+          set -euo pipefail
+          verses=$(grep -cE '^[0-9]+\|[0-9]+\|' out/quran-uthmani.txt)
+          echo "verses=$verses"
+          test "$verses" -eq 6236
+          head -c 300 out/quran-uthmani.txt | od -c | head -5
+          grep -vE '^[0-9]+\|[0-9]+\|' out/quran-uthmani.txt | head -40
+          sha256sum out/* | tee out/SHA256SUMS
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: content-assets
+          path: out/
+          retention-days: 14
