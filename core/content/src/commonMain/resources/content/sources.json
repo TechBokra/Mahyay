@@ -20,6 +20,16 @@
     "attribution": "Quran Metadata (ver 1.0) — Copyright (C) 2008-2009 Tanzil.info — https://tanzil.net/res/text/metadata/quran-data.js — CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ — استخراج الفهارس الرقمية وتحويلها إلى JSON وحساب نهايات الصفحات."
   },
   {
+    "id": "tafsircenter-mukhtasar",
+    "title": "المختصر في تفسير القرآن الكريم",
+    "publisher": "مركز تفسير للدراسات القرآنية",
+    "url": "https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data/tree/dbbfa77518a724a10e72d8d7fd48d2d36a50fa9e",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Tafsir Center for Quranic Studies (https://tafsir.net) — المختصر في التفسير، العمود العربي من tafsir-mcp-data عند dbbfa77 — CC BY 4.0. استُخرج إلى JSON Lines دون تعديل في النص."
+  },
+  {
     "id": "tanzil",
     "title": "Tanzil Quran Text",
     "publisher": "Tanzil Project",
