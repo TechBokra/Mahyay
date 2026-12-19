@@ -54,9 +54,15 @@ jobs:
               print('==', t, n, cols)
               for row in con.execute(f'select * from "{t}" limit 3'):
                   print([str(v)[:300] for v in row])
-              if t == 'surah_content':
-                  for row in con.execute(f'select * from "{t}" where rowid in (select rowid from "{t}" limit 40)'):
-                      print([str(v)[:120] for v in row])
+          for no in (1, 2, 20, 112):
+              g, c0, c1 = con.execute('select surahGoals, surahAyahCount0, surahAyahCount1 from surah_content where surahNo=?', (no,)).fetchone()
+              print('## goals', no, repr(str(g)[:1500]))
+              print('## count0', no, repr(str(c0)[:300]))
+              print('## count1', no, repr(str(c1)[:300]))
+          for col in ['surahNameInfo', 'surahNujoolInfo', 'surahFadael', 'surahAyahCount0', 'surahAyahCount1', 'surahGoals']:
+              n = con.execute(f'select count(*) from surah_content where "{col}" like ?', ('%مناسب%',)).fetchone()[0]
+              lens = con.execute(f'select min(length("{col}")), avg(length("{col}")), max(length("{col}")) from surah_content').fetchone()
+              print('## col', col, 'munasaba', n, 'len', lens)
           PY
       - name: Extract the Arabic Mukhtasar column
         run: |
