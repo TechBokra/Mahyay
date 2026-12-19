@@ -13,7 +13,7 @@
     <string name="section_adhkar_title">الأذكار</string>
     <string name="section_adhkar_body">أذكار الصباح والمساء وما بعد الصلاة.</string>
     <string name="section_wird_title">الورد اليومي</string>
-    <string name="section_wird_body">وردك من القرآن ومتابعة تقدّمك.</string>
+    <string name="section_wird_body">ابدأ خطة حفظ: حفظ جديد كل يوم مع مراجعة قريبة وبعيدة.</string>
     <string name="section_log_title">سجلّي</string>
     <string name="section_log_body">سجل استخدامك الشخصي على جهازك.</string>
     <string name="adhan_card_warn">الأذان مضبوط، وهناك ما قد يؤخره. اضغط للتفاصيل.</string>
@@ -343,4 +343,59 @@
     <string name="surah_info_source">المصدر: مركز تفسير للدراسات القرآنية (tafsir.net)</string>
     <string name="mushaf_reader_hint">المس أي آية لعرض تفسيرها، والمس «عن السورة» لمعرفة ترتيبها ومقصدها</string>
     <string name="surah_info_hint">المس اسم السورة لمعرفة ترتيبها ومقصدها</string>
+    <string name="hifz_title">خطة الحفظ</string>
+    <string name="hifz_edit_plan">تعديل الخطة</string>
+    <string name="hifz_scope">ماذا تحفظ؟</string>
+    <string name="hifz_scope_amma">جزء عمّ</string>
+    <string name="hifz_scope_tabarak">جزء تبارك</string>
+    <string name="hifz_scope_juz">جزء محدد</string>
+    <string name="hifz_scope_whole">المصحف كاملاً</string>
+    <string name="hifz_juz_word">الجزء</string>
+    <string name="hifz_unit">بالوحدة</string>
+    <string name="hifz_unit_ayah">آيات</string>
+    <string name="hifz_unit_page">أوجه (صفحات)</string>
+    <string name="hifz_dose">الجرعة اليومية</string>
+    <string name="hifz_days">أيام الحفظ</string>
+    <string name="hifz_catchup">إذا فاتك يوم</string>
+    <string name="hifz_catchup_extend">أؤخّر موعد الإتمام</string>
+    <string name="hifz_catchup_spread">أوزّع المتأخر على الأيام التالية (بحد نصف الجرعة)</string>
+    <string name="hifz_catchup_rest">أعوّضه في أيام الراحة</string>
+    <string name="hifz_finish">موعد الإتمام المتوقع</string>
+    <string name="hifz_start">ابدأ الخطة</string>
+    <string name="hifz_save">احفظ التعديل</string>
+    <string name="hifz_cancel">إلغاء</string>
+    <string name="hifz_change_note">المحفوظ لا يضيع عند التعديل، ويبقى في المراجعة.</string>
+    <string name="hifz_today">وردك اليوم</string>
+    <string name="hifz_fresh">الحفظ الجديد</string>
+    <string name="hifz_recent">المراجعة القريبة</string>
+    <string name="hifz_distant">المراجعة البعيدة</string>
+    <string name="hifz_fresh_hint">اقرأ المقطع حتى تحفظه، ثم سمّعه والنص مخفي.</string>
+    <string name="hifz_recent_hint">ما حفظته في الأيام السبعة الماضية وما يحتاج تثبيتاً.</string>
+    <string name="hifz_distant_hint">دورة على المحفوظ القديم، الأقدم مراجعةً أولاً.</string>
+    <string name="hifz_nothing">لا شيء اليوم في هذا القسم.</string>
+    <string name="hifz_done">تمّ اليوم</string>
+    <string name="hifz_pending_note">ثبّت ما تعثّرت فيه في المراجعة القريبة أولاً، ثم يعود الحفظ الجديد.</string>
+    <string name="hifz_rest_day">اليوم يوم راحة من الحفظ الجديد.</string>
+    <string name="hifz_open">افتح</string>
+    <string name="hifz_show_text">أظهر النص</string>
+    <string name="hifz_hide_text">أخفِ النص للتسميع</string>
+    <string name="hifz_mastered">متقن</string>
+    <string name="hifz_reinforce">يحتاج تثبيتاً</string>
+    <string name="hifz_rate_hint">بعد التسميع قيّم نفسك بصدق.</string>
+    <string name="hifz_hidden_ayah">آية مخفية — المسها لإظهارها</string>
+    <string name="hifz_memorized">المحفوظ</string>
+    <string name="hifz_debt">متأخر</string>
+    <string name="hifz_card_left">الباقي اليوم: %1$d من 3</string>
+    <string name="hifz_card_all_done">أتممت ورد اليوم. بارك الله فيك.</string>
+    <string name="hifz_complete">أتممت حفظ النطاق. تستمر المراجعة.</string>
+    <!-- من السبت إلى الجمعة؛ الرقم بجانب كل يوم هو رقمه في ISO (الإثنين 1). -->
+    <string-array name="hifz_weekdays_sat_first">
+        <item>السبت</item>
+        <item>الأحد</item>
+        <item>الإثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+    </string-array>
 </resources>

@@ -128,7 +128,7 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 /** نص المصحف يُقرأ مرة واحدة من الموارد ويبقى في الذاكرة. */
-private object MushafText {
+internal object MushafText {
     var text: QuranText? = null
     var tafsir: QuranTafsir? = null
     var surahInfo: SurahInfo? = null
@@ -561,7 +561,7 @@ private fun TafsirDialog(
     )
 }
 
-private fun arabicDigits(n: Int): String = n.toString().map { '٠' + (it - '0') }.joinToString("")
+internal fun arabicDigits(n: Int): String = n.toString().map { '٠' + (it - '0') }.joinToString("")
 
 /** بطاقة «عن السورة»: الأرقام والحقول ومقصد السورة كما في مصدرها، والسابقة واللاحقة للتنقل. */
 @OptIn(ExperimentalResourceApi::class, ExperimentalLayoutApi::class)
