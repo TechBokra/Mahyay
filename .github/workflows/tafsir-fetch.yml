@@ -1,0 +1,96 @@
+name: Tafsir fetch
+
+# المختصر في التفسير (مركز تفسير، CC BY 4.0) من حزمة tafsir-mcp-data عند dbbfa77.
+# يجلب الحزمة، يتحقق من بصمتها، يستخرج العمود العربي للمختصر إلى JSON Lines بلا تعديل في النص،
+# ويتحقق من 6236 مفتاحاً، ثم يدفعه إلى فرع مراجعة عند الطلب. لا نشر ولا لمس للإنتاج.
+on:
+  workflow_dispatch:
+    inputs:
+      push_branch:
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  REPO: tafsircenter/tafsir-mcp-data
+  REV: dbbfa77518a724a10e72d8d7fd48d2d36a50fa9e
+  DB_SHA256: 10e61f615ab5e6a3440e8ecc8ba1dc2273d12cd9048752760fe53a44d191cc27
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download dataset card and database
+        run: |
+          set -euo pipefail
+          mkdir -p out work
+          curl -fsSL --retry 3 -o out/tafsircenter-README.md "https://huggingface.co/datasets/$REPO/resolve/$REV/README.md"
+          curl -fsSL --retry 3 "https://huggingface.co/api/datasets/$REPO/tree/$REV?recursive=true" -o work/tree.json
+          python3 - <<'PY'
+          import json, os
+          tree = json.load(open('work/tree.json'))
+          dbs = [f for f in tree if f.get('type') == 'file' and f.get('lfs', {}).get('oid') == os.environ['DB_SHA256']]
+          print('\n'.join(f"{f['path']} {f.get('size')}" for f in tree if f.get('type') == 'file'))
+          assert len(dbs) == 1, dbs
+          open('work/db_path', 'w').write(dbs[0]['path'])
+          PY
+          curl -fsSL --retry 3 -o work/tafsir.db "https://huggingface.co/datasets/$REPO/resolve/$REV/$(cat work/db_path)"
+          echo "$DB_SHA256  work/tafsir.db" | sha256sum -c -
+      - name: Extract the Arabic Mukhtasar column
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sqlite3, json
+          con = sqlite3.connect('work/tafsir.db')
+          tables = [r[0] for r in con.execute("select name from sqlite_master where type='table'")]
+          print('tables:', tables)
+          found = None
+          for t in tables:
+              cols = [r[1] for r in con.execute(f'pragma table_info("{t}")')]
+              mk = [c for c in cols if 'mukhtasar' in c.lower()]
+              if mk:
+                  print(t, cols)
+                  s = next(c for c in cols if c.lower() in ('surahno', 'surah_no', 'sura', 'surah'))
+                  a = next(c for c in cols if c.lower() in ('ayahno', 'ayah_no', 'aya', 'ayah'))
+                  # العمود العربي: أول عمود mukhtasar نصه بحروف عربية
+                  for c in mk:
+                      sample = con.execute(f'select "{c}" from "{t}" where "{c}" is not null limit 1').fetchone()
+                      if sample and any('\u0600' <= ch <= '\u06ff' for ch in str(sample[0])):
+                          found = (t, s, a, c); break
+              if found: break
+          assert found, 'no Arabic Mukhtasar column'
+          t, s, a, c = found
+          print('using', found)
+          rows = con.execute(f'select "{s}", "{a}", "{c}" from "{t}" order by "{s}", "{a}"').fetchall()
+          keys = set()
+          with open('out/mukhtasar-ar.jsonl', 'w', encoding='utf-8') as f:
+              for sn, an, text in rows:
+                  assert text and str(text).strip(), (sn, an)
+                  k = (int(sn), int(an)); assert k not in keys, k; keys.add(k)
+                  f.write(json.dumps({'s': k[0], 'a': k[1], 't': text}, ensure_ascii=False) + '\n')
+          print('rows', len(keys))
+          assert len(keys) == 6236
+          PY
+          grep -n -i -A6 "license" out/tafsircenter-README.md | head -40
+          sha256sum out/* | tee out/SHA256SUMS
+          ls -l out
+      - uses: actions/checkout@v7
+        if: ${{ inputs.push_branch }}
+        with:
+          path: repo
+      - name: Push to a review branch
+        if: ${{ inputs.push_branch }}
+        run: |
+          set -euo pipefail
+          cd repo
+          git checkout -b "content/tafsir-${GITHUB_RUN_ID}"
+          mkdir -p shared/ui/src/commonMain/composeResources/files/tafsir content/tafsir
+          cp ../out/mukhtasar-ar.jsonl shared/ui/src/commonMain/composeResources/files/tafsir/mukhtasar-ar.jsonl
+          cp ../out/tafsircenter-README.md content/tafsir/tafsircenter-README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "content: Al-Mukhtasar fi al-Tafsir (Arabic), Tafsir Center, CC BY 4.0 (tafsir-mcp-data@dbbfa77)"
+          git push origin "content/tafsir-${GITHUB_RUN_ID}"
