@@ -36,6 +36,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.Hijri
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.hifz_card_left
+import com.mahyay.shared.ui.res.hifz_card_all_done
+import com.mahyay.shared.ui.res.hifz_today
 import com.mahyay.shared.ui.res.adhan_card_bad
 import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.coming_soon
@@ -52,7 +55,6 @@ import com.mahyay.shared.ui.res.section_adhkar_title
 import com.mahyay.shared.ui.res.section_log_body
 import com.mahyay.shared.ui.res.section_log_title
 import com.mahyay.shared.ui.res.section_wird_body
-import com.mahyay.shared.ui.res.section_wird_title
 import com.mahyay.shared.ui.res.status_bad
 import com.mahyay.shared.ui.res.status_ok
 import com.mahyay.shared.ui.res.status_warn
@@ -78,7 +80,6 @@ import kotlin.time.Clock
 
 private val todaySections: List<Pair<StringResource, StringResource>> = listOf(
     Res.string.section_adhkar_title to Res.string.section_adhkar_body,
-    Res.string.section_wird_title to Res.string.section_wird_body,
     Res.string.section_log_title to Res.string.section_log_body,
 )
 
@@ -90,6 +91,7 @@ fun TodayScreen(
     onOpenPrayer: () -> Unit,
     onOpenListen: () -> Unit,
     onOpenMushaf: () -> Unit,
+    onOpenHifz: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -170,6 +172,21 @@ fun TodayScreen(
                     LocationSection(platform) { located = platform.location != null }
                 } else {
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
+                }
+                val hifzLeft = remember(tick, date) { hifzLeftToday(platform) }
+                Card(onClick = onOpenHifz, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.hifz_today), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when (hifzLeft) {
+                                null -> stringResource(Res.string.section_wird_body)
+                                0 -> stringResource(Res.string.hifz_card_all_done)
+                                else -> stringResource(Res.string.hifz_card_left, hifzLeft)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
                 Card(onClick = onOpenMushaf, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
