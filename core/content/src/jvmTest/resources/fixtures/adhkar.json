@@ -1,0 +1,69 @@
+{
+  "chapters": [
+    {
+      "id": "c1",
+      "number": 1,
+      "title": "باب تجريبي 1"
+    },
+    {
+      "id": "c2",
+      "number": 2,
+      "title": "باب تجريبي 2"
+    }
+  ],
+  "entries": [
+    {
+      "id": "e2",
+      "chapterNumber": 1,
+      "order": 2,
+      "text": {
+        "text": "نص تجريبي 2",
+        "sourceId": "test-fixture",
+        "reference": "fixture-2"
+      },
+      "repetitions": 2,
+      "audio": "test-audio-2"
+    },
+    {
+      "id": "e1",
+      "chapterNumber": 1,
+      "order": 1,
+      "text": {
+        "text": "نص تجريبي 1",
+        "sourceId": "test-fixture",
+        "reference": "fixture-1"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "e3",
+      "chapterNumber": 2,
+      "order": 1,
+      "text": {
+        "text": "نص تجريبي 3",
+        "sourceId": "test-fixture",
+        "reference": "fixture-3"
+      },
+      "repetitions": 3
+    }
+  ],
+  "sections": {
+    "MORNING": [
+      "c1",
+      "c2"
+    ],
+    "EVENING": [
+      "c2",
+      "c1"
+    ],
+    "SLEEP": [
+      "c1"
+    ],
+    "AFTER_PRAYER": [
+      "c2"
+    ],
+    "WAKING": [
+      "c1"
+    ]
+  }
+}
