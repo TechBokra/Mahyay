@@ -99,6 +99,28 @@ jobs:
           print('rows', len(keys))
           assert len(keys) == 6236
           PY
+          python3 - <<'PY'
+          import sqlite3, json
+          con = sqlite3.connect('work/tafsir.db')
+          q = '''select s.surahNo, s.revelationSeq, s.makkiMadani, s.surahClass, s.sujud, s.ayahCount,
+                        s.wordCount, s.charCount, s.beginType, c.surahGoals
+                 from surah_stats s join surah_content c on c.surahNo = s.surahNo order by s.surahNo'''
+          rows = con.execute(q).fetchall()
+          assert [int(r[0]) for r in rows] == list(range(1, 115)), 'surah numbers'
+          assert sorted(int(r[1]) for r in rows) == list(range(1, 115)), 'revelation order'
+          keys = ['s', 'nuzul', 'type', 'class', 'sujud', 'ayahs', 'words', 'letters', 'begin', 'goal']
+          with open('out/surah-info.jsonl', 'w', encoding='utf-8') as f:
+              for r in rows:
+                  d = dict(zip(keys, r))
+                  for k in ('s', 'nuzul', 'ayahs', 'words', 'letters'):
+                      d[k] = int(d[k])
+                  for k in ('type', 'class', 'sujud', 'begin', 'goal'):
+                      assert d[k] is not None and str(d[k]).strip(), (d['s'], k)
+                      d[k] = str(d[k])
+                  f.write(json.dumps(d, ensure_ascii=False) + '\n')
+          print('surah-info rows', len(rows))
+          print(sorted({r[2] for r in rows}), sorted({r[3] for r in rows}), sorted({r[4] for r in rows}), sorted({r[8] for r in rows}))
+          PY
           grep -n -i -A6 "license" out/tafsircenter-README.md | head -40
           sha256sum out/* | tee out/SHA256SUMS
           ls -l out
@@ -115,8 +137,10 @@ jobs:
           mkdir -p shared/ui/src/commonMain/composeResources/files/tafsir docs/licenses
           cp ../out/mukhtasar-ar.jsonl shared/ui/src/commonMain/composeResources/files/tafsir/mukhtasar-ar.jsonl
           cp ../out/tafsircenter-README.md docs/licenses/tafsircenter-README.md
+          mkdir -p shared/ui/src/commonMain/composeResources/files/quran
+          cp ../out/surah-info.jsonl shared/ui/src/commonMain/composeResources/files/quran/surah-info.jsonl
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "content: Al-Mukhtasar fi al-Tafsir (Arabic), Tafsir Center, CC BY 4.0 (tafsir-mcp-data@dbbfa77)"
+          git commit -m "content: surah info + Al-Mukhtasar fi al-Tafsir (Arabic), Tafsir Center, CC BY 4.0 (tafsir-mcp-data@dbbfa77)"
           git push origin "content/tafsir-${GITHUB_RUN_ID}"
