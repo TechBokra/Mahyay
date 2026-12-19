@@ -68,7 +68,8 @@ import com.mahyay.shared.ui.res.mushaf_index
 import com.mahyay.shared.ui.res.mushaf_juz
 import com.mahyay.shared.ui.res.mushaf_loading
 import com.mahyay.shared.ui.res.mushaf_notice_title
-import com.mahyay.shared.ui.res.mushaf_page
+import com.mahyay.shared.ui.res.mushaf_page_word
+import com.mahyay.shared.ui.res.mushaf_juz_word
 import com.mahyay.shared.ui.res.mushaf_resume
 import com.mahyay.shared.ui.res.mushaf_source
 import com.mahyay.shared.ui.res.mushaf_source_link
@@ -128,7 +129,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 title = {
                     Text(
                         if (showIndex) stringResource(Res.string.mushaf_title)
-                        else stringResource(Res.string.mushaf_page, pager.currentPage + 1),
+                        else stringResource(Res.string.mushaf_page_word) + " " + (pager.currentPage + 1),
                     )
                 },
                 navigationIcon = {
@@ -194,7 +195,7 @@ private fun MushafPage(text: QuranText, page: Int, names: List<String>, font: Fo
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.weight(1f),
             )
-            Text(stringResource(Res.string.mushaf_juz, juz), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(Res.string.mushaf_juz_word) + " " + juz, style = MaterialTheme.typography.labelMedium)
         }
         // تُجمع الآيات المتتالية من السورة نفسها في فقرة واحدة، ويبدأ عنوان كل سورة جديدة في الصفحة.
         val blocks = remember(page) { verses.groupContiguousBy { it.first.surah } }

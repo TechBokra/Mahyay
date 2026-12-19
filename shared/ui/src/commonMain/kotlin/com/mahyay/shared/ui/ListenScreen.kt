@@ -274,15 +274,19 @@ private fun PlayerBar(
             if (state.error) {
                 Text(stringResource(Res.string.listen_audio_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
+            // بعض خوادم البث لا تعلن المدة، فتُعرض المدة والشريط المحدَّد فقط حين تكون معقولة.
+            val knownDuration = state.durationMs >= 1000 && state.durationMs >= state.positionMs
             if (state.buffering) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else if (state.durationMs > 0) {
+            } else if (knownDuration) {
                 LinearProgressIndicator(
                     progress = { (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (state.positionMs > 0 || knownDuration) {
                 Text(
-                    formatDuration(state.positionMs) + " / " + formatDuration(state.durationMs),
+                    formatDuration(state.positionMs) + if (knownDuration) " / " + formatDuration(state.durationMs) else "",
                     style = MaterialTheme.typography.labelSmall,
                 )
             }

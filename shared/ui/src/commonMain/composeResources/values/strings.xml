@@ -294,6 +294,8 @@
     <string name="mushaf_title">المصحف</string>
     <string name="mushaf_loading">جارٍ تحميل المصحف…</string>
     <string name="mushaf_page">صفحة %1$d</string>
+    <string name="mushaf_page_word">صفحة</string>
+    <string name="mushaf_juz_word">الجزء</string>
     <string name="mushaf_juz">الجزء %1$d</string>
     <string name="mushaf_index">الفهرس</string>
     <string name="mushaf_surahs">السور</string>
