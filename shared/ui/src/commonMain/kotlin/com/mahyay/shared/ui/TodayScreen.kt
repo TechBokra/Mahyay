@@ -58,6 +58,8 @@ import com.mahyay.shared.ui.res.status_ok
 import com.mahyay.shared.ui.res.status_warn
 import com.mahyay.shared.ui.res.today_greeting
 import com.mahyay.shared.ui.res.section_listen_body
+import com.mahyay.shared.ui.res.section_mushaf_body
+import com.mahyay.shared.ui.res.section_mushaf_title
 import com.mahyay.shared.ui.res.section_listen_title
 import com.mahyay.shared.ui.res.today_subtitle
 import com.mahyay.shared.ui.res.today_title
@@ -87,6 +89,7 @@ fun TodayScreen(
     platform: MahyayPlatform,
     onOpenPrayer: () -> Unit,
     onOpenListen: () -> Unit,
+    onOpenMushaf: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -167,6 +170,16 @@ fun TodayScreen(
                     LocationSection(platform) { located = platform.location != null }
                 } else {
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
+                }
+                Card(onClick = onOpenMushaf, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.section_mushaf_title), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(Res.string.section_mushaf_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
                 Card(onClick = onOpenListen, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {

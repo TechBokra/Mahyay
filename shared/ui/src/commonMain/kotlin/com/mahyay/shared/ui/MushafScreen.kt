@@ -1,0 +1,324 @@
+package com.mahyay.shared.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mahyay.core.content.AyahRef
+import com.mahyay.core.content.QuranIndex
+import com.mahyay.core.content.QuranText
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.amiri_quran
+import com.mahyay.shared.ui.res.back
+import com.mahyay.shared.ui.res.close
+import com.mahyay.shared.ui.res.mushaf_ajza
+import com.mahyay.shared.ui.res.mushaf_font_size
+import com.mahyay.shared.ui.res.mushaf_go
+import com.mahyay.shared.ui.res.mushaf_go_page
+import com.mahyay.shared.ui.res.mushaf_index
+import com.mahyay.shared.ui.res.mushaf_juz
+import com.mahyay.shared.ui.res.mushaf_loading
+import com.mahyay.shared.ui.res.mushaf_notice_title
+import com.mahyay.shared.ui.res.mushaf_page
+import com.mahyay.shared.ui.res.mushaf_resume
+import com.mahyay.shared.ui.res.mushaf_source
+import com.mahyay.shared.ui.res.mushaf_source_link
+import com.mahyay.shared.ui.res.mushaf_surahs
+import com.mahyay.shared.ui.res.mushaf_title
+import com.mahyay.shared.ui.res.surah_names
+import com.mahyay.shared.ui.res.surah_number_name
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+
+/** نص المصحف يُقرأ مرة واحدة من الموارد ويبقى في الذاكرة. */
+private object MushafText {
+    var text: QuranText? = null
+}
+
+private const val PREF_PAGE = "mushaf.page"
+private const val PREF_SIZE = "mushaf.size"
+private val SIZES = listOf(20, 24, 28, 34)
+
+/** رقم الآية بالأرقام العربية بين قوسين مزخرفين (للعرض فقط، خارج نص الآية). */
+internal fun ayahMarker(n: Int): String {
+    val digits = n.toString().map { '٠' + (it - '0') }.joinToString("")
+    return " \uFD3F$digits\uFD3E "
+}
+
+@OptIn(ExperimentalResourceApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var text by remember { mutableStateOf(MushafText.text) }
+    LaunchedEffect(Unit) {
+        if (text == null) {
+            val loaded = QuranText.parse(Res.readBytes("files/quran/quran-uthmani.txt").decodeToString())
+            MushafText.text = loaded
+            text = loaded
+        }
+    }
+    val saved = remember { platform.readPref(PREF_PAGE)?.toIntOrNull()?.coerceIn(1, 604) ?: 1 }
+    var showIndex by rememberSaveable { mutableStateOf(saved == 1) }
+    var sizeIndex by rememberSaveable { mutableIntStateOf(platform.readPref(PREF_SIZE)?.toIntOrNull()?.coerceIn(0, 3) ?: 1) }
+    var showNotice by remember { mutableStateOf(false) }
+    val pager = rememberPagerState(initialPage = saved - 1) { QuranIndex.pageCount }
+    val scope = rememberCoroutineScope()
+    val names = stringArrayResource(Res.array.surah_names)
+    val quranFont = FontFamily(Font(Res.font.amiri_quran))
+
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.collect { platform.writePref(PREF_PAGE, (it + 1).toString()) }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        if (showIndex) stringResource(Res.string.mushaf_title)
+                        else stringResource(Res.string.mushaf_page, pager.currentPage + 1),
+                    )
+                },
+                navigationIcon = {
+                    TextButton(onClick = { if (showIndex) onBack() else showIndex = true }) {
+                        Text(stringResource(if (showIndex) Res.string.back else Res.string.mushaf_index))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        val loaded = text
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            when {
+                loaded == null -> Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.padding(end = 12.dp))
+                    Text(stringResource(Res.string.mushaf_loading))
+                }
+                showIndex -> MushafIndex(
+                    names = names,
+                    resumePage = pager.currentPage + 1,
+                    sizeIndex = sizeIndex,
+                    onSize = { sizeIndex = it; platform.writePref(PREF_SIZE, it.toString()) },
+                    onOpen = { page -> scope.launch { pager.scrollToPage(page - 1) }; showIndex = false },
+                    onNotice = { showNotice = true },
+                )
+                else -> HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
+                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex])
+                }
+            }
+        }
+    }
+
+    if (showNotice) {
+        val notice = text?.notice.orEmpty()
+        AlertDialog(
+            onDismissRequest = { showNotice = false },
+            confirmButton = { TextButton(onClick = { showNotice = false }) { Text(stringResource(Res.string.close)) } },
+            title = { Text(stringResource(Res.string.mushaf_notice_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(Res.string.mushaf_source), style = MaterialTheme.typography.bodyMedium)
+                    // إشعار Tanzil يُعرض كما هو، بالإنجليزية كما ورد.
+                    Text(notice, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MushafPage(text: QuranText, page: Int, names: List<String>, font: FontFamily, size: Int) {
+    val verses = remember(page) { text.page(page) }
+    val first = verses.first().first
+    val juz = QuranIndex.juz(first)
+    val headerColor = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(
+                names.getOrElse(first.surah - 1) { "" },
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Text(stringResource(Res.string.mushaf_juz, juz), style = MaterialTheme.typography.labelMedium)
+        }
+        // تُجمع الآيات المتتالية من السورة نفسها في فقرة واحدة، ويبدأ عنوان كل سورة جديدة في الصفحة.
+        val blocks = remember(page) { verses.groupContiguousBy { it.first.surah } }
+        blocks.forEach { group ->
+            val surah = group.first().first.surah
+            if (group.first().first.ayah == 1) {
+                Text(
+                    names.getOrElse(surah - 1) { surah.toString() },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = headerColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+            val markerColor = MaterialTheme.colorScheme.primary
+            val annotated: AnnotatedString = remember(group, markerColor) {
+                buildAnnotatedString {
+                    group.forEach { (ref, ayah) ->
+                        append(ayah)
+                        withStyle(SpanStyle(color = markerColor)) { append(ayahMarker(ref.ayah)) }
+                    }
+                }
+            }
+            Text(
+                annotated,
+                style = TextStyle(fontFamily = font, fontSize = size.sp, lineHeight = (size * 1.9).sp, textAlign = TextAlign.Justify),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Text(
+            page.toString().map { '٠' + (it - '0') }.joinToString(""),
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        )
+    }
+}
+
+private fun <T, K> List<T>.groupContiguousBy(key: (T) -> K): List<List<T>> {
+    val out = mutableListOf<MutableList<T>>()
+    for (item in this) {
+        if (out.isEmpty() || key(out.last().last()) != key(item)) out += mutableListOf(item) else out.last() += item
+    }
+    return out
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MushafIndex(
+    names: List<String>,
+    resumePage: Int,
+    sizeIndex: Int,
+    onSize: (Int) -> Unit,
+    onOpen: (Int) -> Unit,
+    onNotice: () -> Unit,
+) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var pageInput by rememberSaveable { mutableStateOf("") }
+    val uri = LocalUriHandler.current
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Button(onClick = { onOpen(resumePage) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text(stringResource(Res.string.mushaf_resume, resumePage))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = pageInput,
+                onValueChange = { v -> pageInput = v.filter { it.isDigit() }.take(3) },
+                label = { Text(stringResource(Res.string.mushaf_go_page)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { pageInput.toIntOrNull()?.takeIf { it in 1..604 }?.let(onOpen) }) {
+                Text(stringResource(Res.string.mushaf_go))
+            }
+        }
+        Text(stringResource(Res.string.mushaf_font_size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SIZES.forEachIndexed { i, s ->
+                FilterChip(selected = i == sizeIndex, onClick = { onSize(i) }, label = { Text("$s") })
+            }
+        }
+        TabRow(selectedTabIndex = tab, modifier = Modifier.padding(top = 8.dp)) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.mushaf_surahs)) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.mushaf_ajza)) })
+        }
+        LazyColumn(Modifier.weight(1f)) {
+            if (tab == 0) {
+                items((1..QuranIndex.surahCount).toList(), key = { it }) { s ->
+                    val page = QuranIndex.page(AyahRef(s, 1))
+                    IndexRow(stringResource(Res.string.surah_number_name, s, names.getOrElse(s - 1) { "" }), page) { onOpen(page) }
+                }
+            } else {
+                items((1..30).toList(), key = { it }) { j ->
+                    val page = juzStartPage(j)
+                    IndexRow(stringResource(Res.string.mushaf_juz, j), page) { onOpen(page) }
+                }
+            }
+            item {
+                Column(Modifier.padding(vertical = 12.dp)) {
+                    Text(
+                        stringResource(Res.string.mushaf_source),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onNotice),
+                    )
+                    TextButton(onClick = { uri.openUri("https://tanzil.net/") }) { Text(stringResource(Res.string.mushaf_source_link)) }
+                }
+            }
+        }
+    }
+}
+
+/** الصفحة التي يبدأ فيها الجزء: أول صفحة تنتهي بآية من هذا الجزء أو ما بعده. */
+private fun juzStartPage(juz: Int): Int =
+    (1..QuranIndex.pageCount).first { QuranIndex.juz(QuranIndex.pageRange(it).last) >= juz }
+
+@Composable
+private fun IndexRow(label: String, page: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(page.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    HorizontalDivider()
+}

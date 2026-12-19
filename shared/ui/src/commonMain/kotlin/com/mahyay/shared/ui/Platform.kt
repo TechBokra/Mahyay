@@ -68,6 +68,10 @@ interface MahyayPlatform {
     fun saveCity(city: Cities.City)
     fun settingsChanged(reason: String)
 
+    // ── تفضيلات الواجهة (موضع القراءة، حجم الخط…) ──
+    fun readPref(key: String): String?
+    fun writePref(key: String, value: String)
+
     // ── الاستماع ──
 
     /** طلب نصي عبر الشبكة (واجهة MP3Quran). يرمي استثناءً عند الفشل. */
