@@ -18,6 +18,10 @@ import com.mahyay.core.model.HijriDate
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.CompassState
 import com.mahyay.shared.ui.MahyayPlatform
+import com.mahyay.shared.ui.QuranAudio
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import com.mahyay.shared.ui.StatusLevel
 import com.mahyay.shared.ui.WebAdhanNotice
 import kotlinx.datetime.FixedOffsetTimeZone
@@ -113,6 +117,12 @@ class WebPlatform : MahyayPlatform {
     override fun saveCity(city: Cities.City) = saveLocation(city.point, city.id, city.countryCode)
 
     override fun settingsChanged(reason: String) = Unit
+
+    override suspend fun fetchText(url: String): String = suspendCancellableCoroutine { cont ->
+        fetchTextJs(url, onOk = { if (cont.isActive) cont.resume(it) }, onFail = { if (cont.isActive) cont.resumeWithException(IllegalStateException(it)) })
+    }
+
+    override val quranAudio: QuranAudio get() = WebQuranAudio
 
     override fun adhanStatus() = StatusLevel.OK
 

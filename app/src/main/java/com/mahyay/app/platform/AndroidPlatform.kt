@@ -42,6 +42,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mahyay.app.R
+import com.mahyay.app.listen.AndroidQuranAudio
+import com.mahyay.shared.ui.QuranAudio
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import com.mahyay.app.adhan.AdhanHealth
 import com.mahyay.app.adhan.AdhanPrayer
 import com.mahyay.app.adhan.AdhanScheduler
@@ -110,6 +117,22 @@ class AndroidPlatform(
 
     override fun saveCity(city: Cities.City) = LocationFetcher.saveCity(context, city)
     override fun settingsChanged(reason: String) = AdhanScheduler.scheduleAll(context, reason)
+    override suspend fun fetchText(url: String): String = withContext(Dispatchers.IO) {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("Accept", "application/json")
+            val code = connection.responseCode
+            if (code !in 200..299) throw IOException("HTTP $code")
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    override val quranAudio: QuranAudio get() = audio(context)
+
     override fun adhanStatus(): StatusLevel = AdhanHealth.overall(AdhanHealth.checks(context)).toStatus()
 
     @Composable
@@ -264,3 +287,9 @@ private fun HealthLevel.toStatus(): StatusLevel = when (this) {
     HealthLevel.WARN -> StatusLevel.WARN
     HealthLevel.BAD -> StatusLevel.BAD
 }
+
+/** مشغّل واحد للتطبيق كله: يبقى مع الخدمة حين تُعاد الشاشة أو النشاط. */
+private var sharedAudio: AndroidQuranAudio? = null
+
+private fun audio(context: android.content.Context): AndroidQuranAudio =
+    sharedAudio ?: AndroidQuranAudio(context).also { sharedAudio = it }

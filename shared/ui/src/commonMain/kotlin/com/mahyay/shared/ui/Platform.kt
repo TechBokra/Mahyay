@@ -68,6 +68,13 @@ interface MahyayPlatform {
     fun saveCity(city: Cities.City)
     fun settingsChanged(reason: String)
 
+    // ── الاستماع ──
+
+    /** طلب نصي عبر الشبكة (واجهة MP3Quran). يرمي استثناءً عند الفشل. */
+    suspend fun fetchText(url: String): String
+
+    val quranAudio: QuranAudio
+
     /** حال الأذان على هذا الجهاز، لبطاقة الرئيسية. */
     fun adhanStatus(): StatusLevel
 
