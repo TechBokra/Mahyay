@@ -110,3 +110,66 @@ internal fun compassStart(onHeading: (Double) -> Unit, onCalibrate: () -> Unit) 
 internal fun compassStop() {
     js("if (window.__mahyayCompass) { window.removeEventListener(window.__mahyayCompass.ev, window.__mahyayCompass.h, true); window.__mahyayCompass = null; }")
 }
+
+// ── الاستماع (M05) ──
+
+/** طلب نصي بـ fetch. */
+internal fun fetchTextJs(url: String, onOk: (String) -> Unit, onFail: (String) -> Unit) {
+    js(
+        """
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+          .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+          .then((t) => onOk(t))
+          .catch((e) => onFail(String(e)));
+        """,
+    )
+}
+
+/** مشغّل واحد للصفحة: عنصر audio مع عدّاد للانتهاء وعلَم للخطأ، و Media Session لأزرار النظام. */
+internal fun audioPlay(url: String, title: String, artist: String) {
+    js(
+        """
+        let a = window.__mahyayAudio;
+        if (!a) {
+          a = new Audio();
+          a.preload = 'auto';
+          a.__ended = 0; a.__error = false; a.__waiting = false;
+          a.addEventListener('ended', () => { a.__ended++; });
+          a.addEventListener('error', () => { a.__error = true; a.__waiting = false; });
+          a.addEventListener('waiting', () => { a.__waiting = true; });
+          a.addEventListener('playing', () => { a.__waiting = false; a.__error = false; });
+          a.addEventListener('canplay', () => { a.__waiting = false; });
+          window.__mahyayAudio = a;
+        }
+        a.__error = false; a.__waiting = true;
+        a.src = url;
+        a.play().catch(() => { a.__waiting = false; });
+        try {
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({ title: title, artist: artist, album: 'مَحيّاي' });
+          }
+        } catch (e) {}
+        """,
+    )
+}
+
+internal fun audioPause() { js("window.__mahyayAudio && window.__mahyayAudio.pause()") }
+
+internal fun audioResume() { js("window.__mahyayAudio && window.__mahyayAudio.play().catch(() => {})") }
+
+internal fun audioStop() {
+    js("""(() => { const a = window.__mahyayAudio; if (!a) return; a.pause(); a.removeAttribute('src'); a.load(); })()""")
+}
+
+internal fun audioSeek(ms: Double) {
+    js("""(() => { const a = window.__mahyayAudio; if (a) a.currentTime = ms / 1000; })()""")
+}
+
+internal fun audioSrc(): String = js("(window.__mahyayAudio && window.__mahyayAudio.getAttribute('src')) || ''")
+internal fun audioPaused(): Boolean = js("!window.__mahyayAudio || window.__mahyayAudio.paused")
+internal fun audioWaiting(): Boolean = js("!!(window.__mahyayAudio && window.__mahyayAudio.__waiting)")
+internal fun audioErrored(): Boolean = js("!!(window.__mahyayAudio && window.__mahyayAudio.__error)")
+internal fun audioEndedCount(): Int = js("(window.__mahyayAudio && window.__mahyayAudio.__ended) || 0")
+internal fun audioPositionMs(): Double = js("window.__mahyayAudio ? window.__mahyayAudio.currentTime * 1000 : 0")
+internal fun audioDurationMs(): Double =
+    js("(window.__mahyayAudio && isFinite(window.__mahyayAudio.duration)) ? window.__mahyayAudio.duration * 1000 : 0")

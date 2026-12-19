@@ -20,6 +20,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:domain"))
+            api(project(":core:content"))
             api(compose.runtime)
             api(compose.foundation)
             api(compose.material3)

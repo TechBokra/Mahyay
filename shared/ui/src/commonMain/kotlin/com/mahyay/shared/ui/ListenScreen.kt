@@ -1,0 +1,329 @@
+package com.mahyay.shared.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.mahyay.core.content.Moshaf
+import com.mahyay.core.content.Mp3Quran
+import com.mahyay.core.content.Reciter
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.back
+import com.mahyay.shared.ui.res.listen_after_end
+import com.mahyay.shared.ui.res.listen_after_next
+import com.mahyay.shared.ui.res.listen_after_repeat
+import com.mahyay.shared.ui.res.listen_after_stop
+import com.mahyay.shared.ui.res.listen_audio_error
+import com.mahyay.shared.ui.res.listen_change_reciter
+import com.mahyay.shared.ui.res.listen_error
+import com.mahyay.shared.ui.res.listen_loading
+import com.mahyay.shared.ui.res.listen_moshaf
+import com.mahyay.shared.ui.res.listen_next
+import com.mahyay.shared.ui.res.listen_pause
+import com.mahyay.shared.ui.res.listen_play
+import com.mahyay.shared.ui.res.listen_prev
+import com.mahyay.shared.ui.res.listen_retry
+import com.mahyay.shared.ui.res.listen_search
+import com.mahyay.shared.ui.res.listen_sleep
+import com.mahyay.shared.ui.res.listen_sleep_minutes
+import com.mahyay.shared.ui.res.listen_sleep_off
+import com.mahyay.shared.ui.res.listen_source
+import com.mahyay.shared.ui.res.listen_title
+import com.mahyay.shared.ui.res.surah_names
+import com.mahyay.shared.ui.res.surah_number_name
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+
+enum class AfterEnd { STOP, NEXT, REPEAT }
+
+/** قائمة القرّاء تبقى في الذاكرة طوال الجلسة، فلا تُطلب مع كل فتح للشاشة. */
+private object ReciterCache {
+    var reciters: List<Reciter>? = null
+}
+
+/** يحسب السورة التالية أو السابقة ضمن ما يتيحه المصحف الصوتي. */
+internal fun neighbour(moshaf: Moshaf, surah: Int, step: Int): Int? {
+    val i = moshaf.surahs.indexOf(surah)
+    if (i < 0) return null
+    return moshaf.surahs.getOrNull(i + step)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    var reciters by remember { mutableStateOf(ReciterCache.reciters) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var reciterId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var moshafId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var current by rememberSaveable { mutableStateOf<Int?>(null) }
+    var afterEnd by rememberSaveable { mutableStateOf(AfterEnd.NEXT) }
+    var sleepMinutes by rememberSaveable { mutableStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val names = stringArrayResource(Res.array.surah_names)
+    val audio = platform.quranAudio
+    val state by audio.state.collectAsState()
+
+    LaunchedEffect(attempt) {
+        if (reciters != null) return@LaunchedEffect
+        failed = false
+        try {
+            val list = Mp3Quran.parseReciters(platform.fetchText(Mp3Quran.RECITERS_URL))
+            ReciterCache.reciters = list
+            reciters = list
+        } catch (e: Exception) {
+            failed = true
+        }
+    }
+
+    val reciter = reciters?.firstOrNull { it.id == reciterId }
+    val moshaf = reciter?.moshafs?.firstOrNull { it.id == moshafId } ?: reciter?.moshafs?.firstOrNull()
+
+    fun surahName(n: Int) = names.getOrElse(n - 1) { n.toString() }
+    fun playSurah(n: Int) {
+        val m = moshaf ?: return
+        val r = reciter ?: return
+        current = n
+        audio.play(m.audioUrl(n), surahName(n), r.name)
+    }
+
+    // ما بعد انتهاء السورة.
+    LaunchedEffect(state.endedCount) {
+        if (state.endedCount == 0) return@LaunchedEffect
+        val m = moshaf ?: return@LaunchedEffect
+        val n = current ?: return@LaunchedEffect
+        when (afterEnd) {
+            AfterEnd.STOP -> Unit
+            AfterEnd.REPEAT -> playSurah(n)
+            AfterEnd.NEXT -> neighbour(m, n, 1)?.let { playSurah(it) }
+        }
+    }
+
+    // مؤقت النوم: يوقف التشغيل بعد المدة المختارة.
+    LaunchedEffect(sleepMinutes) {
+        if (sleepMinutes <= 0) return@LaunchedEffect
+        delay(sleepMinutes * 60_000L)
+        audio.pause()
+        sleepMinutes = 0
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(Res.string.listen_title)) },
+                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+            )
+        },
+        bottomBar = {
+            if (current != null && reciter != null) {
+                PlayerBar(
+                    title = surahName(current!!),
+                    artist = reciter.name,
+                    state = state,
+                    afterEnd = afterEnd,
+                    onAfterEnd = { afterEnd = it },
+                    sleepMinutes = sleepMinutes,
+                    onSleep = { sleepMinutes = it },
+                    onToggle = { if (state.playing) audio.pause() else if (state.url != null) audio.resume() else playSurah(current!!) },
+                    onPrev = { moshaf?.let { m -> neighbour(m, current!!, -1)?.let { playSurah(it) } } },
+                    onNext = { moshaf?.let { m -> neighbour(m, current!!, 1)?.let { playSurah(it) } } },
+                )
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            val list = reciters
+            when {
+                list == null && failed -> Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(Res.string.listen_error), color = MaterialTheme.colorScheme.error)
+                    Button(onClick = { attempt++ }) { Text(stringResource(Res.string.listen_retry)) }
+                }
+                list == null -> Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.padding(end = 12.dp))
+                    Text(stringResource(Res.string.listen_loading))
+                }
+                reciter == null -> {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(Res.string.listen_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    )
+                    val q = query.trim()
+                    val shown = if (q.isEmpty()) list else list.filter { it.name.contains(q) }
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        items(shown, key = { it.id }) { r ->
+                            Text(
+                                r.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .clickable(role = Role.Button) { reciterId = r.id; moshafId = r.moshafs.first().id }
+                                    .padding(vertical = 12.dp),
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
+                else -> {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                        Text(reciter.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { audio.stop(); current = null; reciterId = null }) {
+                            Text(stringResource(Res.string.listen_change_reciter))
+                        }
+                    }
+                    if (reciter.moshafs.size > 1) {
+                        Text(stringResource(Res.string.listen_moshaf), style = MaterialTheme.typography.labelLarge)
+                        MoshafChips(reciter.moshafs, moshaf?.id) { moshafId = it }
+                    }
+                    Text(
+                        stringResource(Res.string.listen_source),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                    val surahs = moshaf?.surahs.orEmpty()
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        items(surahs, key = { it }) { n ->
+                            val selected = n == current
+                            Text(
+                                stringResource(Res.string.surah_number_name, n, surahName(n)),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .clickable(role = Role.Button) { scope.launch { playSurah(n) } }
+                                    .padding(vertical = 12.dp),
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoshafChips(moshafs: List<Moshaf>, selected: Int?, onSelect: (Int) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        moshafs.forEach { m ->
+            FilterChip(selected = m.id == selected, onClick = { onSelect(m.id) }, label = { Text(m.name) })
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayerBar(
+    title: String,
+    artist: String,
+    state: AudioState,
+    afterEnd: AfterEnd,
+    onAfterEnd: (AfterEnd) -> Unit,
+    sleepMinutes: Int,
+    onSleep: (Int) -> Unit,
+    onToggle: () -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth().padding(8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.error) {
+                Text(stringResource(Res.string.listen_audio_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            if (state.buffering) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else if (state.durationMs > 0) {
+                LinearProgressIndicator(
+                    progress = { (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    formatDuration(state.positionMs) + " / " + formatDuration(state.durationMs),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onPrev) { Text(stringResource(Res.string.listen_prev)) }
+                Button(onClick = onToggle) {
+                    Text(stringResource(if (state.playing) Res.string.listen_pause else Res.string.listen_play))
+                }
+                OutlinedButton(onClick = onNext) { Text(stringResource(Res.string.listen_next)) }
+            }
+            Text(stringResource(Res.string.listen_after_end), style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    AfterEnd.STOP to Res.string.listen_after_stop,
+                    AfterEnd.NEXT to Res.string.listen_after_next,
+                    AfterEnd.REPEAT to Res.string.listen_after_repeat,
+                ).forEach { (mode, label) ->
+                    FilterChip(selected = afterEnd == mode, onClick = { onAfterEnd(mode) }, label = { Text(stringResource(label)) })
+                }
+            }
+            Text(stringResource(Res.string.listen_sleep), style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 15, 30, 60).forEach { m ->
+                    FilterChip(
+                        selected = sleepMinutes == m,
+                        onClick = { onSleep(m) },
+                        label = {
+                            Text(if (m == 0) stringResource(Res.string.listen_sleep_off) else stringResource(Res.string.listen_sleep_minutes, m))
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun formatDuration(ms: Long): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    fun two(n: Long) = n.toString().padStart(2, '0')
+    return if (h > 0) "$h:${two(m)}:${two(s)}" else "$m:${two(s)}"
+}

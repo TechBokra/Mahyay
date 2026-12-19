@@ -1,0 +1,9 @@
+{"reciters":[
+ {"id":2,"name":"قارئ تجريبي ب","letter":"ق","date":"2020-01-01","moshaf":[
+   {"id":20,"name":"حفص عن عاصم - مرتل","server":"https://example.invalid/b/","surah_total":3,"moshaf_type":11,"surah_list":"1,114,2"},
+   {"id":21,"name":"بلا خادم آمن","server":"http://example.invalid/x/","surah_total":1,"moshaf_type":11,"surah_list":"1"}]},
+ {"id":1,"name":"قارئ تجريبي أ","moshaf":[
+   {"id":10,"name":"حفص عن عاصم - مجود","server":"https://example.invalid/a","surah_total":2,"moshaf_type":12,"surah_list":"36, 67,999,abc"}]},
+ {"id":3,"name":"بلا مصاحف","moshaf":[]},
+ {"name":"بلا معرّف","moshaf":[]}
+]}

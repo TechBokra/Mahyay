@@ -57,6 +57,8 @@ import com.mahyay.shared.ui.res.status_bad
 import com.mahyay.shared.ui.res.status_ok
 import com.mahyay.shared.ui.res.status_warn
 import com.mahyay.shared.ui.res.today_greeting
+import com.mahyay.shared.ui.res.section_listen_body
+import com.mahyay.shared.ui.res.section_listen_title
 import com.mahyay.shared.ui.res.today_subtitle
 import com.mahyay.shared.ui.res.today_title
 import com.mahyay.shared.ui.res.web_badge
@@ -81,7 +83,12 @@ private val todaySections: List<Pair<StringResource, StringResource>> = listOf(
 /** شاشة «اليوم»: التاريخان، والصلاة القادمة، وأقسام قادمة. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Modifier = Modifier) {
+fun TodayScreen(
+    platform: MahyayPlatform,
+    onOpenPrayer: () -> Unit,
+    onOpenListen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
     LaunchedEffect(Unit) {
@@ -160,6 +167,16 @@ fun TodayScreen(platform: MahyayPlatform, onOpenPrayer: () -> Unit, modifier: Mo
                     LocationSection(platform) { located = platform.location != null }
                 } else {
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
+                }
+                Card(onClick = onOpenListen, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.section_listen_title), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(Res.string.section_listen_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
                 todaySections.forEach { (title, body) -> ComingSoonCard(title, body) }
                 LegalLinks(platform)
