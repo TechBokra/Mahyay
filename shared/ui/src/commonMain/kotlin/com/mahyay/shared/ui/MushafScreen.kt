@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.mahyay.core.content.AyahRef
 import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranTafsir
+import com.mahyay.core.content.TafsirMarkup
 import com.mahyay.core.content.QuranText
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.amiri_quran
@@ -208,14 +209,12 @@ private fun MushafPage(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(
-                names.getOrElse(first.surah - 1) { "" },
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Text(stringResource(Res.string.mushaf_juz_word) + " " + juz, style = MaterialTheme.typography.labelMedium)
-        }
+        Text(
+            names.getOrElse(first.surah - 1) { "" } + "  ·  " + stringResource(Res.string.mushaf_juz_word) + " " + juz,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
         // تُجمع الآيات المتتالية من السورة نفسها في فقرة واحدة، ويبدأ عنوان كل سورة جديدة في الصفحة.
         val blocks = remember(page) { verses.groupContiguousBy { it.first.surah } }
         blocks.forEach { group ->
@@ -377,7 +376,15 @@ private fun TafsirDialog(ref: AyahRef, names: List<String>, font: FontFamily, on
                 if (t == null) {
                     Text(stringResource(Res.string.tafsir_loading), style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    Text(t.of(ref).text, style = MaterialTheme.typography.bodyLarge)
+                    val quoted = MaterialTheme.colorScheme.primary
+                    val body = remember(ref, quoted) {
+                        buildAnnotatedString {
+                            TafsirMarkup.segments(t.of(ref).text).forEach { seg ->
+                                if (seg.quoted) withStyle(SpanStyle(color = quoted)) { append(seg.text) } else append(seg.text)
+                            }
+                        }
+                    }
+                    Text(body, style = MaterialTheme.typography.bodyLarge)
                 }
                 Text(
                     stringResource(Res.string.tafsir_source),
