@@ -57,6 +57,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mahyay.core.content.AyahRef
+import com.mahyay.core.content.AyahMarks
 import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranTafsir
 import com.mahyay.core.content.TafsirMarkup
@@ -65,6 +66,14 @@ import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.close
+import com.mahyay.shared.ui.res.marks_add
+import com.mahyay.shared.ui.res.marks_empty
+import com.mahyay.shared.ui.res.marks_note
+import com.mahyay.shared.ui.res.marks_remove
+import com.mahyay.shared.ui.res.marks_save
+import com.mahyay.shared.ui.res.marks_saved_here
+import com.mahyay.shared.ui.res.marks_tab
+import com.mahyay.shared.ui.res.mushaf_licenses
 import com.mahyay.shared.ui.res.mushaf_ajza
 import com.mahyay.shared.ui.res.mushaf_font_size
 import com.mahyay.shared.ui.res.mushaf_go
@@ -100,6 +109,7 @@ private object MushafText {
 
 private const val PREF_PAGE = "mushaf.page"
 private const val PREF_SIZE = "mushaf.size"
+private const val PREF_MARKS = "mushaf.marks"
 private val SIZES = listOf(20, 24, 28, 34)
 
 /** رقم الآية بالأرقام العربية بين قوسين مزخرفين (للعرض فقط، خارج نص الآية). */
@@ -124,6 +134,11 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     var sizeIndex by rememberSaveable { mutableIntStateOf(platform.readPref(PREF_SIZE)?.toIntOrNull()?.coerceIn(0, 3) ?: 1) }
     var showNotice by remember { mutableStateOf(false) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
+    var marks by remember { mutableStateOf(AyahMarks.decode(platform.readPref(PREF_MARKS))) }
+    fun saveMarks(next: Map<AyahRef, String>) {
+        marks = next
+        platform.writePref(PREF_MARKS, AyahMarks.encode(next))
+    }
     val pager = rememberPagerState(initialPage = saved - 1) { QuranIndex.pageCount }
     val scope = rememberCoroutineScope()
     val names = stringArrayResource(Res.array.surah_names)
@@ -165,15 +180,25 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     onSize = { sizeIndex = it; platform.writePref(PREF_SIZE, it.toString()) },
                     onOpen = { page -> scope.launch { pager.scrollToPage(page - 1) }; showIndex = false },
                     onNotice = { showNotice = true },
+                    marks = marks,
                 )
                 else -> HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
-                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex]) { tapped = it }
+                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys) { tapped = it }
                 }
             }
         }
     }
 
-    tapped?.let { ref -> TafsirDialog(ref, names, quranFont) { tapped = null } }
+    tapped?.let { ref ->
+        TafsirDialog(
+            ref = ref,
+            names = names,
+            font = quranFont,
+            note = marks[ref],
+            onMark = { note -> saveMarks(if (note == null) marks - ref else marks + (ref to note)) },
+            onClose = { tapped = null },
+        )
+    }
 
     if (showNotice) {
         val notice = text?.notice.orEmpty()
@@ -184,6 +209,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(Res.string.mushaf_source), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.mushaf_licenses), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                     // إشعار Tanzil يُعرض كما هو، بالإنجليزية كما ورد.
                     Text(notice, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
@@ -199,6 +225,7 @@ private fun MushafPage(
     names: List<String>,
     font: FontFamily,
     size: Int,
+    marked: Set<AyahRef>,
     onAyah: (AyahRef) -> Unit,
 ) {
     val verses = remember(page) { text.page(page) }
@@ -231,12 +258,14 @@ private fun MushafPage(
             val markerColor = MaterialTheme.colorScheme.primary
             // لمس الآية يفتح تفسيرها؛ لا تغيير في مظهر النص.
             val plain = TextLinkStyles(style = SpanStyle())
-            val annotated: AnnotatedString = remember(group, markerColor) {
+            val markedColor = MaterialTheme.colorScheme.tertiary
+            val annotated: AnnotatedString = remember(group, markerColor, marked) {
                 buildAnnotatedString {
                     group.forEach { (ref, ayah) ->
                         withLink(LinkAnnotation.Clickable("ayah:${ref.surah}:${ref.ayah}", plain) { onAyah(ref) }) {
                             append(ayah)
-                            withStyle(SpanStyle(color = markerColor)) { append(ayahMarker(ref.ayah)) }
+                            val c = if (ref in marked) markedColor else markerColor
+                            withStyle(SpanStyle(color = c)) { append(ayahMarker(ref.ayah)) }
                         }
                     }
                 }
@@ -273,6 +302,7 @@ private fun MushafIndex(
     onSize: (Int) -> Unit,
     onOpen: (Int) -> Unit,
     onNotice: () -> Unit,
+    marks: Map<AyahRef, String>,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pageInput by rememberSaveable { mutableStateOf("") }
@@ -307,12 +337,30 @@ private fun MushafIndex(
         TabRow(selectedTabIndex = tab, modifier = Modifier.padding(top = 8.dp)) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.mushaf_surahs)) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.mushaf_ajza)) })
+            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(Res.string.marks_tab)) })
         }
         LazyColumn(Modifier.weight(1f)) {
             if (tab == 0) {
                 items((1..QuranIndex.surahCount).toList(), key = { it }) { s ->
                     val page = QuranIndex.page(AyahRef(s, 1))
                     IndexRow(stringResource(Res.string.surah_number_name, s, names.getOrElse(s - 1) { "" }), page) { onOpen(page) }
+                }
+            } else if (tab == 2) {
+                if (marks.isEmpty()) item {
+                    Text(stringResource(Res.string.marks_empty), modifier = Modifier.padding(vertical = 16.dp))
+                }
+                items(marks.entries.sortedBy { it.key }.toList(), key = { "${it.key.surah}:${it.key.ayah}" }) { (ref, note) ->
+                    val page = QuranIndex.page(ref)
+                    val label = names.getOrElse(ref.surah - 1) { "" } + " " + ref.ayah + if (note.isNotBlank()) " — " + note.lineSequence().first().take(60) else ""
+                    IndexRow(label, page) { onOpen(page) }
+                }
+                item {
+                    Text(
+                        stringResource(Res.string.marks_saved_here),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
                 }
             } else {
                 items((1..30).toList(), key = { it }) { j ->
@@ -353,7 +401,15 @@ private fun IndexRow(label: String, page: Int, onClick: () -> Unit) {
 
 @OptIn(ExperimentalResourceApi::class)
 @Composable
-private fun TafsirDialog(ref: AyahRef, names: List<String>, font: FontFamily, onClose: () -> Unit) {
+private fun TafsirDialog(
+    ref: AyahRef,
+    names: List<String>,
+    font: FontFamily,
+    note: String?,
+    onMark: (String?) -> Unit,
+    onClose: () -> Unit,
+) {
+    var draft by remember(ref) { mutableStateOf(note.orEmpty()) }
     var tafsir by remember { mutableStateOf(MushafText.tafsir) }
     LaunchedEffect(Unit) {
         if (tafsir == null) {
@@ -391,6 +447,24 @@ private fun TafsirDialog(ref: AyahRef, names: List<String>, font: FontFamily, on
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                HorizontalDivider()
+                if (note == null) {
+                    TextButton(onClick = { onMark("") }) { Text(stringResource(Res.string.marks_add)) }
+                } else {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(1000) },
+                        label = { Text(stringResource(Res.string.marks_note)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { onMark(draft) }, enabled = draft.trim() != note.trim()) {
+                            Text(stringResource(Res.string.marks_save))
+                        }
+                        TextButton(onClick = { onMark(null) }) { Text(stringResource(Res.string.marks_remove)) }
+                    }
+                }
             }
         },
     )
