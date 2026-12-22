@@ -67,6 +67,7 @@ import com.mahyay.shared.ui.res.section_mushaf_body
 import com.mahyay.shared.ui.res.section_mushaf_title
 import com.mahyay.shared.ui.res.section_listen_title
 import com.mahyay.shared.ui.res.today_subtitle
+import com.mahyay.shared.ui.res.settings_title
 import com.mahyay.shared.ui.res.today_title
 import com.mahyay.shared.ui.res.web_badge
 import com.mahyay.shared.ui.res.pick_city_prompt
@@ -96,6 +97,7 @@ fun TodayScreen(
     onOpenHifz: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenKhatma: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -114,6 +116,7 @@ fun TodayScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.today_title), modifier = Modifier.semantics { heading() }) },
+                actions = { androidx.compose.material3.TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.settings_title)) } },
             )
         },
     ) { innerPadding ->

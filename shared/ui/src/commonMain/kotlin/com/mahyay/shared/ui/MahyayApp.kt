@@ -8,7 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 private const val PREF_NAV_OPEN = "nav.open"
-private val OPENABLE = setOf("adhkar", "khatma", "prayer")
+private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings")
 
 /** مدخل الواجهة على كل المنصات: الثيم والتنقل بين الشاشات. */
 @Composable
@@ -46,11 +46,15 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "today" }
                 KhatmaScreen(platform, onBack = { screen = "today" }, onOpenMushaf = { screen = "mushaf" })
             }
+            "settings" -> {
+                platform.BackHandler(true) { screen = "today" }
+                SettingsScreen(platform, onBack = { screen = "today" })
+            }
             "listen" -> {
                 platform.BackHandler(true) { screen = "today" }
                 ListenScreen(platform, onBack = { screen = "today" })
             }
-            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" })
+            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" }, onOpenSettings = { screen = "settings" })
         }
     }
 }

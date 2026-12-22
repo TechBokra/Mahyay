@@ -11,11 +11,19 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.mahyay.core.notifications.R
-import java.time.Duration
+import com.mahyay.core.domain.AdhkarReminderTime
+import com.mahyay.core.domain.PrayerTimesCalculator
+import com.mahyay.core.model.GeoPoint as DomainPoint
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import java.time.Instant
+import kotlin.time.Instant as KInstant
 
 /**
- * تذكير أذكار الصباح بعد الفجر وأذكار المساء بعد العصر بـ [DELAY]. تقريبي (لا يحتاج إذن المنبّه الدقيق).
+ * تذكير أذكار الصباح والمساء في الموعد الذي يضبطه المستخدم (الافتراضي: بعد الفجر وبعد العصر بعشرين دقيقة).
+ * تقريبي (لا يحتاج إذن المنبّه الدقيق).
  * الإعداد يكتبه الواجهة في تفضيلات mahyay_ui بالمفتاح [PREF_ENABLED] ("1" = مفعّل، والافتراضي معطّل).
  * خانتان ثابتتان، فتكرار الجدولة آمن.
  */
@@ -26,12 +34,13 @@ object AdhkarReminders {
     const val PREF_OPEN = "nav.open"
     const val CHANNEL = "adhkar_reminders"
     private const val EXTRA_SLOT = "mahyay.v2.adhkarSlot"
-    val DELAY: Duration = Duration.ofMinutes(20)
-
-    enum class Slot(val requestCode: Int, val after: AdhanPrayer) {
-        MORNING(1201, AdhanPrayer.FAJR),
-        EVENING(1202, AdhanPrayer.ASR),
+    enum class Slot(val requestCode: Int, val prefKey: String, val default: AdhkarReminderTime) {
+        MORNING(1201, "adhkar.morning", AdhkarReminderTime.MORNING_DEFAULT),
+        EVENING(1202, "adhkar.evening", AdhkarReminderTime.EVENING_DEFAULT),
     }
+
+    fun timeFor(context: Context, slot: Slot): AdhkarReminderTime =
+        AdhkarReminderTime.decode(context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).getString(slot.prefKey, null), slot.default)
 
     fun enabled(context: Context): Boolean =
         context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).getString(PREF_ENABLED, null) == "1"
@@ -44,11 +53,21 @@ object AdhkarReminders {
         Log.i(TAG, "scheduleAll enabled=$on")
     }
 
-    /** الموعد القادم: الصلاة التي تلي (now − التأخير)، مضافاً إليها التأخير. */
+    /** أقرب موعد بعد [now] حسب ضبط المستخدم، بتوقيت الجهاز كما الأذان. */
     fun nextAt(context: Context, slot: Slot, now: Instant): Instant {
         val store = AdhanStore(context)
-        val prayerAt = PrayerTimesEngine.forContext(context).nextOccurrence(slot.after, store.effectiveLocation(), now.minus(DELAY))
-        return prayerAt.plus(DELAY)
+        val time = timeFor(context, slot)
+        val loc = store.effectiveLocation()
+        val calc = PrayerTimesCalculator(AndroidHijriCalendar)
+        val zone = TimeZone.currentSystemDefault()
+        val nowK = KInstant.fromEpochMilliseconds(now.toEpochMilli())
+        val today = nowK.toLocalDateTime(zone).date
+        for (offset in -1..2) {
+            val date = today.plus(offset, DateTimeUnit.DAY)
+            val at = time.at(calc.dayTimes(DomainPoint(loc.latitude, loc.longitude), date, store.calcSettings()), zone)
+            if (at > nowK) return Instant.ofEpochMilli(at.toEpochMilliseconds())
+        }
+        error("no adhkar reminder within 3 days")
     }
 
     private fun schedule(context: Context, slot: Slot, now: Instant) {
