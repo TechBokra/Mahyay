@@ -3,10 +3,10 @@ package com.mahyay.core.domain.fasting
 import com.mahyay.core.model.DayTimes
 import com.mahyay.core.model.Prayer
 import kotlinx.datetime.LocalDate
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -28,33 +28,33 @@ class RamadanClockTest {
     private val tomorrow = day(LocalDate(2027, 2, 11), 1)
 
     @Test fun beforeFajrCountsToTodaysFajr() {
-        val p = assertIs<RamadanPhase.Night>(RamadanClock.phase(base + 2.hours, today, tomorrow))
+        val p = RamadanClock.phase(base + 2.hours, today, tomorrow) as RamadanPhase.Night
         assertEquals(today[Prayer.FAJR], p.imsak)
         assertEquals(1.hours, p.remaining)
     }
 
     @Test fun duringDayCountsToMaghrib() {
-        val p = assertIs<RamadanPhase.Fasting>(RamadanClock.phase(base + 15.hours, today, tomorrow))
+        val p = RamadanClock.phase(base + 15.hours, today, tomorrow) as RamadanPhase.Fasting
         assertEquals(40.minutes, p.remaining)
     }
 
     @Test fun atFajrFastingStarts() {
-        assertIs<RamadanPhase.Fasting>(RamadanClock.phase(today[Prayer.FAJR], today, tomorrow))
+        assertTrue(RamadanClock.phase(today[Prayer.FAJR], today, tomorrow) is RamadanPhase.Fasting)
     }
 
     @Test fun afterMaghribCountsToTomorrowsImsak() {
-        val p = assertIs<RamadanPhase.Night>(RamadanClock.phase(today[Prayer.MAGHRIB], today, tomorrow, imsakLeadMinutes = 10))
+        val p = RamadanClock.phase(today[Prayer.MAGHRIB], today, tomorrow, imsakLeadMinutes = 10) as RamadanPhase.Night
         assertEquals(tomorrow[Prayer.FAJR], p.fajr)
         assertEquals(tomorrow[Prayer.FAJR] - 10.minutes, p.imsak)
         assertEquals(11.hours + 10.minutes, p.remaining)
     }
 
     @Test fun insideLeadWindowRemainingIsZeroNotNegative() {
-        val p = assertIs<RamadanPhase.Night>(RamadanClock.phase(base + 2.hours + 55.minutes, today, tomorrow, imsakLeadMinutes = 10))
+        val p = RamadanClock.phase(base + 2.hours + 55.minutes, today, tomorrow, imsakLeadMinutes = 10) as RamadanPhase.Night
         assertEquals(kotlin.time.Duration.ZERO, p.remaining)
     }
 
     @Test fun leadIsBounded() {
-        assertFailsWith<IllegalArgumentException> { RamadanClock.phase(base, today, tomorrow, imsakLeadMinutes = 61) }
+        assertThrows(IllegalArgumentException::class.java) { RamadanClock.phase(base, today, tomorrow, imsakLeadMinutes = 61) }
     }
 }
