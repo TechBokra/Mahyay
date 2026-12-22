@@ -1,0 +1,20 @@
+name: Probe MP3Quran timing API
+# فحص قراءة فقط لواجهة توقيتات الآيات في MP3Quran: شكل البيانات وترويسات CORS. لا يكتب شيئاً ولا يحتاج أسراراً.
+on:
+  push:
+    branches: ['probe/mp3quran-timing']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -u
+          echo "== reads with timing"
+          curl -sS https://mp3quran.net/api/v3/ayat_timing/reads -o reads.json; head -c 2500 reads.json; echo
+          python3 -c "import json;d=json.load(open('reads.json'));print(type(d).__name__, len(d) if isinstance(d,list) else list(d)[:10])" || true
+          echo "== timing sample (surah 78, read 5)"
+          curl -sS "https://mp3quran.net/api/v3/ayat_timing?surah=78&read=5" | head -c 1500; echo
+          echo "== headers"
+          curl -sSI -H "Origin: https://mahyay.tech-bokra.com" "https://mp3quran.net/api/v3/ayat_timing?surah=78&read=5" | grep -i "^HTTP\|access-control\|content-type"
+          curl -sSI -H "Origin: https://mahyay.tech-bokra.com" "https://mp3quran.net/api/v3/reciters?language=ar" | grep -i "^HTTP\|access-control"
