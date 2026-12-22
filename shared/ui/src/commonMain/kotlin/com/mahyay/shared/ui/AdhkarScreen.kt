@@ -1,0 +1,269 @@
+package com.mahyay.shared.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mahyay.core.content.AdhkarCatalog
+import com.mahyay.core.content.AdhkarEntry
+import com.mahyay.core.domain.AdhkarCounter
+import com.mahyay.core.domain.AdhkarDay
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.adhkar_card_body
+import com.mahyay.shared.ui.res.adhkar_chapter_done
+import com.mahyay.shared.ui.res.adhkar_count
+import com.mahyay.shared.ui.res.adhkar_done
+import com.mahyay.shared.ui.res.adhkar_loading
+import com.mahyay.shared.ui.res.adhkar_note_hide
+import com.mahyay.shared.ui.res.adhkar_note_show
+import com.mahyay.shared.ui.res.adhkar_restart
+import com.mahyay.shared.ui.res.adhkar_source_app
+import com.mahyay.shared.ui.res.adhkar_source_quran
+import com.mahyay.shared.ui.res.adhkar_tap_hint
+import com.mahyay.shared.ui.res.adhkar_title
+import com.mahyay.shared.ui.res.amiri_quran
+import com.mahyay.shared.ui.res.back
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+private const val PREF_ADHKAR_DAY = "adhkar.day"
+private const val PREF_ADHKAR_CHAPTER = "adhkar.chapter"
+
+/** الفهرس محمَّل مرة واحدة في الجلسة. */
+internal object AdhkarData {
+    var catalog: AdhkarCatalog? = null
+
+    @OptIn(ExperimentalResourceApi::class)
+    suspend fun load(): AdhkarCatalog = catalog ?: AdhkarCatalog.forDisplay(
+        Res.readBytes("files/adhkar/adhkar.json").decodeToString(),
+    ).also { catalog = it }
+}
+
+/** «تاريخ|معرّف=عدد,…»: المعرّفات حروف وأرقام فقط، فلا حاجة إلى JSON. */
+internal object AdhkarDayCodec {
+    fun encode(day: AdhkarDay): String =
+        day.date.toString() + "|" + day.counts.entries.joinToString(",") { "${it.key}=${it.value}" }
+
+    fun decode(raw: String?): AdhkarDay? = runCatching {
+        val (date, counts) = raw!!.split("|", limit = 2)
+        AdhkarDay(
+            LocalDate.parse(date),
+            counts.split(",").filter { it.isNotBlank() }.associate { kv ->
+                val (k, v) = kv.split("=", limit = 2)
+                k to v.toInt()
+            },
+        )
+    }.getOrNull()
+}
+
+private fun isQuran(entry: AdhkarEntry) = entry.text.sourceId == "tanzil"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdhkarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var catalog by remember { mutableStateOf(AdhkarData.catalog) }
+    LaunchedEffect(Unit) { if (catalog == null) catalog = AdhkarData.load() }
+    val zone = platform.displayZone()
+    var day by remember { mutableStateOf(AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))) }
+    var chapter by rememberSaveable { mutableStateOf(platform.readPref(PREF_ADHKAR_CHAPTER)?.toIntOrNull() ?: defaultChapter(platform)) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val font = FontFamily(Font(Res.font.amiri_quran))
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(Res.string.adhkar_title)) },
+                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+            )
+        },
+    ) { padding ->
+        val loaded = catalog
+        if (loaded == null) {
+            Text(stringResource(Res.string.adhkar_loading), modifier = Modifier.padding(padding).padding(16.dp))
+            return@Scaffold
+        }
+        val counter = remember(loaded) { AdhkarCounter(loaded.entries) }
+        val entries = loaded.entries.filter { it.chapterNumber == chapter }
+
+        fun now(): Instant = Clock.System.now()
+        fun save(next: AdhkarDay) {
+            day = next
+            platform.writePref(PREF_ADHKAR_DAY, AdhkarDayCodec.encode(next))
+        }
+
+        Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                items(loaded.chapters) { c ->
+                    FilterChip(
+                        selected = c.number == chapter,
+                        onClick = {
+                            chapter = c.number
+                            platform.writePref(PREF_ADHKAR_CHAPTER, c.number.toString())
+                            scope.launch { listState.scrollToItem(0) }
+                        },
+                        label = { Text(c.title) },
+                    )
+                }
+            }
+            val done = entries.count { counter.count(day, it.id, now(), zone) >= it.repetitions }
+            Row(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(Res.string.adhkar_chapter_done, done, entries.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = {
+                    var next = counter.current(day, now(), zone)
+                    entries.forEach { next = counter.reset(next, it.id, now(), zone) }
+                    save(next)
+                }) { Text(stringResource(Res.string.adhkar_restart)) }
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            ) {
+                item {
+                    Text(
+                        stringResource(Res.string.adhkar_tap_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(entries, key = { it.id }) { entry ->
+                    val count = counter.count(day, entry.id, now(), zone)
+                    AdhkarCard(entry, count, font) { save(counter.increment(day, entry.id, now(), zone)) }
+                }
+                item {
+                    Text(
+                        stringResource(Res.string.adhkar_source_app) + " · " + stringResource(Res.string.adhkar_source_quran),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun defaultChapter(platform: MahyayPlatform): Int {
+    val hour = Clock.System.now().toLocalDateTime(platform.displayZone()).hour
+    return if (hour in 3..11) 1 else 2
+}
+
+@Composable
+private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, onTap: () -> Unit) {
+    val complete = count >= entry.repetitions
+    var showNote by remember(entry.id) { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(enabled = !complete, role = Role.Button, onClick = onTap),
+        colors = if (complete) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                entry.text.text,
+                style = if (isQuran(entry)) {
+                    TextStyle(fontFamily = quranFont, fontSize = 22.sp, lineHeight = 42.sp)
+                } else {
+                    MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 34.sp)
+                },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (complete) stringResource(Res.string.adhkar_done) else stringResource(Res.string.adhkar_count, count, entry.repetitions),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                if (entry.note != null) {
+                    TextButton(onClick = { showNote = !showNote }) {
+                        Text(stringResource(if (showNote) Res.string.adhkar_note_hide else Res.string.adhkar_note_show))
+                    }
+                }
+            }
+            if (showNote && entry.note != null) {
+                Text(entry.note!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** بطاقة الرئيسية: الصباح قبل الظهر والمساء بعده، مع التقدّم. */
+@Composable
+internal fun AdhkarTodayCard(platform: MahyayPlatform, now: Instant, onOpen: () -> Unit) {
+    var catalog by remember { mutableStateOf(AdhkarData.catalog) }
+    LaunchedEffect(Unit) { if (catalog == null) catalog = runCatching { AdhkarData.load() }.getOrNull() }
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(Res.string.adhkar_title), style = MaterialTheme.typography.titleMedium)
+            val loaded = catalog
+            if (loaded != null) {
+                val chapterNumber = defaultChapter(platform)
+                val chapter = loaded.chapters.first { it.number == chapterNumber }
+                val entries = loaded.entries.filter { it.chapterNumber == chapterNumber }
+                val counter = remember(loaded) { AdhkarCounter(loaded.entries) }
+                val day = AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))
+                val zone = platform.displayZone()
+                val done = entries.count { counter.count(day, it.id, now, zone) >= it.repetitions }
+                Text(
+                    stringResource(Res.string.adhkar_card_body, chapter.title, done, entries.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
