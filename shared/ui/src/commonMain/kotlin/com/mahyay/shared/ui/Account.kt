@@ -38,6 +38,9 @@ interface AccountService {
     suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String): AccountResult
 
     /** أهداف المستخدم (users/{uid}/goals)، مع إنشاء أهداف النظام الثلاثة إن غابت كما في 1.3.1. null = تعذّرت القراءة. */
+    /** إتمام ذكر بطريقة 1.3.1: dailyAzkar، ومكافأة azkar_<المعرّف> بـ 5 نقاط مرة في اليوم، ثم السلسلة. */
+    suspend fun recordAdhkar(date: LocalDate, completionId: String, hijriMonthKey: String): AccountResult
+
     suspend fun loadGoals(): List<Goal>?
     suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean): AccountResult
     suspend fun setGoalProgress(goalId: String, progress: Int): AccountResult
@@ -58,6 +61,7 @@ object NoAccount : AccountService {
     override suspend fun loadProfile(): UserProfile? = null
     override suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String) = unavailable
     override suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String) = unavailable
+    override suspend fun recordAdhkar(date: LocalDate, completionId: String, hijriMonthKey: String) = unavailable
     override suspend fun loadGoals(): List<Goal>? = null
     override suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean) = unavailable
     override suspend fun setGoalProgress(goalId: String, progress: Int) = unavailable

@@ -195,7 +195,16 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 }
                 items(entries, key = { it.id }) { entry ->
                     val count = counter.count(day, entry.id, now(), zone)
-                    AdhkarCard(entry, count, font) { save(counter.increment(day, entry.id, now(), zone)) }
+                    AdhkarCard(entry, count, font) {
+                        save(counter.increment(day, entry.id, now(), zone))
+                        // مثل 1.3.1: أول لمسة تسجّل الذكر في الحساب وتمنح نقاطه مرة في اليوم.
+                        if (count == 0 && platform.account.user.value != null) {
+                            val chapterId = loaded.chapters.firstOrNull { it.number == entry.chapterNumber }?.id ?: "general"
+                            val completionId = legacyAdhkarCompletionId(platform, chapterId, entry.id)
+                            val date = khatmaDate(platform)
+                            scope.launch { platform.account.recordAdhkar(date, completionId, platform.hijriKeyOf(date)) }
+                        }
+                    }
                 }
                 item {
                     Text(
@@ -285,3 +294,15 @@ internal fun AdhkarTodayCard(platform: MahyayPlatform, now: Instant, onOpen: () 
 
 /** يقرؤه مجدول التذكير في أندرويد (AdhkarReminders.PREF_ENABLED). */
 internal const val PREF_ADHKAR_REMIND = "adhkar.remind"
+
+/**
+ * معرّف الإتمام في dailyAzkar كما في 1.3.1: «الفئة_المعرّف»، وأذكار ما بعد الصلاة «afterPrayer_الصلاة_المعرّف»
+ * بآخر صلاة دخل وقتها اليوم (الفجر إن لم يدخل شيء).
+ */
+internal fun legacyAdhkarCompletionId(platform: MahyayPlatform, chapterId: String, entryId: String): String {
+    if (chapterId != "afterPrayer") return "${chapterId}_$entryId"
+    val now = Clock.System.now()
+    val times = platform.dayTimes(khatmaDate(platform))
+    val prayer = times?.let { t -> com.mahyay.core.model.Prayer.adhanPrayers.lastOrNull { t[it] <= now } } ?: com.mahyay.core.model.Prayer.FAJR
+    return "afterPrayer_${prayer.name.lowercase()}_$entryId"
+}
