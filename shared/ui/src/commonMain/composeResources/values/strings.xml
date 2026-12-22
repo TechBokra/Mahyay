@@ -503,4 +503,19 @@
     <string name="track_guest_note">تُحفظ على هذا الجهاز. سجّل الدخول من الإعدادات لتُحفظ في حسابك مع نقاطك.</string>
     <string name="track_save_failed">تعذّر الحفظ في حسابك. حُفظ على الجهاز، وأعد المحاولة عند الاتصال.</string>
     <string name="track_completed">أدّيت %1$d من 5</string>
+    <string name="stats_title">إحصائياتي</string>
+    <string name="stats_card_body">صلواتك وقراءتك ونقاطك في آخر 30 يوماً</string>
+    <string name="stats_range_7">7 أيام</string>
+    <string name="stats_range_30">30 يوماً</string>
+    <string name="stats_prayers_done">صلوات أدّيتها: %1$d</string>
+    <string name="stats_on_time">في وقتها أو مبكراً: %1$d٪ مما سجّلت</string>
+    <string name="stats_pages">صفحات قرآن: %1$d</string>
+    <string name="stats_active_days">أيام فيها نشاط: %1$d من %2$d</string>
+    <string name="stats_points_total">مجموع نقاطك: %1$d</string>
+    <string name="stats_points_month">نقاط هذا الشهر الهجري: %1$d</string>
+    <string name="stats_streak">السلسلة: %1$d يوماً (أطولها %2$d)</string>
+    <string name="stats_chart_prayers">الصلوات يومياً</string>
+    <string name="stats_chart_pages">الصفحات يومياً</string>
+    <string name="stats_day_bar">%1$d/%2$d: %3$d</string>
+    <string name="stats_guest_note">هذه بيانات هذا الجهاز. سجّل الدخول لترى بيانات حسابك كاملة مع النقاط.</string>
 </resources>
