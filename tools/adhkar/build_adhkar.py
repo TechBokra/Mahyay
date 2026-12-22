@@ -24,8 +24,8 @@ CHAPTERS = [
 ]
 SECTIONS = {"MORNING": ["morning"], "EVENING": ["evening"], "SLEEP": ["sleep"], "AFTER_PRAYER": ["afterPrayer"], "WAKING": ["wakeUp"]}
 
-# مداخل نصها لا يطابق التخريج المرفق بها أو يجمع روايتين؛ تنتظر مراجعة صاحب المنتج (docs/research/adhkar-1.3.1-review.md).
-HELD = {"4lv0gZcgssXXUOl6TMdz", "xrklGeNiicrvuCK0cJz7", "Rb1MrVIl0tepIJ6LjjZY"}
+# مداخل تنتظر مراجعة صاحب المنتج (فارغة الآن: صُحّحت المداخل الثلاثة في 1.3.1 يوم 2026-12-22).
+HELD: set = set()
 
 # قرآن خالص: المعرّف ← (سورة، من، إلى) في Tanzil.
 QURAN = {}
