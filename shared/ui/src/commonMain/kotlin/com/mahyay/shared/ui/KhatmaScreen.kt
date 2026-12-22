@@ -73,6 +73,7 @@ import com.mahyay.shared.ui.res.khatma_title
 import com.mahyay.shared.ui.res.khatma_today_range
 import com.mahyay.shared.ui.res.khatma_up_to
 import com.mahyay.shared.ui.res.khatma_up_to_save
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -112,7 +113,15 @@ fun KhatmaScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf: () 
     var state by remember { mutableStateOf(loadKhatma(platform)) }
     var editing by remember { mutableStateOf(state == null) }
     val today = remember { khatmaDate(platform) }
-    fun update(next: KhatmaState?) { state = next; saveKhatma(platform, next) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun update(next: KhatmaState?) {
+        // صفحات جديدة اليوم تُسجَّل في الحساب أيضاً (dailyQuran بطريقة 1.3.1) إن سُجّل الدخول.
+        val added = next?.log?.get(today).orEmpty() - state?.log?.get(today).orEmpty().toSet()
+        state = next; saveKhatma(platform, next)
+        if (added.isNotEmpty() && platform.account.user.value != null) {
+            scope.launch { platform.account.recordQuranPages(today, added, platform.hijriKeyOf(today)) }
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

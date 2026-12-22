@@ -6,6 +6,7 @@ import com.mahyay.core.domain.account.AccountUser
 import com.mahyay.core.domain.account.UserProfile
 import com.mahyay.core.domain.tracking.PrayerRecord
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -27,6 +28,12 @@ interface AccountService {
 
     /** تسجيل صلاة في users/{uid} بطريقة 1.3.1 (الحالة، weeklyPrayers، النقاط وشهرها الهجري، ثم السلسلة). */
     suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String): AccountResult
+
+    /**
+     * صفحات قرآن قُرئت في [date] بطريقة saveQuranPageRead في 1.3.1: 5 نقاط لكل صفحة لم تُسجَّل ذلك اليوم،
+     * ومكافأة quran_page_N في dailyRewards، وdailyQuran وlastQuranPage وquranPagesRead، ثم السلسلة.
+     */
+    suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String): AccountResult
 }
 
 object NoAccount : AccountService {
@@ -41,4 +48,5 @@ object NoAccount : AccountService {
     override suspend fun signOut() = Unit
     override suspend fun loadProfile(): UserProfile? = null
     override suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String) = unavailable
+    override suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String) = unavailable
 }
