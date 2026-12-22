@@ -153,6 +153,68 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         updateStreak(ref)
     }
 
+    private fun goals() = db!!.collection("users").document(auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")).collection("goals")
+
+    /** منتصف ليل اليوم بتوقيت الجهاز، كما تكتبه 1.3.1 في completedDays. */
+    private fun midnight(date: kotlinx.datetime.LocalDate): Timestamp =
+        Timestamp(java.util.Date.from(LocalDate.of(date.year, date.month.ordinal + 1, date.day).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()))
+
+    override suspend fun loadGoals(): List<com.mahyay.core.domain.tracking.Goal>? {
+        if (auth?.currentUser == null) return null
+        return try {
+            val col = goals()
+            var snap = col.get(Source.SERVER).await()
+            val missing = com.mahyay.core.domain.tracking.Goal.SYSTEM.filter { s -> snap.documents.none { it.id == s.id } }
+            if (missing.isNotEmpty()) {
+                missing.forEach { s ->
+                    col.document(s.id).set(
+                        mapOf(
+                            "title" to s.title, "icon" to s.icon, "type" to s.type, "targetAmount" to s.targetAmount, "unit" to s.unit,
+                            "currentProgress" to 0, "completedDays" to emptyList<Any>(), "endDate" to null, "status" to "active",
+                            "createdAt" to Timestamp.now(), "completedAt" to null, "isDoneToday" to false, "isHidden" to false, "hiddenAt" to null,
+                        ),
+                    ).await()
+                }
+                snap = col.get(Source.SERVER).await()
+            }
+            val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+            snap.documents.mapNotNull { d -> d.data?.let { com.mahyay.core.domain.tracking.Goal.from(d.id, it.toJson(), zone) } }
+                .sortedByDescending { it.createdAt }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "loadGoals", e)
+            null
+        }
+    }
+
+    override suspend fun setGoalDone(goalId: String, date: kotlinx.datetime.LocalDate, done: Boolean) = guarded {
+        val ts = midnight(date)
+        goals().document(goalId).update(
+            mapOf(
+                "completedDays" to if (done) FieldValue.arrayUnion(ts) else FieldValue.arrayRemove(ts),
+                "isDoneToday" to done,
+            ),
+        ).await()
+    }
+
+    override suspend fun setGoalProgress(goalId: String, progress: Int) = guarded {
+        goals().document(goalId).update(mapOf("currentProgress" to progress.coerceAtLeast(0))).await()
+    }
+
+    override suspend fun createGoal(goal: com.mahyay.core.domain.tracking.NewGoal) = guarded {
+        goals().add(
+            mapOf(
+                "title" to goal.title, "icon" to goal.icon, "type" to goal.type, "targetAmount" to goal.targetAmount, "unit" to goal.unit,
+                "currentProgress" to 0, "completedDays" to emptyList<Any>(), "endDate" to null, "status" to "active",
+                "createdAt" to Timestamp.now(), "completedAt" to null, "isDoneToday" to false, "isHidden" to false, "hiddenAt" to null,
+            ),
+        ).await()
+    }
+
+    override suspend fun hideGoal(goalId: String) = guarded {
+        goals().document(goalId).update(mapOf("isHidden" to true, "hiddenAt" to Timestamp.now())).await()
+    }
+
     /** مثل updateStreak في 1.3.1: تُكتب السلسلة فقط إن تغيّرت. */
     private suspend fun updateStreak(ref: com.google.firebase.firestore.DocumentReference) {
         val data = ref.get(Source.SERVER).await().data ?: return

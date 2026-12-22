@@ -54,6 +54,10 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "today" }
                 SettingsScreen(platform, onBack = { screen = "today" }, onOpenAccount = { screen = "account" })
             }
+            "goals" -> {
+                platform.BackHandler(true) { screen = "today" }
+                GoalsScreen(platform, onBack = { screen = "today" })
+            }
             "stats" -> {
                 platform.BackHandler(true) { screen = "today" }
                 StatisticsScreen(platform, onBack = { screen = "today" })
@@ -66,7 +70,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "today" }
                 ListenScreen(platform, onBack = { screen = "today" })
             }
-            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" }, onOpenSettings = { screen = "settings" }, onOpenStats = { screen = "stats" })
+            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" }, onOpenSettings = { screen = "settings" }, onOpenStats = { screen = "stats" }, onOpenGoals = { screen = "goals" })
         }
     }
 }
