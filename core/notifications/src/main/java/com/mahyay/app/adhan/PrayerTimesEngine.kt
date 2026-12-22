@@ -27,8 +27,8 @@ data class GeoPoint(val latitude: Double, val longitude: Double) {
 class PrayerTimesEngine(
     private val settings: CalcSettings = CalcSettings(countryCode = "EG"),
     hijri: HijriCalendar? = null,
-    private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() },
     corrections: PrayerMethodsConfig? = null,
+    private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
     private val calculator = PrayerTimesCalculator(hijri, corrections)
 
