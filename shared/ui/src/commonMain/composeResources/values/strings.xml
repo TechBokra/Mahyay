@@ -493,4 +493,14 @@
     <string name="account_err_other">حدث خطأ. حاول مرة أخرى.</string>
     <string name="settings_account_section">الحساب</string>
     <string name="settings_account_open">الحساب واستعادة بيانات الإصدار السابق</string>
+    <string name="track_title">سجّل صلواتك اليوم</string>
+    <string name="track_early">مبكراً</string>
+    <string name="track_on_time">في وقتها</string>
+    <string name="track_late">متأخراً</string>
+    <string name="track_missed">فاتتني</string>
+    <string name="track_not_yet">لم يدخل وقتها بعد</string>
+    <string name="track_points_added">+%1$d نقطة</string>
+    <string name="track_guest_note">تُحفظ على هذا الجهاز. سجّل الدخول من الإعدادات لتُحفظ في حسابك مع نقاطك.</string>
+    <string name="track_save_failed">تعذّر الحفظ في حسابك. حُفظ على الجهاز، وأعد المحاولة عند الاتصال.</string>
+    <string name="track_completed">أدّيت %1$d من 5</string>
 </resources>
