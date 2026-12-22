@@ -44,6 +44,8 @@ import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.coming_soon
 import com.mahyay.shared.ui.res.dev_build_badge
 import com.mahyay.shared.ui.res.gregorian_date
+import com.mahyay.shared.ui.res.stats_card_body
+import com.mahyay.shared.ui.res.stats_title
 import com.mahyay.shared.ui.res.khatma_card_done
 import com.mahyay.shared.ui.res.khatma_card_finished
 import com.mahyay.shared.ui.res.khatma_card_left
@@ -98,6 +100,7 @@ fun TodayScreen(
     onOpenAdhkar: () -> Unit,
     onOpenKhatma: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -182,6 +185,12 @@ fun TodayScreen(
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
                 }
                 AdhkarTodayCard(platform, now, onOpenAdhkar)
+                Card(onClick = onOpenStats, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.stats_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(Res.string.stats_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
                 val khatma = remember(tick, date) { khatmaToday(platform) }
                 Card(onClick = onOpenKhatma, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {

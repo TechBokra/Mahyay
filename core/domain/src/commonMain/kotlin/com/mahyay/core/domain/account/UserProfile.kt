@@ -23,6 +23,8 @@ data class UserProfile(
     val dailyQuran: Map<LocalDate, List<Int>>,
     val dailyPrayers: Map<LocalDate, Map<String, String>>,
     val dailyAzkar: Map<LocalDate, List<String>>,
+    /** نقاط كل شهر هجري (المفتاح yyyy-MM) كما في 1.3.1. */
+    val monthlyHijriPoints: Map<String, Int> = emptyMap(),
 ) {
     companion object {
         fun from(doc: JsonObject): UserProfile {
@@ -42,6 +44,7 @@ data class UserProfile(
                     }?.toMap()
                 },
                 dailyAzkar = doc.byDate("dailyAzkar") { v -> (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } },
+                monthlyHijriPoints = (doc["monthlyHijriPoints"] as? JsonObject)?.mapNotNull { (k, v) -> v.asInt()?.let { k to it } }?.toMap().orEmpty(),
             )
         }
 

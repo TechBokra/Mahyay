@@ -39,6 +39,10 @@ class UserProfileTest {
         assertTrue(p.dailyQuran.isEmpty())
     }
 
+    @Test fun monthlyHijriPoints() {
+        assertEquals(mapOf("1448-09" to 40), parse("""{"monthlyHijriPoints":{"1448-09":40,"x":"bad"}}""").monthlyHijriPoints)
+    }
+
     @Test fun numbersStoredAsDoublesStillRead() {
         assertEquals(15, parse("""{"stats":{"points":15.0}}""").points)
     }
