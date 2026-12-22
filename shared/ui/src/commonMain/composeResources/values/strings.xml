@@ -410,4 +410,11 @@
     <string name="adhkar_source_app">المصدر: أذكار مَحيّاي (Tech Bokra)</string>
     <string name="adhkar_source_quran">نص القرآن: Tanzil</string>
     <string name="adhkar_card_body">%1$s: أتممت %2$d من %3$d</string>
+    <string name="ramadan_card_title">رمضان — اليوم %1$d</string>
+    <string name="ramadan_iftar_line">الإفطار مع أذان المغرب %1$s</string>
+    <string name="ramadan_imsak_line">الإمساك مع أذان الفجر %1$s</string>
+    <string name="ramadan_imsak_lead_line">الإمساك %1$s، والفجر %2$s</string>
+    <string name="ramadan_first_night">الليلة أول ليالي رمضان</string>
+    <string name="ramadan_countdown">بقي %1$d يوماً على رمضان تقديراً</string>
+    <string name="ramadan_countdown_note">بحسب التقويم المحسوب، وبداية الشهر تثبت بإعلان الجهة الرسمية في بلدك.</string>
 </resources>
