@@ -4,6 +4,8 @@ import com.mahyay.core.domain.account.AccountError
 import com.mahyay.core.domain.account.AccountResult
 import com.mahyay.core.domain.account.AccountUser
 import com.mahyay.core.domain.account.UserProfile
+import com.mahyay.core.domain.tracking.Goal
+import com.mahyay.core.domain.tracking.NewGoal
 import com.mahyay.core.domain.tracking.PrayerRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
@@ -34,6 +36,13 @@ interface AccountService {
      * ومكافأة quran_page_N في dailyRewards، وdailyQuran وlastQuranPage وquranPagesRead، ثم السلسلة.
      */
     suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String): AccountResult
+
+    /** أهداف المستخدم (users/{uid}/goals)، مع إنشاء أهداف النظام الثلاثة إن غابت كما في 1.3.1. null = تعذّرت القراءة. */
+    suspend fun loadGoals(): List<Goal>?
+    suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean): AccountResult
+    suspend fun setGoalProgress(goalId: String, progress: Int): AccountResult
+    suspend fun createGoal(goal: NewGoal): AccountResult
+    suspend fun hideGoal(goalId: String): AccountResult
 }
 
 object NoAccount : AccountService {
@@ -49,4 +58,9 @@ object NoAccount : AccountService {
     override suspend fun loadProfile(): UserProfile? = null
     override suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String) = unavailable
     override suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String) = unavailable
+    override suspend fun loadGoals(): List<Goal>? = null
+    override suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean) = unavailable
+    override suspend fun setGoalProgress(goalId: String, progress: Int) = unavailable
+    override suspend fun createGoal(goal: NewGoal) = unavailable
+    override suspend fun hideGoal(goalId: String) = unavailable
 }

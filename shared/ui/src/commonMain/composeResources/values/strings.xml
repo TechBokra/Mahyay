@@ -518,4 +518,23 @@
     <string name="stats_chart_pages">الصفحات يومياً</string>
     <string name="stats_day_bar">%1$d/%2$d: %3$d</string>
     <string name="stats_guest_note">هذه بيانات هذا الجهاز. سجّل الدخول لترى بيانات حسابك كاملة مع النقاط.</string>
+    <string name="goals_title">أهدافي</string>
+    <string name="goals_card_body">أهدافك اليومية وأهداف التقدم من حسابك</string>
+    <string name="goals_sign_in">الأهداف محفوظة في حسابك. سجّل الدخول من الإعدادات لتراها وتضيف إليها.</string>
+    <string name="goals_failed">تعذّر تحميل أهدافك. تحقق من الاتصال.</string>
+    <string name="goals_done_today">أنجزته اليوم</string>
+    <string name="goals_days_done">أُنجز %1$d يوماً</string>
+    <string name="goals_progress">%1$d من %2$d %3$s</string>
+    <string name="goals_target_line">%1$d %2$s يومياً</string>
+    <string name="goals_add">هدف جديد</string>
+    <string name="goals_new_title">عنوان الهدف</string>
+    <string name="goals_type_daily">يومي</string>
+    <string name="goals_type_target">تقدم حتى رقم</string>
+    <string name="goals_amount">الكمية</string>
+    <string name="goals_unit">الوحدة (مثل: صفحة، ركعة)</string>
+    <string name="goals_save">أضف</string>
+    <string name="goals_hide">إخفاء</string>
+    <string name="goals_cancel">إلغاء</string>
+    <string name="goals_minus">ناقص</string>
+    <string name="goals_plus">زائد</string>
 </resources>

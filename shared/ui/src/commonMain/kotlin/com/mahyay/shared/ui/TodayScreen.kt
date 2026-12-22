@@ -43,6 +43,8 @@ import com.mahyay.shared.ui.res.adhan_card_bad
 import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.coming_soon
 import com.mahyay.shared.ui.res.dev_build_badge
+import com.mahyay.shared.ui.res.goals_card_body
+import com.mahyay.shared.ui.res.goals_title
 import com.mahyay.shared.ui.res.gregorian_date
 import com.mahyay.shared.ui.res.stats_card_body
 import com.mahyay.shared.ui.res.stats_title
@@ -101,6 +103,7 @@ fun TodayScreen(
     onOpenKhatma: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenGoals: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -189,6 +192,14 @@ fun TodayScreen(
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(Res.string.stats_title), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(Res.string.stats_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+                if (platform.account.available) {
+                    Card(onClick = onOpenGoals, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(stringResource(Res.string.goals_title), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(Res.string.goals_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                        }
                     }
                 }
                 val khatma = remember(tick, date) { khatmaToday(platform) }
