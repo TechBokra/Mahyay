@@ -83,6 +83,10 @@ class AndroidPlatform(
     override val isDevBuild: Boolean,
 ) : MahyayPlatform {
     private val context = activity.applicationContext
+
+    override val account: com.mahyay.shared.ui.AccountService by lazy {
+        (activity as? android.app.Activity)?.let { com.mahyay.app.account.FirebaseAccount(it) } ?: com.mahyay.shared.ui.NoAccount
+    }
     private val store = AdhanStore(context)
 
     override val isWeb = false

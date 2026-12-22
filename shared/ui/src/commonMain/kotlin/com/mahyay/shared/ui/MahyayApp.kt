@@ -49,7 +49,11 @@ fun MahyayApp(platform: MahyayPlatform) {
             }
             "settings" -> {
                 platform.BackHandler(true) { screen = "today" }
-                SettingsScreen(platform, onBack = { screen = "today" })
+                SettingsScreen(platform, onBack = { screen = "today" }, onOpenAccount = { screen = "account" })
+            }
+            "account" -> {
+                platform.BackHandler(true) { screen = "settings" }
+                AccountScreen(platform, onBack = { screen = "settings" })
             }
             "listen" -> {
                 platform.BackHandler(true) { screen = "today" }
