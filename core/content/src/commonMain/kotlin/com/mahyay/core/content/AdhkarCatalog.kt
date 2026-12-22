@@ -18,6 +18,8 @@ data class AdhkarEntry(
     val text: SourcedText,
     val repetitions: Int,
     val audio: String? = null,
+    /** تخريج الذكر أو فضله كما ورد في مصدره، يُعرض تحت النص. */
+    val note: String? = null,
 )
 
 enum class AdhkarSection { MORNING, EVENING, SLEEP, AFTER_PRAYER, WAKING }
@@ -49,7 +51,7 @@ class AdhkarCatalog private constructor(
             require(chapters.isNotEmpty() && chapters.size == chapterIds.size && numbers.size == chapters.size)
 
             val entries = data.array("entries").map {
-                val row = it.record("id", "chapterNumber", "order", "text", "repetitions", optional = "audio")
+                val row = it.record("id", "chapterNumber", "order", "text", "repetitions", optional = setOf("audio", "note"))
                 val text = row.getValue("text").record("text", "sourceId", "reference")
                 AdhkarEntry(
                     id = row.identifier(),
@@ -58,6 +60,7 @@ class AdhkarCatalog private constructor(
                     text = SourcedText(text.requiredString("text"), text.requiredString("sourceId"), text.requiredString("reference")),
                     repetitions = row.positive("repetitions"),
                     audio = if (row["audio"] == null || row["audio"] == JsonNull) null else row.requiredString("audio"),
+                    note = if (row["note"] == null || row["note"] == JsonNull) null else row.requiredString("note"),
                 )
             }.sortedWith(compareBy(AdhkarEntry::chapterNumber, AdhkarEntry::order))
             require(entries.map { it.chapterNumber }.toSet() == numbers)
@@ -77,10 +80,10 @@ class AdhkarCatalog private constructor(
             return AdhkarCatalog(chapters, entries, groups)
         }
 
-        private fun JsonElement.record(vararg fields: String, optional: String? = null): JsonObject {
+        private fun JsonElement.record(vararg fields: String, optional: Set<String> = emptySet()): JsonObject {
             require(this is JsonObject)
             val required = fields.toSet()
-            require(keys == required || (optional != null && keys == required + optional))
+            require(keys.containsAll(required) && (keys - required).all { it in optional })
             return this
         }
 

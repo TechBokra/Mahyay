@@ -24,6 +24,10 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "today" }
                 MushafScreen(platform, onBack = { screen = "today" })
             }
+            "adhkar" -> {
+                platform.BackHandler(true) { screen = "today" }
+                AdhkarScreen(platform, onBack = { screen = "today" })
+            }
             "hifz" -> {
                 platform.BackHandler(true) { screen = "today" }
                 HifzScreen(platform, onBack = { screen = "today" })
@@ -32,7 +36,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "today" }
                 ListenScreen(platform, onBack = { screen = "today" })
             }
-            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" })
+            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" })
         }
     }
 }

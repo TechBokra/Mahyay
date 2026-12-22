@@ -50,8 +50,6 @@ import com.mahyay.shared.ui.res.hijri_months
 import com.mahyay.shared.ui.res.next_prayer
 import com.mahyay.shared.ui.res.next_prayer_line
 import com.mahyay.shared.ui.res.next_prayer_remaining
-import com.mahyay.shared.ui.res.section_adhkar_body
-import com.mahyay.shared.ui.res.section_adhkar_title
 import com.mahyay.shared.ui.res.section_log_body
 import com.mahyay.shared.ui.res.section_log_title
 import com.mahyay.shared.ui.res.section_wird_body
@@ -79,7 +77,6 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 private val todaySections: List<Pair<StringResource, StringResource>> = listOf(
-    Res.string.section_adhkar_title to Res.string.section_adhkar_body,
     Res.string.section_log_title to Res.string.section_log_body,
 )
 
@@ -92,6 +89,7 @@ fun TodayScreen(
     onOpenListen: () -> Unit,
     onOpenMushaf: () -> Unit,
     onOpenHifz: () -> Unit,
+    onOpenAdhkar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -173,6 +171,7 @@ fun TodayScreen(
                 } else {
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
                 }
+                AdhkarTodayCard(platform, now, onOpenAdhkar)
                 val hifzLeft = remember(tick, date) { hifzLeftToday(platform) }
                 Card(onClick = onOpenHifz, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {

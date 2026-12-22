@@ -398,4 +398,16 @@
         <item>الخميس</item>
         <item>الجمعة</item>
     </string-array>
+    <string name="adhkar_title">الأذكار</string>
+    <string name="adhkar_loading">جارٍ تحميل الأذكار…</string>
+    <string name="adhkar_tap_hint">المس البطاقة لتعدّ، وتكتمل عند بلوغ العدد.</string>
+    <string name="adhkar_count">%1$d من %2$d</string>
+    <string name="adhkar_done">تمّ</string>
+    <string name="adhkar_chapter_done">أتممت %1$d من %2$d</string>
+    <string name="adhkar_restart">ابدأ من جديد</string>
+    <string name="adhkar_note_show">التخريج</string>
+    <string name="adhkar_note_hide">إخفاء التخريج</string>
+    <string name="adhkar_source_app">المصدر: أذكار مَحيّاي (Tech Bokra)</string>
+    <string name="adhkar_source_quran">نص القرآن: Tanzil</string>
+    <string name="adhkar_card_body">%1$s: أتممت %2$d من %3$d</string>
 </resources>
