@@ -44,6 +44,11 @@ import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.coming_soon
 import com.mahyay.shared.ui.res.dev_build_badge
 import com.mahyay.shared.ui.res.gregorian_date
+import com.mahyay.shared.ui.res.khatma_card_done
+import com.mahyay.shared.ui.res.khatma_card_finished
+import com.mahyay.shared.ui.res.khatma_card_left
+import com.mahyay.shared.ui.res.khatma_card_none
+import com.mahyay.shared.ui.res.khatma_title
 import com.mahyay.shared.ui.res.gregorian_months
 import com.mahyay.shared.ui.res.hijri_date
 import com.mahyay.shared.ui.res.hijri_months
@@ -90,6 +95,7 @@ fun TodayScreen(
     onOpenMushaf: () -> Unit,
     onOpenHifz: () -> Unit,
     onOpenAdhkar: () -> Unit,
+    onOpenKhatma: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -173,6 +179,22 @@ fun TodayScreen(
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
                 }
                 AdhkarTodayCard(platform, now, onOpenAdhkar)
+                val khatma = remember(tick, date) { khatmaToday(platform) }
+                Card(onClick = onOpenKhatma, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.khatma_title), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when {
+                                khatma == null -> stringResource(Res.string.khatma_card_none)
+                                khatma.finished -> stringResource(Res.string.khatma_card_finished)
+                                khatma.leftToday == 0 -> stringResource(Res.string.khatma_card_done)
+                                else -> stringResource(Res.string.khatma_card_left, khatma.leftToday)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
                 val hifzLeft = remember(tick, date) { hifzLeftToday(platform) }
                 Card(onClick = onOpenHifz, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
