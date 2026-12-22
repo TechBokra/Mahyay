@@ -1,0 +1,47 @@
+package com.mahyay.shared.ui
+
+import com.mahyay.core.domain.Hijri
+import com.mahyay.core.domain.khatma.KhatmaStore
+import com.mahyay.core.domain.tracking.LocalPrayerLog
+import com.mahyay.core.domain.tracking.PrayerRecord
+import com.mahyay.core.domain.tracking.PrayerStatus
+import com.mahyay.core.domain.tracking.hijriMonthKey
+import kotlinx.datetime.LocalDate
+
+private const val PREF_SYNCED_UID = "sync.lastUid"
+
+internal fun MahyayPlatform.hijriKeyOf(date: LocalDate): String =
+    Hijri.forDate(hijriCalendar, date, hijriOffset).let { hijriMonthKey(it.year, it.month) }
+
+/**
+ * عند أول دخول لحساب على هذا الجهاز: يضيف ما سجّله الضيف محلياً (الصلوات وصفحات «ختمتي») إلى الحساب،
+ * دون الكتابة فوق يوم أو صلاة مسجّلة في الحساب من قبل. النقاط بقواعد 1.3.1 لما لم يُسجَّل.
+ */
+internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
+    val account = platform.account
+    val uid = account.user.value?.uid ?: return
+    if (platform.readPref(PREF_SYNCED_UID) == uid) return
+    val profile = account.loadProfile() ?: return
+    var ok = true
+
+    val prayers = LocalPrayerLog.decode(platform.readPref(PREF_PRAYER_LOG))
+    for ((date, entries) in prayers.days.entries.sortedBy { it.key }.map { it.key to it.value }) {
+        val remote = profile.dailyPrayers[date].orEmpty()
+        val known = remote.mapNotNull { (k, v) -> PrayerStatus.of(v)?.let { k to it } }.toMap().toMutableMap()
+        for ((key, value) in entries) {
+            if (key in remote) continue
+            val status = PrayerStatus.of(value) ?: continue
+            known[key] = status
+            val record = PrayerRecord(date, key, status, known.values.count { it != PrayerStatus.MISSED }, status.points)
+            ok = ok && account.recordPrayer(record, platform.hijriKeyOf(date)) is com.mahyay.core.domain.account.AccountResult.Ok
+        }
+    }
+
+    KhatmaStore.decode(platform.readPref(PREF_KHATMA))?.log?.forEach { (date, pages) ->
+        val fresh = pages.filter { it !in profile.dailyQuran[date].orEmpty() }
+        if (fresh.isNotEmpty()) {
+            ok = ok && account.recordQuranPages(date, fresh, platform.hijriKeyOf(date)) is com.mahyay.core.domain.account.AccountResult.Ok
+        }
+    }
+    if (ok) platform.writePref(PREF_SYNCED_UID, uid)
+}

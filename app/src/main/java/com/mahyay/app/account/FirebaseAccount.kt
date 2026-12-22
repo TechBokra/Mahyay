@@ -128,6 +128,31 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         }
     }
 
+    override suspend fun recordQuranPages(date: kotlinx.datetime.LocalDate, pages: List<Int>, hijriMonthKey: String) = guarded {
+        val uid = auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")
+        val ref = db!!.collection("users").document(uid)
+        val key = date.toString()
+        @Suppress("UNCHECKED_CAST")
+        val existing = ((ref.get(Source.SERVER).await().get("dailyQuran") as? Map<String, Any?>)?.get(key) as? List<Any?>)
+            ?.mapNotNull { (it as? Number)?.toInt() }?.toSet().orEmpty()
+        val fresh = pages.filter { it in 1..604 && it !in existing }.distinct()
+        if (fresh.isEmpty()) return@guarded
+        val points = 5L * fresh.size
+        val updates = mutableMapOf<String, Any>(
+            "dailyQuran.$key" to FieldValue.arrayUnion(*fresh.toTypedArray()),
+            "dailyRewards.$key" to FieldValue.arrayUnion(*fresh.map { "quran_page_$it" }.toTypedArray()),
+            "stats.points" to FieldValue.increment(points),
+            "monthlyHijriPoints.$hijriMonthKey" to FieldValue.increment(points),
+            "stats.lastKnownHijriMonthKey" to hijriMonthKey,
+            "stats.lastQuranPage" to fresh.last(),
+            "stats.quranPagesRead" to FieldValue.increment(fresh.size.toLong()),
+            "stats.lastActivityDate" to FieldValue.serverTimestamp(),
+        )
+        fresh.forEach { updates["dailyRewardPoints.$key.quran_page_$it"] = 5 }
+        ref.update(updates).await()
+        updateStreak(ref)
+    }
+
     /** مثل updateStreak في 1.3.1: تُكتب السلسلة فقط إن تغيّرت. */
     private suspend fun updateStreak(ref: com.google.firebase.firestore.DocumentReference) {
         val data = ref.get(Source.SERVER).await().data ?: return
