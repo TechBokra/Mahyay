@@ -32,7 +32,8 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** تفضيل العرض فقط: دقائق احتياط قبل الفجر (قرار مفتوح، الافتراضي صفر = الإمساك مع الأذان). */
+/** دقائق الإمساك الاحتياطي قبل الفجر: 10 بقرار صاحب المنتج (2026-12-22). وقت الفجر نفسه لا يتغير. */
+internal const val DEFAULT_IMSAK_LEAD = 10
 internal const val PREF_IMSAK_LEAD = "ramadan.imsakLead"
 
 private sealed interface RamadanView {
@@ -47,7 +48,7 @@ private fun MahyayPlatform.ramadanView(now: Instant): RamadanView? {
     val date = now.toLocalDateTime(zone).date
     val today = dayTimes(date) ?: return null
     val tomorrow = dayTimes(date.plus(1, DateTimeUnit.DAY)) ?: return null
-    val lead = readPref(PREF_IMSAK_LEAD)?.toIntOrNull()?.coerceIn(0, 60) ?: 0
+    val lead = readPref(PREF_IMSAK_LEAD)?.toIntOrNull()?.coerceIn(0, 60) ?: DEFAULT_IMSAK_LEAD
     val phase = RamadanClock.phase(now, today, tomorrow, lead)
     // يوم الصوم المعنيّ: اليوم نهاراً وقبل الفجر، وغداً بعد المغرب.
     val afterMaghrib = phase is RamadanPhase.Night && phase.fajr == tomorrow[com.mahyay.core.model.Prayer.FAJR]
