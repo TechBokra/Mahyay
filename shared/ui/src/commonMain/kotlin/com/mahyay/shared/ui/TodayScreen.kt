@@ -169,6 +169,7 @@ fun TodayScreen(
                     Text(stringResource(Res.string.pick_city_prompt), style = MaterialTheme.typography.titleMedium)
                     LocationSection(platform) { located = platform.location != null }
                 } else {
+                    RamadanCard(platform, now, tick)
                     NextPrayerCard(platform, now, tick, onOpenPrayer)
                 }
                 AdhkarTodayCard(platform, now, onOpenAdhkar)
