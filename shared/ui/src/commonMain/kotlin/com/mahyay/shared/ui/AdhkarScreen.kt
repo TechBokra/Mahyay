@@ -48,6 +48,7 @@ import com.mahyay.shared.ui.res.adhkar_done
 import com.mahyay.shared.ui.res.adhkar_loading
 import com.mahyay.shared.ui.res.adhkar_note_hide
 import com.mahyay.shared.ui.res.adhkar_note_show
+import com.mahyay.shared.ui.res.adhkar_remind_toggle
 import com.mahyay.shared.ui.res.adhkar_restart
 import com.mahyay.shared.ui.res.adhkar_source_app
 import com.mahyay.shared.ui.res.adhkar_source_quran
@@ -165,6 +166,20 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     save(next)
                 }) { Text(stringResource(Res.string.adhkar_restart)) }
             }
+            if (!platform.isWeb) {
+                var remind by remember { mutableStateOf(platform.readPref(PREF_ADHKAR_REMIND) == "1") }
+                Row(
+                    Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.adhkar_remind_toggle), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = remind, onCheckedChange = {
+                        remind = it
+                        platform.writePref(PREF_ADHKAR_REMIND, if (it) "1" else "0")
+                        platform.settingsChanged("adhkar-reminders")
+                    })
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
@@ -267,3 +282,6 @@ internal fun AdhkarTodayCard(platform: MahyayPlatform, now: Instant, onOpen: () 
         }
     }
 }
+
+/** يقرؤه مجدول التذكير في أندرويد (AdhkarReminders.PREF_ENABLED). */
+internal const val PREF_ADHKAR_REMIND = "adhkar.remind"

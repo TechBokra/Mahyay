@@ -38,6 +38,7 @@ object AdhanScheduler {
             val at = engine.nextOccurrence(prayer, location, now)
             schedule(context, prayer, at.toEpochMilli(), store)
         }
+        runCatching { AdhkarReminders.scheduleAll(context, now) }.onFailure { Log.w(TAG, "adhkar reminders", it) }
         store.lastScheduleReason = reason
         store.lastScheduleAtMillis = now.toEpochMilli()
         Log.i(TAG, "scheduleAll reason=$reason exact=${canScheduleExact(context)}")

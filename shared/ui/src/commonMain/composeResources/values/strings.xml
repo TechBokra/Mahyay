@@ -444,4 +444,5 @@
     <string name="khatma_mark_today">أتممت ورد اليوم</string>
     <string name="khatma_up_to">قرأت حتى صفحة</string>
     <string name="khatma_up_to_save">سجّل</string>
+    <string name="adhkar_remind_toggle">ذكّرني بأذكار الصباح بعد الفجر والمساء بعد العصر</string>
 </resources>
