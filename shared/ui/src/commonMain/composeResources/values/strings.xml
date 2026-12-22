@@ -444,4 +444,23 @@
     <string name="khatma_mark_today">أتممت ورد اليوم</string>
     <string name="khatma_up_to">قرأت حتى صفحة</string>
     <string name="khatma_up_to_save">سجّل</string>
+    <string name="adhkar_remind_toggle">ذكّرني بأذكار الصباح بعد الفجر والمساء بعد العصر</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_adhkar_section">تذكير الأذكار</string>
+    <string name="settings_adhkar_web_note">التذكير بالإشعارات متاح في تطبيق أندرويد.</string>
+    <string name="settings_morning">أذكار الصباح</string>
+    <string name="settings_evening">أذكار المساء</string>
+    <string name="settings_after_prayer">بعد %1$s</string>
+    <string name="settings_fixed_time">وقت محدد</string>
+    <string name="settings_offset">بعد الأذان بـ %1$d دقيقة</string>
+    <string name="settings_hour">الساعة</string>
+    <string name="settings_minute">الدقيقة</string>
+    <string name="settings_today_at">اليوم: %1$s</string>
+    <string name="settings_reset">الافتراضي</string>
+    <string name="settings_ramadan_section">رمضان</string>
+    <string name="settings_imsak_lead">الإمساك قبل أذان الفجر بـ %1$d دقيقة</string>
+    <string name="settings_imsak_note">صفر يعني الإمساك مع أذان الفجر. وقت الفجر نفسه لا يتغير.</string>
+    <string name="settings_minus">−</string>
+    <string name="settings_plus">+</string>
+    <string name="khatma_days_label">عدد الأيام</string>
 </resources>

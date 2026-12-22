@@ -47,6 +47,10 @@
         </receiver>
 
         <receiver
+            android:name=".adhan.AdhkarReminderReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".adhan.AdhanSystemReceiver"
             android:directBootAware="true"
             android:exported="false">

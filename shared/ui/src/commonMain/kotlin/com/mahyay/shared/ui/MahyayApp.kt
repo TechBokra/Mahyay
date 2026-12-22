@@ -1,16 +1,26 @@
 package com.mahyay.shared.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+
+private const val PREF_NAV_OPEN = "nav.open"
+private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings")
 
 /** مدخل الواجهة على كل المنصات: الثيم والتنقل بين الشاشات. */
 @Composable
 fun MahyayApp(platform: MahyayPlatform) {
     MahyayTheme(bundledFont = platform.isWeb) {
         var screen by rememberSaveable { mutableStateOf("today") }
+        // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
+        val tick = platform.rememberResumeTick()
+        LaunchedEffect(tick) {
+            platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { screen = it }
+            if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")
+        }
         when (screen) {
             "prayer" -> {
                 platform.BackHandler(true) { screen = "today" }
@@ -36,11 +46,15 @@ fun MahyayApp(platform: MahyayPlatform) {
                 platform.BackHandler(true) { screen = "today" }
                 KhatmaScreen(platform, onBack = { screen = "today" }, onOpenMushaf = { screen = "mushaf" })
             }
+            "settings" -> {
+                platform.BackHandler(true) { screen = "today" }
+                SettingsScreen(platform, onBack = { screen = "today" })
+            }
             "listen" -> {
                 platform.BackHandler(true) { screen = "today" }
                 ListenScreen(platform, onBack = { screen = "today" })
             }
-            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" })
+            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" }, onOpenSettings = { screen = "settings" })
         }
     }
 }

@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +52,7 @@ import com.mahyay.shared.ui.res.khatma_cancel
 import com.mahyay.shared.ui.res.khatma_count
 import com.mahyay.shared.ui.res.khatma_day_of
 import com.mahyay.shared.ui.res.khatma_days
+import com.mahyay.shared.ui.res.khatma_days_label
 import com.mahyay.shared.ui.res.khatma_delete
 import com.mahyay.shared.ui.res.khatma_delete_confirm
 import com.mahyay.shared.ui.res.khatma_edit
@@ -167,11 +167,12 @@ private fun KhatmaEditor(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         (1..5).forEach { k -> FilterChip(selected = khatmas == k, onClick = { khatmas = k }, label = { Text(k.toString()) }) }
     }
+    NumberField(stringResource(Res.string.khatma_count), khatmas, 1, 999) { khatmas = it }
     Text(stringResource(Res.string.khatma_days, days), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(7, 10, 15, 29, 30, 60).forEach { d -> FilterChip(selected = days == d, onClick = { days = d }, label = { Text(d.toString()) }) }
     }
-    Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(1, 90) }, valueRange = 1f..90f)
+    NumberField(stringResource(Res.string.khatma_days_label), days, 1, 9999) { days = it }
     Text(stringResource(Res.string.khatma_start), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected = start == today, onClick = { start = today }, label = { Text(stringResource(Res.string.khatma_start_today)) })

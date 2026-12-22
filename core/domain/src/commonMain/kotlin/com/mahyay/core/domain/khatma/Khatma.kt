@@ -21,8 +21,8 @@ data class KhatmaState(
     val log: Map<LocalDate, List<Int>> = emptyMap(),
 ) {
     init {
-        require(days in 1..90) { "days: $days" }
-        require(khatmas in 1..10) { "khatmas: $khatmas" }
+        require(days >= 1) { "days: $days" }
+        require(khatmas >= 1) { "khatmas: $khatmas" }
     }
 
     val end: LocalDate get() = start.plus(days - 1, DateTimeUnit.DAY)
