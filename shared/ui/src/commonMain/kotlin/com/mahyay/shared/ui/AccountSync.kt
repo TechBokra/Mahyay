@@ -25,7 +25,7 @@ internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
     var ok = true
 
     val prayers = LocalPrayerLog.decode(platform.readPref(PREF_PRAYER_LOG))
-    for ((date, entries) in prayers.days.toSortedMap()) {
+    for ((date, entries) in prayers.days.entries.sortedBy { it.key }.map { it.key to it.value }) {
         val remote = profile.dailyPrayers[date].orEmpty()
         val known = remote.mapNotNull { (k, v) -> PrayerStatus.of(v)?.let { k to it } }.toMap().toMutableMap()
         for ((key, value) in entries) {
