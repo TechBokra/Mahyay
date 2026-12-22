@@ -101,6 +101,9 @@ interface MahyayPlatform {
 
     @Composable
     fun BackHandler(enabled: Boolean, onBack: () -> Unit)
+
+    /** الحساب الاختياري. الافتراضي: غير متاح. */
+    val account: AccountService get() = NoAccount
 }
 
 /** القاهرة عند غياب الموقع، كما كان 1.3.1 يفعل، والشاشة تقول ذلك صراحة. */

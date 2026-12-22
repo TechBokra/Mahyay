@@ -30,6 +30,8 @@ android {
         buildConfigField("String", "FCM_API_KEY", "\"${secret("MAHYAY_FCM_API_KEY") ?: ""}\"")
         buildConfigField("String", "FCM_PROJECT_ID", "\"${secret("MAHYAY_FCM_PROJECT_ID") ?: ""}\"")
         buildConfigField("String", "FCM_SENDER_ID", "\"${secret("MAHYAY_FCM_SENDER_ID") ?: ""}\"")
+        // M07: معرّف عميل OAuth من نوع «Web» في مشروع Firebase نفسه (لدخول Google). فارغ = زر Google مخفي.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("MAHYAY_GOOGLE_WEB_CLIENT_ID") ?: ""}\"")
     }
 
     signingConfigs {
@@ -105,6 +107,14 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // M07: الحساب (Google والبريد) ومستند users/{uid}
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.kotlinx.serialization.json)
 
     // M05: الاستماع
     implementation(libs.media3.exoplayer)

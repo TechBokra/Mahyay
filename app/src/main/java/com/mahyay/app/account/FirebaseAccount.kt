@@ -1,0 +1,171 @@
+package com.mahyay.app.account
+
+import android.app.Activity
+import android.util.Log
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import com.mahyay.app.BuildConfig
+import com.mahyay.core.domain.account.AccountError
+import com.mahyay.core.domain.account.AccountResult
+import com.mahyay.core.domain.account.AccountUser
+import com.mahyay.core.domain.account.UserProfile
+import com.mahyay.shared.ui.AccountService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.tasks.await
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.LocalDate
+
+/**
+ * الحساب على Firebase Auth، والبيانات في users/{uid} بالشكل الذي تكتبه 1.3.1.
+ * عند أول دخول لحساب بلا مستند يُنشأ المستند بنفس حقول 1.3.1 (initializeStats)، ولا يُكتب role.
+ */
+class FirebaseAccount(private val activity: Activity) : AccountService {
+    private val configured = FirebaseSetup.ensure(activity)
+    private val auth: FirebaseAuth? = if (configured) FirebaseAuth.getInstance() else null
+    private val db: FirebaseFirestore? = if (configured) FirebaseFirestore.getInstance() else null
+    private val state = MutableStateFlow(auth?.currentUser?.toAccount())
+
+    init {
+        auth?.addAuthStateListener { state.value = it.currentUser?.toAccount() }
+    }
+
+    override val available: Boolean get() = configured
+    override val googleAvailable: Boolean get() = configured && BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+    override val user: StateFlow<AccountUser?> get() = state
+
+    override suspend fun signIn(email: String, password: String) = guarded {
+        val user = auth!!.signInWithEmailAndPassword(email, password).await().user!!
+        ensureUserDoc(user)
+    }
+
+    override suspend fun signUp(name: String, email: String, password: String) = guarded {
+        val user = auth!!.createUserWithEmailAndPassword(email, password).await().user!!
+        user.updateProfile(userProfileChangeRequest { displayName = name }).await()
+        ensureUserDoc(user, name)
+    }
+
+    override suspend fun resetPassword(email: String) = guarded { auth!!.sendPasswordResetEmail(email).await() }
+
+    override suspend fun signInWithGoogle() = guarded {
+        val option = GetGoogleIdOption.Builder()
+            .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+            .setFilterByAuthorizedAccounts(false)
+            .build()
+        val response = CredentialManager.create(activity)
+            .getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build())
+        val credential = response.credential
+        require(credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
+        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+        val user = auth!!.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user!!
+        ensureUserDoc(user)
+    }
+
+    override suspend fun signOut() {
+        auth?.signOut()
+        runCatching { CredentialManager.create(activity).clearCredentialState(androidx.credentials.ClearCredentialStateRequest()) }
+    }
+
+    override suspend fun loadProfile(): UserProfile? {
+        val uid = auth?.currentUser?.uid ?: return null
+        return try {
+            val snap = db!!.collection("users").document(uid).get(Source.DEFAULT).await()
+            UserProfile.from(snap.data?.toJson() ?: JsonObject(emptyMap()))
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "loadProfile", e)
+            null
+        }
+    }
+
+    /** مثل 1.3.1: email وdisplayName وupdatedAt بدمج، وstats الأولية إن لم يوجد المستند. */
+    private suspend fun ensureUserDoc(user: FirebaseUser, name: String? = null) {
+        val ref = db!!.collection("users").document(user.uid)
+        val snap = ref.get(Source.SERVER).await()
+        val base = mutableMapOf<String, Any?>(
+            "email" to user.email,
+            "updatedAt" to FieldValue.serverTimestamp(),
+        )
+        (name ?: user.displayName)?.takeIf { it.isNotBlank() }?.let { base["displayName"] = it }
+        if (!snap.exists() || snap.get("stats") == null) {
+            base["stats"] = mapOf(
+                "points" to 0, "streak" to 0, "maxStreak" to 0, "quranPagesRead" to 0,
+                "lastQuranPage" to 1, "nextReadingStartPage" to 1, "lastMemorizedPage" to 0,
+                "nextMemorizationStartPage" to 1, "isMemorizationGoalEnabled" to true,
+                "lastActivityDate" to FieldValue.serverTimestamp(), "level" to 1,
+                "dailyWirdTarget" to 10, "weeklyMemorizationTarget" to 7, "lastKnownHijriMonthKey" to null,
+            )
+            val today = LocalDate.now()
+            base["weeklyPrayers"] = (6 downTo 0).associate { today.minusDays(it.toLong()).toString() to mapOf("completed" to 0, "total" to 5) }
+            base["dailyProgress"] = emptyMap<String, Any>()
+            base["monthlyHijriPoints"] = emptyMap<String, Any>()
+            base["createdAt"] = FieldValue.serverTimestamp()
+        }
+        ref.set(base, SetOptions.merge()).await()
+    }
+
+    private suspend fun guarded(block: suspend () -> Unit): AccountResult = try {
+        if (!configured) AccountResult.Failed(AccountError.UNAVAILABLE) else { block(); AccountResult.Ok }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "account op failed", e)
+        AccountResult.Failed(
+            when (e) {
+                is GetCredentialCancellationException -> AccountError.CANCELLED
+                is GetCredentialException -> AccountError.OTHER
+                is FirebaseAuthWeakPasswordException -> AccountError.WEAK_PASSWORD
+                is FirebaseAuthUserCollisionException -> AccountError.EMAIL_IN_USE
+                is FirebaseAuthInvalidUserException -> AccountError.INVALID_CREDENTIALS
+                is FirebaseAuthInvalidCredentialsException ->
+                    if (e.errorCode == "ERROR_INVALID_EMAIL") AccountError.INVALID_EMAIL else AccountError.INVALID_CREDENTIALS
+                is FirebaseNetworkException -> AccountError.NETWORK
+                else -> AccountError.OTHER
+            },
+        )
+    }
+
+    private companion object {
+        const val TAG = "FirebaseAccount"
+    }
+}
+
+private fun FirebaseUser.toAccount() = AccountUser(uid, email, displayName)
+
+/** قيم Firestore إلى JSON لتحليلها في الكود المشترك. Timestamp يصبح نص ISO. */
+internal fun Any?.toJsonElement(): JsonElement = when (this) {
+    null -> JsonNull
+    is String -> JsonPrimitive(this)
+    is Boolean -> JsonPrimitive(this)
+    is Number -> JsonPrimitive(this)
+    is Timestamp -> JsonPrimitive(toDate().toInstant().toString())
+    is Map<*, *> -> JsonObject(entries.associate { (k, v) -> k.toString() to v.toJsonElement() })
+    is List<*> -> JsonArray(map { it.toJsonElement() })
+    else -> JsonPrimitive(toString())
+}
+
+internal fun Map<String, Any?>.toJson(): JsonObject = toJsonElement() as JsonObject

@@ -4,12 +4,9 @@ import android.content.Context
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.mahyay.app.BuildConfig
 import com.mahyay.app.R
 import com.mahyay.app.adhan.AdhanNotifications
 
@@ -22,25 +19,12 @@ object Announcements {
     const val TOPIC = "all_users"
     private const val TAG = "Announcements"
 
-    val isConfigured: Boolean
-        get() = BuildConfig.FCM_APP_ID.isNotBlank() && BuildConfig.FCM_API_KEY.isNotBlank() &&
-            BuildConfig.FCM_PROJECT_ID.isNotBlank() && BuildConfig.FCM_SENDER_ID.isNotBlank()
+    val isConfigured: Boolean get() = com.mahyay.app.account.FirebaseSetup.isConfigured
 
     fun init(context: Context) {
-        if (!isConfigured) {
+        if (!com.mahyay.app.account.FirebaseSetup.ensure(context)) {
             Log.i(TAG, "FCM not configured for this build; announcements disabled")
             return
-        }
-        if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(
-                context,
-                FirebaseOptions.Builder()
-                    .setApplicationId(BuildConfig.FCM_APP_ID)
-                    .setApiKey(BuildConfig.FCM_API_KEY)
-                    .setProjectId(BuildConfig.FCM_PROJECT_ID)
-                    .setGcmSenderId(BuildConfig.FCM_SENDER_ID)
-                    .build(),
-            )
         }
         FirebaseMessaging.getInstance().subscribeToTopic(TOPIC)
             .addOnCompleteListener { Log.i(TAG, "subscribe $TOPIC ok=${it.isSuccessful}") }
