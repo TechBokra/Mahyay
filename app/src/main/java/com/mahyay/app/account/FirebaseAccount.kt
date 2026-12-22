@@ -28,6 +28,9 @@ import com.mahyay.core.domain.account.AccountError
 import com.mahyay.core.domain.account.AccountResult
 import com.mahyay.core.domain.account.AccountUser
 import com.mahyay.core.domain.account.UserProfile
+import com.mahyay.core.domain.tracking.ActivityDays
+import com.mahyay.core.domain.tracking.PrayerRecord
+import com.mahyay.core.domain.tracking.Streak
 import com.mahyay.shared.ui.AccountService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -99,6 +102,44 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
             if (e is CancellationException) throw e
             Log.w(TAG, "loadProfile", e)
             null
+        }
+    }
+
+    override suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String) = guarded {
+        val uid = auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")
+        val ref = db!!.collection("users").document(uid)
+        val date = record.date.toString()
+        ref.set(
+            mapOf(
+                "dailyPrayers" to mapOf(date to mapOf(record.key to mapOf("status" to record.status.key, "timestamp" to FieldValue.serverTimestamp()))),
+                "weeklyPrayers" to mapOf(date to mapOf("completed" to record.completedToday, "total" to 5)),
+            ),
+            SetOptions.merge(),
+        ).await()
+        if (record.pointsToAdd > 0) {
+            ref.update(
+                mapOf(
+                    "stats.points" to FieldValue.increment(record.pointsToAdd.toLong()),
+                    "monthlyHijriPoints.$hijriMonthKey" to FieldValue.increment(record.pointsToAdd.toLong()),
+                    "stats.lastKnownHijriMonthKey" to hijriMonthKey,
+                ),
+            ).await()
+            updateStreak(ref)
+        }
+    }
+
+    /** مثل updateStreak في 1.3.1: تُكتب السلسلة فقط إن تغيّرت. */
+    private suspend fun updateStreak(ref: com.google.firebase.firestore.DocumentReference) {
+        val data = ref.get(Source.SERVER).await().data ?: return
+        val doc = data.toJson()
+        val today = kotlinx.datetime.LocalDate.parse(LocalDate.now().toString())
+        val streak = Streak.calculate(ActivityDays.from(doc), today)
+        @Suppress("UNCHECKED_CAST")
+        val stats = data["stats"] as? Map<String, Any?> ?: emptyMap()
+        val storedMax = (stats["maxStreak"] as? Number)?.toInt() ?: 0
+        val max = maxOf(storedMax, streak)
+        if ((stats["streak"] as? Number)?.toInt() != streak || storedMax != max) {
+            ref.update(mapOf("stats.streak" to streak, "stats.maxStreak" to max, "stats.lastActivityDate" to FieldValue.serverTimestamp())).await()
         }
     }
 

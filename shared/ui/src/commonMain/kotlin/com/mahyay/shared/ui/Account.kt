@@ -4,6 +4,7 @@ import com.mahyay.core.domain.account.AccountError
 import com.mahyay.core.domain.account.AccountResult
 import com.mahyay.core.domain.account.AccountUser
 import com.mahyay.core.domain.account.UserProfile
+import com.mahyay.core.domain.tracking.PrayerRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -23,6 +24,9 @@ interface AccountService {
 
     /** قراءة مستند المستخدم من الخادم. null = لا مستخدم أو تعذّرت القراءة. */
     suspend fun loadProfile(): UserProfile?
+
+    /** تسجيل صلاة في users/{uid} بطريقة 1.3.1 (الحالة، weeklyPrayers، النقاط وشهرها الهجري، ثم السلسلة). */
+    suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String): AccountResult
 }
 
 object NoAccount : AccountService {
@@ -36,4 +40,5 @@ object NoAccount : AccountService {
     override suspend fun signInWithGoogle() = unavailable
     override suspend fun signOut() = Unit
     override suspend fun loadProfile(): UserProfile? = null
+    override suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String) = unavailable
 }

@@ -128,6 +128,7 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenQibla: () -
             ) {
                 Heading(stringResource(Res.string.today_times))
                 TodayTimes(platform, refresh)
+                PrayerTrackingCard(platform, refresh)
                 LocationSection(platform) { changed("location") }
                 OutlinedButton(onClick = onOpenQibla) { Text(stringResource(Res.string.qibla_title)) }
 
