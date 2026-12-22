@@ -2,6 +2,7 @@ package com.mahyay.shared.ui
 
 import androidx.compose.runtime.Composable
 import com.mahyay.core.domain.Cities
+import com.mahyay.core.domain.PrayerMethodsCache
 import com.mahyay.core.domain.PrayerTimesCalculator
 import com.mahyay.core.domain.TimeZoneCountry
 import com.mahyay.core.model.DayTimes
@@ -31,7 +32,7 @@ import kotlin.time.Instant
  */
 fun MahyayPlatform.dayTimes(date: LocalDate): DayTimes? {
     val point = location ?: (if (fallbackToCairo) CAIRO else return null)
-    return PrayerTimesCalculator(hijriCalendar).dayTimes(point, date, calcSettings())
+    return PrayerTimesCalculator(hijriCalendar, PrayerMethodsCache.parse(readPref(PrayerMethodsCache.PREF_KEY))).dayTimes(point, date, calcSettings())
 }
 
 /**

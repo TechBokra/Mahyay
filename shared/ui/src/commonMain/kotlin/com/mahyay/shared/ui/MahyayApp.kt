@@ -17,6 +17,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         var screen by rememberSaveable { mutableStateOf("today") }
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
         val tick = platform.rememberResumeTick()
+        LaunchedEffect(tick) { refreshPrayerMethods(platform) }
         LaunchedEffect(tick) {
             platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { screen = it }
             if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")

@@ -58,7 +58,7 @@ object AdhkarReminders {
         val store = AdhanStore(context)
         val time = timeFor(context, slot)
         val loc = store.effectiveLocation()
-        val calc = PrayerTimesCalculator(AndroidHijriCalendar)
+        val calc = PrayerTimesCalculator(AndroidHijriCalendar, PrayerTimesEngine.corrections(context))
         val zone = TimeZone.currentSystemDefault()
         val nowK = KInstant.fromEpochMilliseconds(now.toEpochMilli())
         val today = nowK.toLocalDateTime(zone).date
