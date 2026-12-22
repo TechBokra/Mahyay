@@ -37,3 +37,13 @@
 بحث #31 لم يجد نسخة رقمية للصحيحين ترخيصها التجاري محسوم: samt-qa (CC BY 4.0) يستثني عمل المحققين وفيه مصدران رخصتهما غير محسومة، وHadith API يحيل التشكيل إلى Sunnah.com. فعاد خطاب Sunnah.com، وأُضيف خطابا samt-qa وHadith API، وتُرسل الثلاثة معاً، ونعتمد أول مصدر يؤكد كتابةً.
 - Hadith API: ترقيم الخدمة لمسلم 728 هو 1694–1697 (لا 728). مرجع العرض للمستخدم يبقى ترقيم عبد الباقي.
 - samt-qa وHadith API عبر GitHub Issues: طلب علني، فلا تُذكر فيه بيانات خاصة.
+
+## الإرسال — 2026-12-22
+| الجهة | القناة | الحالة |
+|---|---|---|
+| دار الإفتاء المصرية | بريد إلى info@dar-alifta.org من techbokra@gmail.com | أُرسل 5:16 م |
+| وكالة المطبوعات (حصن المسلم) | بريد إلى Epd@moia.gov.sa من techbokra@gmail.com | أُرسل 5:17 م |
+| Sunnah.com | نموذج التواصل، بريد الرد mahyay@tech-bokra.com | أُرسل («Your message has been sent») |
+| samt-qa | [Issue #2](https://github.com/samt-qa/open-hadith-data/issues/2) باسم TechBokra | منشور |
+| Hadith API | [Issue #160](https://github.com/fawazahmed0/hadith-api/issues/160) باسم TechBokra | منشور |
+| MP3Quran | نموذج التواصل | **فشل** مرتين: «حدث خطأ أثناء إرسال رسالتك». الصفحة نفسها تنص على أن «حقوق الموقع متاحة للجميع حتى ولو كانت لأغراض تجارية» |

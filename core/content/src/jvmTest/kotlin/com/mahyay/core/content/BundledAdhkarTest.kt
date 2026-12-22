@@ -14,7 +14,7 @@ class BundledAdhkarTest {
 
     @Test
     fun everySectionHasEntriesAndAllSourcesAreAllowed() {
-        assertEquals(94, catalog.entries.size)
+        assertEquals(97, catalog.entries.size)
         AdhkarSection.entries.forEach { section ->
             val chapters = catalog.sections.getValue(section)
             assertTrue(section.name, chapters.isNotEmpty())
