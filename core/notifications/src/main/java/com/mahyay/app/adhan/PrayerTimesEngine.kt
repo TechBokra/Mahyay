@@ -1,6 +1,8 @@
 package com.mahyay.app.adhan
 
 import android.content.Context
+import com.mahyay.core.domain.PrayerMethodsCache
+import com.mahyay.core.domain.PrayerMethodsConfig
 import com.mahyay.core.domain.HijriCalendar
 import com.mahyay.core.domain.PrayerTimesCalculator
 import com.mahyay.core.model.CalcSettings
@@ -25,9 +27,10 @@ data class GeoPoint(val latitude: Double, val longitude: Double) {
 class PrayerTimesEngine(
     private val settings: CalcSettings = CalcSettings(countryCode = "EG"),
     hijri: HijriCalendar? = null,
+    corrections: PrayerMethodsConfig? = null,
     private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
-    private val calculator = PrayerTimesCalculator(hijri)
+    private val calculator = PrayerTimesCalculator(hijri, corrections)
 
     fun timesFor(location: GeoPoint, date: LocalDate): Map<AdhanPrayer, Instant> {
         val day = calculator.dayTimes(
@@ -52,7 +55,12 @@ class PrayerTimesEngine(
     companion object {
         /** المحرك بإعدادات المستخدم المحفوظة، والهجري من المنصة (لعشاء أم القرى في رمضان). */
         fun forContext(context: Context): PrayerTimesEngine =
-            PrayerTimesEngine(AdhanStore(context).calcSettings(), AndroidHijriCalendar)
+            PrayerTimesEngine(AdhanStore(context).calcSettings(), AndroidHijriCalendar, corrections = corrections(context))
+
+        /** ملف التصحيحات الذي حفظته الواجهة (نفس تفضيلات mahyay_ui). */
+        fun corrections(context: Context): PrayerMethodsConfig? = PrayerMethodsCache.parse(
+            context.getSharedPreferences(AdhkarReminders.UI_PREFS, Context.MODE_PRIVATE).getString(PrayerMethodsCache.PREF_KEY, null),
+        )
     }
 }
 
