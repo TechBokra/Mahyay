@@ -44,16 +44,20 @@ jobs:
             exit 1
           fi
 
+      - name: Firebase config present?
+        run: |
+          echo "FCM/Auth configured: ${{ secrets.FCM_APP_ID != '' && secrets.FCM_API_KEY != '' && secrets.FCM_PROJECT_ID != '' && secrets.FCM_SENDER_ID != '' }}"
+          echo "Google web client id set: ${{ secrets.GOOGLE_WEB_CLIENT_ID != '' }}"
+
       - name: Assemble Debug
         run: ./gradlew assembleDebug --stacktrace
         env:
-          # نسخة التجربة (com.mahyay.app.dev) تتصل بمشروع Firebase للتجربة فقط إن ضُبطت أسراره (DEV_*).
-          # غيابها = الحساب مخفي في نسخة التجربة. لا تُضبط بقيم الإنتاج إلا بقرار صاحب المنتج.
-          MAHYAY_FCM_APP_ID: ${{ secrets.DEV_FCM_APP_ID }}
-          MAHYAY_FCM_API_KEY: ${{ secrets.DEV_FCM_API_KEY }}
-          MAHYAY_FCM_PROJECT_ID: ${{ secrets.DEV_FCM_PROJECT_ID }}
-          MAHYAY_FCM_SENDER_ID: ${{ secrets.DEV_FCM_SENDER_ID }}
-          MAHYAY_GOOGLE_WEB_CLIENT_ID: ${{ secrets.DEV_GOOGLE_WEB_CLIENT_ID }}
+          # قرار صاحب المنتج (2026-12-22): التجربة على مشروع Firebase نفسه (الإنتاج)، بلا مشروع منفصل.
+          MAHYAY_FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
+          MAHYAY_FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          MAHYAY_FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          MAHYAY_FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+          MAHYAY_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
 
       - name: Lint Debug
         run: ./gradlew lintDebug --stacktrace
