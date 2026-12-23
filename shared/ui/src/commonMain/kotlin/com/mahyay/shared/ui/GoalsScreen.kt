@@ -63,7 +63,6 @@ import com.mahyay.shared.ui.res.goals_type_daily
 import com.mahyay.shared.ui.res.goals_type_target
 import com.mahyay.shared.ui.res.goals_unit
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 /** أهداف 1.3.1 (في الحساب فقط، كما في 1.3.1). */
 @OptIn(ExperimentalMaterial3Api::class)

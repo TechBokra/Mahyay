@@ -67,7 +67,6 @@ import com.mahyay.shared.ui.res.track_save_failed
 import com.mahyay.shared.ui.res.track_title
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 internal const val PREF_PRAYER_LOG = "tracking.prayers"

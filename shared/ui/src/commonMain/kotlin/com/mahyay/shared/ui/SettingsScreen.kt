@@ -62,7 +62,6 @@ import com.mahyay.shared.ui.res.settings_today_at
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 internal const val PREF_ADHKAR_MORNING = "adhkar.morning"

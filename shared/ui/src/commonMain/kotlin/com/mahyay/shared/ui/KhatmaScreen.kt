@@ -79,7 +79,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 internal const val PREF_KHATMA = "khatma.state"
@@ -174,12 +173,12 @@ private fun KhatmaEditor(
     Text(stringResource(Res.string.khatma_new), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(Res.string.khatma_count), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (1..5).forEach { k -> FilterChip(selected = khatmas == k, onClick = { khatmas = k }, label = { Text(k.toString()) }) }
+        (1..5).forEach { k -> FilterChip(selected = khatmas == k, onClick = { khatmas = k }, label = { Text(arabicDigits(k)) }) }
     }
     NumberField(stringResource(Res.string.khatma_count), khatmas, 1, 999) { khatmas = it }
     Text(stringResource(Res.string.khatma_days, days), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(7, 10, 15, 29, 30, 60).forEach { d -> FilterChip(selected = days == d, onClick = { days = d }, label = { Text(d.toString()) }) }
+        listOf(7, 10, 15, 29, 30, 60).forEach { d -> FilterChip(selected = days == d, onClick = { days = d }, label = { Text(arabicDigits(d)) }) }
     }
     NumberField(stringResource(Res.string.khatma_days_label), days, 1, 9999) { days = it }
     Text(stringResource(Res.string.khatma_start), style = MaterialTheme.typography.titleSmall)

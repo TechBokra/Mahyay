@@ -146,7 +146,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
 
 /** التفسير المختار في الجلسة. */
 internal object TafsirChoice { var wajiz = false }
@@ -509,7 +508,7 @@ private fun MushafIndex(
         Text(stringResource(Res.string.mushaf_font_size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SIZES.forEachIndexed { i, s ->
-                FilterChip(selected = i == sizeIndex, onClick = { onSize(i) }, label = { Text("$s") })
+                FilterChip(selected = i == sizeIndex, onClick = { onSize(i) }, label = { Text(arabicDigits(s)) })
             }
         }
         TabRow(selectedTabIndex = tab, modifier = Modifier.padding(top = 8.dp)) {
@@ -573,7 +572,7 @@ private fun IndexRow(label: String, page: Int, onInfo: (() -> Unit)? = null, onC
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         if (onInfo != null) TextButton(onClick = onInfo) { Text(stringResource(Res.string.surah_info_title)) }
-        Text(page.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(arabicDigits(page), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     HorizontalDivider()
 }

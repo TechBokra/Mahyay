@@ -31,7 +31,6 @@ import com.mahyay.shared.ui.res.muta_source
 import com.mahyay.shared.ui.res.muta_title
 import com.mahyay.shared.ui.res.similar_title
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import org.jetbrains.compose.resources.stringResource
 
 /** بيانات المتشابهات تُقرأ مرة وتبقى في الذاكرة. */
 internal object MutashabihatData {

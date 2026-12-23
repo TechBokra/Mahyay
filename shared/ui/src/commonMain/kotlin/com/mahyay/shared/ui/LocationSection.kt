@@ -38,7 +38,6 @@ import com.mahyay.shared.ui.res.location_title
 import com.mahyay.shared.ui.res.location_unknown_cairo
 import com.mahyay.shared.ui.res.location_unknown_web
 import com.mahyay.shared.ui.res.location_use_mine
-import org.jetbrains.compose.resources.stringResource
 
 /** الموقع: من الجهاز مرة واحدة، أو اختيار مدينة. بلا موقع يُقال صراحة إن المواقيت حسب القاهرة. */
 @OptIn(ExperimentalLayoutApi::class)

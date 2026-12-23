@@ -52,7 +52,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
 
 /** أيام الشهر الهجري الذي فيه [anchor]: كل يوم بتاريخه الميلادي. */
 internal fun MahyayPlatform.hijriMonthDays(anchor: LocalDate): List<Pair<LocalDate, HijriDate>> {

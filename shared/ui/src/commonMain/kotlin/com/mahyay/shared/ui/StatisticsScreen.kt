@@ -58,7 +58,6 @@ import com.mahyay.shared.ui.res.stats_range_7
 import com.mahyay.shared.ui.res.stats_streak
 import com.mahyay.shared.ui.res.stats_title
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.stringResource
 
 /** سجلات الضيف على الجهاز، مدموجة مع الحساب إن وُجد (الحساب يغلب في اليوم والصلاة نفسها). */
 private fun merged(platform: MahyayPlatform, profile: UserProfile?): Pair<Map<LocalDate, Map<String, String>>, Map<LocalDate, List<Int>>> {

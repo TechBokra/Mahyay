@@ -70,7 +70,6 @@ import com.mahyay.shared.ui.res.surah_number_name
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
 
 enum class AfterEnd { STOP, NEXT, REPEAT }
 

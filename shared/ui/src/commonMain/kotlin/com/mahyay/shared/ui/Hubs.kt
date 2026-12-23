@@ -61,7 +61,6 @@ import com.mahyay.shared.ui.res.terms_of_use
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 private data class Tile(val icon: DrawableResource, val title: StringResource, val body: StringResource, val gold: Boolean, val onClick: () -> Unit)
 
