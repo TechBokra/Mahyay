@@ -25,7 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.amiri_quran
+import com.mahyay.shared.ui.res.status_bad
+import com.mahyay.shared.ui.res.status_ok
+import com.mahyay.shared.ui.res.status_warn
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -128,14 +134,14 @@ internal fun ProgressBar(fraction: Float, gold: Boolean = false) {
 @Composable
 fun StatusDot(level: StatusLevel, modifier: Modifier = Modifier) {
     val (color, label) = when (level) {
-        StatusLevel.OK -> Color(0xFF2E7D32) to org.jetbrains.compose.resources.stringResource(com.mahyay.shared.ui.res.Res.string.status_ok)
-        StatusLevel.WARN -> Color(0xFFF9A825) to org.jetbrains.compose.resources.stringResource(com.mahyay.shared.ui.res.Res.string.status_warn)
-        StatusLevel.BAD -> Color(0xFFC62828) to org.jetbrains.compose.resources.stringResource(com.mahyay.shared.ui.res.Res.string.status_bad)
+        StatusLevel.OK -> Color(0xFF2E7D32) to org.jetbrains.compose.resources.stringResource(Res.string.status_ok)
+        StatusLevel.WARN -> Color(0xFFF9A825) to org.jetbrains.compose.resources.stringResource(Res.string.status_warn)
+        StatusLevel.BAD -> Color(0xFFC62828) to org.jetbrains.compose.resources.stringResource(Res.string.status_bad)
     }
     androidx.compose.material3.Surface(
         color = color,
         shape = androidx.compose.foundation.shape.CircleShape,
-        modifier = modifier.size(14.dp).semantics { androidx.compose.ui.semantics.contentDescription = label },
+        modifier = modifier.size(14.dp).semantics { contentDescription = label },
     ) {}
 }
 
@@ -145,7 +151,7 @@ internal fun HubTitle(title: String, subtitle: String) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(
             title,
-            fontFamily = androidx.compose.ui.text.font.FontFamily(org.jetbrains.compose.resources.Font(com.mahyay.shared.ui.res.Res.font.amiri_quran)),
+            fontFamily = androidx.compose.ui.text.font.FontFamily(org.jetbrains.compose.resources.Font(Res.font.amiri_quran)),
             fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp),
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
