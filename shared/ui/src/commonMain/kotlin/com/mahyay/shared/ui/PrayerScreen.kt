@@ -22,6 +22,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.mahyay.shared.ui.res.sunnah_recommended
+import com.mahyay.shared.ui.res.sunnah_chip_post
+import com.mahyay.shared.ui.res.sunnah_chip_pre
+import com.mahyay.shared.ui.res.prayer_settings_title
+import com.mahyay.shared.ui.res.fadl_title
+import com.mahyay.shared.ui.res.ic_compass
+import com.mahyay.core.domain.tracking.trackingKey
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,11 +136,11 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
                 Modifier.widthIn(max = 640.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Heading(stringResource(Res.string.today_times))
-                TodayTimes(platform, refresh)
+                TodayTimes(platform, refresh, onOpenQibla)
                 PrayerTrackingCard(platform, refresh)
+                FadlCard(platform)
+                Heading(stringResource(Res.string.prayer_settings_title))
                 LocationSection(platform) { changed("location") }
-                OutlinedButton(onClick = onOpenQibla) { Text(stringResource(Res.string.qibla_title)) }
 
                 platform.AdhanControls(refresh) { local++ }
 
@@ -164,20 +174,93 @@ private fun Heading(text: String) {
 }
 
 @Composable
-private fun TodayTimes(platform: MahyayPlatform, refresh: Int) {
+private fun TodayTimes(platform: MahyayPlatform, refresh: Int, onOpenQibla: () -> Unit) {
     val zone = platform.displayZone()
-    val times = remember(refresh) {
-        platform.dayTimes(Clock.System.now().toLocalDateTime(zone).date)
+    val now = Clock.System.now()
+    val times = remember(refresh) { platform.dayTimes(now.toLocalDateTime(zone).date) }
+    val next = remember(refresh) { platform.nextPrayer(now)?.first }
+    var sunan by remember { mutableStateOf(SunanCache.content) }
+    LaunchedEffect(Unit) { if (sunan == null) sunan = SunanCache.load(platform) }
+    val city = remember(refresh) { com.mahyay.core.domain.Cities.byId(platform.cityId) }
+    val scheme = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            city?.nameAr ?: stringResource(Res.string.today_times),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        androidx.compose.material3.Button(onClick = onOpenQibla) {
+            androidx.compose.material3.Icon(org.jetbrains.compose.resources.painterResource(Res.drawable.ic_compass), null, Modifier.padding(end = 6.dp))
+            Text(stringResource(Res.string.qibla_title))
+        }
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Prayer.entries.forEach { p ->
-                Row {
-                    Text(prayerName(p), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text(times?.let { formatTime(it[p], zone) } ?: "—", style = MaterialTheme.typography.bodyLarge)
+    SectionCard(padding = 8.dp) {
+        Prayer.entries.forEach { p ->
+            val isNext = p == next
+            val rowMod = if (isNext) Modifier.fillMaxWidth().background(heroColor(), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) else Modifier.fillMaxWidth()
+            val fg = if (isNext) androidx.compose.ui.graphics.Color.White else scheme.onSurface
+            Row(rowMod.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        prayerName(p),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (p == Prayer.SUNRISE) FontWeight.Normal else FontWeight.Bold,
+                        color = if (p == Prayer.SUNRISE && !isNext) scheme.onSurfaceVariant else fg,
+                    )
+                    val key = p.trackingKey
+                    val list = key?.let { sunan?.forPrayer(it) }.orEmpty()
+                    if (list.isNotEmpty()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            list.forEach { s ->
+                                val label = stringResource(
+                                    if (s.type == com.mahyay.core.domain.tracking.SunnahType.PRE) Res.string.sunnah_chip_pre else Res.string.sunnah_chip_post,
+                                    s.rakats.toString(),
+                                ) + if (s.recommendedOnly) " · " + stringResource(Res.string.sunnah_recommended) else ""
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isNext) MahyayGoldLight else scheme.onSecondaryContainer,
+                                    modifier = Modifier
+                                        .background(if (isNext) androidx.compose.ui.graphics.Color(0x33FFFFFF) else scheme.secondaryContainer, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                        .padding(horizontal = 8.dp, vertical = 1.dp),
+                                )
+                            }
+                        }
+                    }
                 }
+                Text(
+                    times?.let { formatTime(it[p], zone) } ?: "—",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (p == Prayer.SUNRISE && !isNext) scheme.onSurfaceVariant else fg,
+                )
             }
         }
+    }
+}
+
+/** فضل كل صلاة: نص لوحة إدارة 1.3.1 (fadlAlSalah) كما هو، بمصدره المذكور فيه. */
+@Composable
+private fun FadlCard(platform: MahyayPlatform) {
+    var sunan by remember { mutableStateOf(SunanCache.content) }
+    LaunchedEffect(Unit) { if (sunan == null) sunan = SunanCache.load(platform) }
+    val content = sunan ?: return
+    val initial = remember { platform.nextPrayer(Clock.System.now())?.first?.takeIf { it != Prayer.SUNRISE } ?: Prayer.FAJR }
+    var selected by remember { mutableStateOf(initial) }
+    SectionCard {
+        CardTitle(stringResource(Res.string.fadl_title))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Prayer.adhanPrayers.forEach { p ->
+                FilterChip(
+                    selected = selected == p,
+                    onClick = { selected = p },
+                    label = { Text(prayerName(p), style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        val text = selected.trackingKey?.let { content.fadl(it) }
+        if (text != null) Text(text.trim(), style = MaterialTheme.typography.bodyMedium, lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp))
     }
 }
 

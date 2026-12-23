@@ -11,6 +11,19 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.mahyay.shared.ui.res.sunnah_section
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.ic_star
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import com.mahyay.shared.ui.res.sunnah_evidence
 import com.mahyay.shared.ui.res.sunnah_post
 import com.mahyay.shared.ui.res.sunnah_pre
@@ -115,19 +128,24 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), shape = CardShape) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(Res.string.track_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.track_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 stringResource(Res.string.track_completed, statuses.values.count { it != PrayerStatus.MISSED }),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Prayer.adhanPrayers.forEach { prayer ->
-                val key = prayer.trackingKey ?: return@forEach
-                Text(prayerName(prayer), style = MaterialTheme.typography.titleSmall)
-                if (times[prayer] > now) {
-                    Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall)
+            Prayer.adhanPrayers.forEachIndexed { index, prayer ->
+                val key = prayer.trackingKey ?: return@forEachIndexed
+                val due = times[prayer] <= now
+                if (index > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.surfaceVariant))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(prayerName(prayer), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    statuses[key]?.let { Text(statusLabel(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                }
+                if (!due) {
+                    Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PrayerStatus.entries.forEach { status ->
@@ -154,31 +172,59 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                             )
                         }
                     }
-                    // السنن الرواتب لهذه الصلاة (محتوى 1.3.1): تُسجَّل مرة يومياً ولا تُلغى، كما في 1.3.1.
-                    sunan?.forPrayer(key)?.forEach { s ->
-                        val done = s.entryKey in sunnahDone
-                        var showText by remember(s.entryKey) { mutableStateOf(false) }
+                }
+                // السنن الرواتب (محتوى 1.3.1): ظاهرة دائماً بدليلها، وتُسجَّل بعد دخول الوقت مرة يومياً ولا تُلغى، كما في 1.3.1.
+                val list = sunan?.forPrayer(key).orEmpty()
+                if (list.isNotEmpty()) {
+                    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                    Column(
+                        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape).padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = done, enabled = !done, onCheckedChange = { checked ->
-                                if (!checked || done) return@Checkbox
-                                sunnahDone = sunnahDone + s.entryKey
-                                sunnahLog = sunnahLog.with(date, s.entryKey)
-                                platform.writePref(PREF_SUNNAH_LOG, LocalSunnahLog.encode(sunnahLog))
-                                lastPoints = s.rewardPoints
-                                failed = false
-                                if (user != null) {
-                                    scope.launch { failed = account.recordSunnah(date, s, platform.hijriKeyOf(date)) is AccountResult.Failed }
-                                }
-                            })
-                            Text(
-                                stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, arabicDigits(s.rakats)) +
-                                    if (s.recommendedOnly) " · " + stringResource(Res.string.sunnah_recommended) else "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { showText = !showText }) { Text(stringResource(Res.string.sunnah_evidence)) }
+                            Icon(painterResource(Res.drawable.ic_star), null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.sunnah_section), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
                         }
-                        if (showText) Text(s.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        list.forEach { s ->
+                            val done = s.entryKey in sunnahDone
+                            var showText by remember(s.entryKey) { mutableStateOf(false) }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = done, enabled = due && !done, onCheckedChange = { checked ->
+                                    if (!checked || done) return@Checkbox
+                                    sunnahDone = sunnahDone + s.entryKey
+                                    sunnahLog = sunnahLog.with(date, s.entryKey)
+                                    platform.writePref(PREF_SUNNAH_LOG, LocalSunnahLog.encode(sunnahLog))
+                                    lastPoints = s.rewardPoints
+                                    failed = false
+                                    if (user != null) {
+                                        scope.launch { failed = account.recordSunnah(date, s, platform.hijriKeyOf(date)) is AccountResult.Failed }
+                                    }
+                                })
+                                Text(
+                                    stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, s.rakats.toString()) +
+                                        if (s.recommendedOnly) " · " + stringResource(Res.string.sunnah_recommended) else "",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                androidx.compose.material3.FilledTonalButton(
+                                    onClick = { showText = !showText },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                                ) {
+                                    Icon(painterResource(Res.drawable.ic_book), null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(Res.string.sunnah_evidence))
+                                }
+                            }
+                            if (showText) {
+                                Text(
+                                    s.description,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
