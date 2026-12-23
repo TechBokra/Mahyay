@@ -21,6 +21,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.count_and
+import com.mahyay.shared.ui.res.less_than_minute
+import com.mahyay.shared.ui.res.day_one
+import com.mahyay.shared.ui.res.day_two
+import com.mahyay.shared.ui.res.day_few
+import com.mahyay.shared.ui.res.day_many
+import com.mahyay.shared.ui.res.hour_one
+import com.mahyay.shared.ui.res.hour_two
+import com.mahyay.shared.ui.res.hour_few
+import com.mahyay.shared.ui.res.hour_many
+import com.mahyay.shared.ui.res.minute_one
+import com.mahyay.shared.ui.res.minute_two
+import com.mahyay.shared.ui.res.minute_few
+import com.mahyay.shared.ui.res.minute_many
 import androidx.compose.runtime.getValue
 import com.mahyay.shared.ui.res.rakaa_few
 import com.mahyay.shared.ui.res.rakaa_many
@@ -32,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.status_bad
 import com.mahyay.shared.ui.res.status_ok
@@ -46,6 +60,34 @@ import org.jetbrains.compose.resources.painterResource
 
 /** رقم بأرقام عربية للعرض. */
 internal fun ar(n: Int): String = arabicDigits(n)
+
+/** صيغة العدد العربية: واحد، اثنان، ٣–١٠ جمع، ١١ فأكثر مفرد منصوب أو مجرور حسب الكلمة. */
+@Composable
+private fun counted(n: Int, one: org.jetbrains.compose.resources.StringResource, two: org.jetbrains.compose.resources.StringResource,
+    few: org.jetbrains.compose.resources.StringResource, many: org.jetbrains.compose.resources.StringResource): String = when {
+    n == 1 -> stringResource(one)
+    n == 2 -> stringResource(two)
+    n in 3..10 || n == 0 -> stringResource(few, ar(n))
+    else -> stringResource(many, ar(n))
+}
+
+@Composable
+internal fun daysText(n: Int): String = counted(n, Res.string.day_one, Res.string.day_two, Res.string.day_few, Res.string.day_many)
+
+/** مدة بالساعات والدقائق: «ساعتان و١٥ دقيقة»، «٣٢ دقيقة»، «ساعة». */
+@Composable
+internal fun durationText(totalMinutes: Long): String {
+    val h = (totalMinutes / 60).toInt()
+    val m = (totalMinutes % 60).toInt()
+    val hours = if (h > 0) counted(h, Res.string.hour_one, Res.string.hour_two, Res.string.hour_few, Res.string.hour_many) else null
+    val mins = if (m > 0) counted(m, Res.string.minute_one, Res.string.minute_two, Res.string.minute_few, Res.string.minute_many) else null
+    return when {
+        hours != null && mins != null -> stringResource(Res.string.count_and, hours, mins)
+        hours != null -> hours
+        mins != null -> mins
+        else -> stringResource(Res.string.less_than_minute)
+    }
+}
 
 /** عدد الركعات بصيغة العدد العربية: ركعة واحدة، ركعتان، ٣–١٠ ركعات، ١١ فأكثر ركعة. */
 @Composable

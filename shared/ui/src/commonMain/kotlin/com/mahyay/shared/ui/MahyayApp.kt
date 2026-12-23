@@ -133,6 +133,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenQibla = { open("qibla") },
                         onOpenStats = { open("stats") },
                         onOpenCalendar = { open("calendar") },
+                        onOpenSettings = { open("settings") },
                     )
                 }
             }
