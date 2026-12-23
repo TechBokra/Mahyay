@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +35,7 @@ import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.mushaf_juz_word
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,44 +73,48 @@ internal fun MadaniPage(
             Text(names.getOrElse(firstAyah.surah - 1) { "" }, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
             Text(stringResource(Res.string.mushaf_juz_word) + " " + arabicDigits(QuranIndex.juz(firstAyah)), style = MaterialTheme.typography.labelMedium)
         }
-        BoxWithConstraints(Modifier.weight(1f).widthIn(max = 560.dp).fillMaxWidth().padding(vertical = 4.dp)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
-            // حجم الخط من الأصغر بين ارتفاع السطر وعرضه (السطر الكامل نحو 22 «em» بهذا الخط).
-            val lineHeight = maxHeight / MadaniLayout.LINES // الصفحتان الأوليان 8 أسطر بالحجم نفسه، متوسطة
-            val size = with(density) { minOf(lineHeight * 0.48f, maxWidth / 22f).toSp() }
+            // الصفحة بنسبة صفحة المصحف المطبوع (العرض نحو 0.66 من الارتفاع)، فلا تتمدد الأسطر على شاشة عريضة.
+            val pageWidth = minOf(maxWidth, maxHeight * 0.66f, 620.dp)
+            val lineHeight = maxHeight / MadaniLayout.LINES
+            // حجم أساسي كبير؛ التخطيط يصغّر الصفحة كلها بنسبة واحدة حتى يتسع أطول سطر كامل.
+            val size = with(density) { (lineHeight * 0.62f).toSp() }
             val style = TextStyle(fontFamily = dkFont, fontSize = size, color = onSurface, textAlign = TextAlign.Center)
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+            MadaniLines(
+                lineCount = lines.size,
+                lineHeight = with(density) { lineHeight.roundToPx() },
+                centered = lines.map { it !is MadaniLayout.Line.Words || it.centered },
+                gap = with(density) { (size.value * 0.25f).dp.roundToPx() },
+                modifier = Modifier.width(pageWidth).fillMaxHeight(),
+            ) {
                 lines.forEachIndexed { i, line ->
-                    Box(Modifier.height(lineHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        when (line) {
-                            is MadaniLayout.Line.SurahName -> Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, accent),
-                                modifier = Modifier.fillMaxWidth(0.8f).clickable(role = Role.Button) { onSurah(line.surah) },
-                            ) {
-                                Text(names.getOrElse(line.surah - 1) { "" }, style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                            MadaniLayout.Line.Basmala -> Text(basmala, style = style)
-                            is MadaniLayout.Line.Words -> JustifiedLine(centered = line.centered, gap = with(density) { (size.value * 0.3f).dp.roundToPx() }) {
-                                tokens[i].forEach { t ->
-                                    val click = Modifier.clickable(role = Role.Button) { onAyah(t.ayah) }
-                                    when (t) {
-                                        is MadaniLayout.Token.Word -> Text(
-                                            t.text,
-                                            style = if (t.text.any { it in MISSING_IN_DK }) style.copy(fontFamily = fallbackFont) else style,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            modifier = click,
-                                        )
-                                        is MadaniLayout.Token.End -> Text(
-                                            "\u06DD" + arabicDigits(t.ayah.ayah),
-                                            style = style.copy(color = if (t.ayah in marked) markedColor else accent),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            modifier = click,
-                                        )
-                                    }
-                                }
+                    when (line) {
+                        is MadaniLayout.Line.SurahName -> Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, accent),
+                            modifier = Modifier.layoutId(Slot(i, block = true)).clickable(role = Role.Button) { onSurah(line.surah) },
+                        ) {
+                            Text(names.getOrElse(line.surah - 1) { "" }, style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 2.dp))
+                        }
+                        MadaniLayout.Line.Basmala -> Text(basmala, style = style, maxLines = 1, softWrap = false, modifier = Modifier.layoutId(Slot(i, block = false)))
+                        is MadaniLayout.Line.Words -> tokens[i].forEach { t ->
+                            val mod = Modifier.layoutId(Slot(i, block = false)).clickable(role = Role.Button) { onAyah(t.ayah) }
+                            when (t) {
+                                is MadaniLayout.Token.Word -> Text(
+                                    t.text,
+                                    style = if (t.text.any { it in MISSING_IN_DK }) style.copy(fontFamily = fallbackFont) else style,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = mod,
+                                )
+                                is MadaniLayout.Token.End -> Text(
+                                    "\u06DD" + arabicDigits(t.ayah.ayah),
+                                    style = style.copy(color = if (t.ayah in marked) markedColor else accent),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = mod,
+                                )
                             }
                         }
                     }
@@ -119,38 +125,58 @@ internal fun MadaniPage(
     }
 }
 
+private data class Slot(val line: Int, val block: Boolean)
+
 /**
- * سطر مصحف: الكلمات بعرضها الطبيعي، والفراغ الزائد يُوزَّع بينها بالتساوي (أو تُتوسَّط بفراغ [gap] في الأسطر الوسطى).
- * إن زاد عرض الكلمات على السطر يُصغَّر السطر كله بالنسبة نفسها، فلا تنقطع كلمة ولا تنتقل.
+ * أسطر الصفحة كلها في تخطيط واحد: تُقاس الكلمات بحجم أساسي، ثم يُحسب تصغير واحد للصفحة كلها بحيث يتسع أطول سطر
+ * كامل (كلماته وأدنى فراغ بينها)، فتتساوى الكلمات حجماً في كل الأسطر كما في المطبوع. بعدها يُوزَّع ما بقي من عرض كل سطر
+ * كامل بين كلماته، وتُتوسَّط الأسطر الوسطى وعناوين السور والبسملة. لا تنتقل كلمة من سطرها أبداً.
  */
 @Composable
-private fun JustifiedLine(centered: Boolean, gap: Int, content: @Composable () -> Unit) {
-    Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
-        val loose = Constraints()
-        val placeables = measurables.map { it.measure(loose) }
+private fun MadaniLines(
+    lineCount: Int,
+    lineHeight: Int,
+    centered: List<Boolean>,
+    gap: Int,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content, modifier) { measurables, constraints ->
         val width = constraints.maxWidth
-        val words = placeables.sumOf { it.width }
-        val minGaps = gap * (placeables.size - 1).coerceAtLeast(0)
-        val scale = if (words + minGaps > width && words + minGaps > 0) width.toFloat() / (words + minGaps) else 1f
-        val height = placeables.maxOfOrNull { it.height } ?: 0
+        val slots = measurables.map { it.layoutId as Slot }
+        val placeables = measurables.mapIndexed { i, m ->
+            if (slots[i].block) m.measure(Constraints(maxWidth = (width * 0.8f).toInt())) else m.measure(Constraints())
+        }
+        val byLine = (0 until lineCount).map { line -> placeables.indices.filter { slots[it].line == line && !slots[it].block } }
+        val natural = byLine.map { idx -> idx.sumOf { placeables[it].width } + gap * (idx.size - 1).coerceAtLeast(0) }
+        val tallest = placeables.indices.filter { !slots[it].block }.maxOfOrNull { placeables[it].height } ?: 1
+        val widest = natural.filterIndexed { i, _ -> !centered[i] }.maxOrNull() ?: natural.maxOrNull() ?: 1
+        // تصغير واحد للصفحة: أطول سطر كامل يملأ العرض، ولا يتجاوز ارتفاع الكلمة ارتفاع السطر.
+        val scale = minOf(width.toFloat() / widest.coerceAtLeast(1), lineHeight * 0.95f / tallest, 1f)
+        val height = constraints.maxHeight
+        val top = ((height - lineHeight * lineCount) / 2).coerceAtLeast(0)
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
         layout(width, height) {
-            val spacing: Float = when {
-                scale < 1f -> gap * scale
-                centered || placeables.size < 2 -> gap.toFloat()
-                else -> (width - words).toFloat() / (placeables.size - 1)
+            placeables.forEachIndexed { i, p ->
+                if (slots[i].block) p.place((width - p.width) / 2, top + slots[i].line * lineHeight + (lineHeight - p.height) / 2)
             }
-            val used = placeables.sumOf { it.width } * scale + spacing * (placeables.size - 1).coerceAtLeast(0)
-            var x = if (centered || placeables.size < 2) (width - used) / 2f else 0f
-            placeables.forEach { p ->
-                // موضع مطلق: من اليمين في RTL، وأصل التصغير حافة الكلمة اليسرى.
-                val w = p.width * scale
-                val left = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) width - x - w else x
-                p.placeWithLayer(left.toInt(), (height - p.height) / 2) {
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(0f, 0.5f)
+            byLine.forEachIndexed { line, idx ->
+                if (idx.isEmpty()) return@forEachIndexed
+                val words = idx.sumOf { placeables[it].width } * scale
+                val spacing = if (centered[line] || idx.size < 2) gap * scale else (width - words) / (idx.size - 1)
+                var x = if (centered[line] || idx.size < 2) (width - words - spacing * (idx.size - 1)) / 2f else 0f
+                idx.forEach { k ->
+                    val p = placeables[k]
+                    val w = p.width * scale
+                    val left = if (rtl) width - x - w else x
+                    val y = top + line * lineHeight + ((lineHeight - p.height * scale) / 2).toInt()
+                    p.placeWithLayer(left.toInt(), y) {
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    }
+                    x += w + spacing
                 }
-                x += p.width * scale + spacing
             }
         }
     }
