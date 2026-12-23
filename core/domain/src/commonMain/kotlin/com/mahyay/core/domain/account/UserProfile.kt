@@ -25,6 +25,8 @@ data class UserProfile(
     val dailyAzkar: Map<LocalDate, List<String>>,
     /** نقاط كل شهر هجري (المفتاح yyyy-MM) كما في 1.3.1. */
     val monthlyHijriPoints: Map<String, Int> = emptyMap(),
+    /** السنن المسجّلة: تاريخ ← «صلاة:نوع» (checked = true فقط). */
+    val dailySunnah: Map<LocalDate, Set<String>> = emptyMap(),
 ) {
     companion object {
         fun from(doc: JsonObject): UserProfile {
@@ -44,6 +46,14 @@ data class UserProfile(
                     }?.toMap()
                 },
                 dailyAzkar = doc.byDate("dailyAzkar") { v -> (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } },
+                dailySunnah = doc.byDate("dailySunnah") { v ->
+                    (v as? JsonObject)?.flatMap { (prayer, types) ->
+                        (types as? JsonObject)?.mapNotNull { (t, e) ->
+                            val checked = ((e as? JsonObject)?.get("checked") as? JsonPrimitive)?.content == "true"
+                            if (checked) "$prayer:$t" else null
+                        }.orEmpty()
+                    }?.toSet()
+                },
                 monthlyHijriPoints = (doc["monthlyHijriPoints"] as? JsonObject)?.mapNotNull { (k, v) -> v.asInt()?.let { k to it } }?.toMap().orEmpty(),
             )
         }

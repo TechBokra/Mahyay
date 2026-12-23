@@ -11,6 +11,16 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.mahyay.shared.ui.res.sunnah_evidence
+import com.mahyay.shared.ui.res.sunnah_post
+import com.mahyay.shared.ui.res.sunnah_pre
+import com.mahyay.core.domain.tracking.SunnahType
+import com.mahyay.core.domain.tracking.SunanContent
+import com.mahyay.core.domain.tracking.LocalSunnahLog
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +57,16 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 internal const val PREF_PRAYER_LOG = "tracking.prayers"
+internal const val PREF_SUNNAH_LOG = "tracking.sunan"
+
+/** محتوى السنن الرواتب من 1.3.1 (يُقرأ مرة). */
+internal object SunanCache {
+    var content: SunanContent? = null
+
+    @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+    suspend fun load(): SunanContent =
+        content ?: SunanContent.parse(Res.readBytes("files/prayers/sunan-1.3.1.json").decodeToString()).also { content = it }
+}
 
 @Composable
 private fun statusLabel(s: PrayerStatus) = stringResource(
@@ -75,11 +95,17 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
     val scope = rememberCoroutineScope()
 
     // المسجّل: حالات اليوم من حسابه (قد سجّلها من جهاز آخر أو من 1.3.1)، مدموجة مع المحلي.
+    var sunan by remember { mutableStateOf(SunanCache.content) }
+    LaunchedEffect(Unit) { if (sunan == null) sunan = SunanCache.load() }
+    var sunnahLog by remember { mutableStateOf(LocalSunnahLog.decode(platform.readPref(PREF_SUNNAH_LOG))) }
+    var sunnahDone by remember(date) { mutableStateOf(sunnahLog.done(date)) }
     LaunchedEffect(user?.uid, date) {
         if (user != null) {
-            account.loadProfile()?.dailyPrayers?.get(date)?.let { remote ->
+            val profile = account.loadProfile()
+            profile?.dailyPrayers?.get(date)?.let { remote ->
                 statuses = remote.mapNotNull { (k, v) -> PrayerStatus.of(v)?.let { k to it } }.toMap() + statuses.filterKeys { it !in remote }
             }
+            profile?.dailySunnah?.get(date)?.let { sunnahDone = sunnahDone + it }
         }
     }
 
@@ -121,6 +147,31 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                                 modifier = Modifier.semantics { contentDescription = description },
                             )
                         }
+                    }
+                    // السنن الرواتب لهذه الصلاة (محتوى 1.3.1): تُسجَّل مرة يومياً ولا تُلغى، كما في 1.3.1.
+                    sunan?.forPrayer(key)?.forEach { s ->
+                        val done = s.entryKey in sunnahDone
+                        var showText by remember(s.entryKey) { mutableStateOf(false) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = done, enabled = !done, onCheckedChange = { checked ->
+                                if (!checked || done) return@Checkbox
+                                sunnahDone = sunnahDone + s.entryKey
+                                sunnahLog = sunnahLog.with(date, s.entryKey)
+                                platform.writePref(PREF_SUNNAH_LOG, LocalSunnahLog.encode(sunnahLog))
+                                lastPoints = s.rewardPoints
+                                failed = false
+                                if (user != null) {
+                                    scope.launch { failed = account.recordSunnah(date, s, platform.hijriKeyOf(date)) is AccountResult.Failed }
+                                }
+                            })
+                            Text(
+                                stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, arabicDigits(s.rakats)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { showText = !showText }) { Text(stringResource(Res.string.sunnah_evidence)) }
+                        }
+                        if (showText) Text(s.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
