@@ -152,6 +152,7 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
  * إعدادات الصلاة والأذان في صفحة مستقلة (قرار صاحب المنتج 2026-12-23: صفحة الصلاة كانت مزدحمة):
  * الموقع، وطريقة الحساب، وحالة الأذان، وصوت كل صلاة.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrayerSettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val tick = platform.rememberResumeTick()
