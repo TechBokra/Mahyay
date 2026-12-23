@@ -48,6 +48,15 @@ class MadaniLayoutTest {
         assertEquals(MadaniLayout.WordRef(114, 6, 4), last.end)
     }
 
+    @Test fun pageIndexFollowsThe1421Edition() {
+        for (p in 1..604) {
+            val words = layout.page(p).filterIsInstance<MadaniLayout.Line.Words>()
+            val range = QuranIndex.pageRange(p)
+            assertEquals("page $p start", range.first, AyahRef(words.first().start.surah, words.first().start.ayah))
+            assertEquals("page $p end", range.last, AyahRef(words.last().end.surah, words.last().end.ayah))
+        }
+    }
+
     @Test fun pinnedChecksum() {
         val sha = MessageDigest.getInstance("SHA-256").digest(layoutFile.readBytes()).joinToString("") { "%02x".format(it) }
         assertEquals(EXPECTED_SHA, sha)
