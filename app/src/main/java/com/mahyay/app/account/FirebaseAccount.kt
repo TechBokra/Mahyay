@@ -94,11 +94,10 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
             mapOf(
                 "userId" to user.uid,
                 "email" to user.email,
-                "displayName" to user.displayName,
+                "userName" to user.displayName,
                 "status" to "pending",
                 "source" to "mahyay-2.0",
-                "requestedAt" to FieldValue.serverTimestamp(),
-                "createdAt" to FieldValue.serverTimestamp(),
+                "createdAt" to Timestamp.now(),
             ),
         ).await()
     }
@@ -223,6 +222,26 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
                 "dailyRewards.$key" to FieldValue.arrayUnion(rewardId),
                 "dailyRewardPoints.$key.$rewardId" to pts,
                 "stats.lastActivityDate" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+        updateStreak(ref)
+    }
+
+    override suspend fun recordNawafil(date: kotlinx.datetime.LocalDate, item: com.mahyay.core.domain.tracking.NawafilItem, hijriMonthKey: String) = guarded {
+        if (item.points <= 0) return@guarded
+        val uid = auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")
+        val ref = db!!.collection("users").document(uid)
+        val key = date.toString()
+        val rewards = ((ref.get(Source.SERVER).await().get("dailyRewards") as? Map<*, *>)?.get(key) as? List<*>).orEmpty()
+        if (item.rewardId in rewards) return@guarded
+        val pts = item.points.toLong()
+        ref.update(
+            mapOf(
+                "stats.points" to FieldValue.increment(pts),
+                "monthlyHijriPoints.$hijriMonthKey" to FieldValue.increment(pts),
+                "stats.lastKnownHijriMonthKey" to hijriMonthKey,
+                "dailyRewards.$key" to FieldValue.arrayUnion(item.rewardId),
+                "dailyRewardPoints.$key.${item.rewardId}" to pts,
             ),
         ).await()
         updateStreak(ref)

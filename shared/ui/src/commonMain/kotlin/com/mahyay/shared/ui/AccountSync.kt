@@ -53,5 +53,15 @@ internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
             }
         }
     }
+    val nawafilLog = com.mahyay.core.domain.tracking.LocalNawafilLog.decode(platform.readPref(PREF_NAWAFIL_LOG))
+    if (nawafilLog.days.isNotEmpty()) {
+        val content = NawafilCache.load()
+        for ((date, ids) in nawafilLog.days) {
+            for (rid in ids - profile.dailyRewards[date].orEmpty()) {
+                val item = content.byRewardId(rid) ?: continue
+                ok = ok && account.recordNawafil(date, item, platform.hijriKeyOf(date)) is com.mahyay.core.domain.account.AccountResult.Ok
+            }
+        }
+    }
     if (ok) platform.writePref(PREF_SYNCED_UID, uid)
 }

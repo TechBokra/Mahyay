@@ -44,6 +44,11 @@ class UserProfileTest {
         assertEquals(setOf("fajr:pre"), p.dailySunnah[LocalDate(2026, 12, 20)])
     }
 
+    @Test fun dailyRewards() {
+        val p = parse("""{"dailyRewards":{"2026-12-20":["nawafil_abc","quran_page_3"]}}""")
+        assertEquals(setOf("nawafil_abc", "quran_page_3"), p.dailyRewards[LocalDate(2026, 12, 20)])
+    }
+
     @Test fun monthlyHijriPoints() {
         assertEquals(mapOf("1448-09" to 40), parse("""{"monthlyHijriPoints":{"1448-09":40,"x":"bad"}}""").monthlyHijriPoints)
     }
