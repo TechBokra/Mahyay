@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -150,10 +150,12 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                         STATUS_ORDER.forEach { status ->
                             val label = statusLabel(status)
                             val description = "${prayerName(prayer)}: $label"
-                            FilterChip(
+                            StatusChip(
+                                label = label,
                                 selected = statuses[key] == status,
+                                modifier = Modifier.weight(1f).semantics { contentDescription = description },
                                 onClick = {
-                                    val record = PrayerTracking.record(date, prayer, status, statuses) ?: return@FilterChip
+                                    val record = PrayerTracking.record(date, prayer, status, statuses) ?: return@StatusChip
                                     statuses = statuses + (key to status)
                                     local = local.with(record)
                                     platform.writePref(PREF_PRAYER_LOG, LocalPrayerLog.encode(local))
@@ -166,13 +168,6 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                                         }
                                     }
                                 },
-                                label = {
-                                    Text(
-                                        label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                                    )
-                                },
-                                modifier = Modifier.weight(1f).semantics { contentDescription = description },
                             )
                         }
                     }
@@ -243,3 +238,21 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
 
 /** ترتيب الأداء ثابت كما في 1.3.1: في أول الوقت، في وقتها، قضاء، فاتتني (القيم المخزّنة early/on_time/late/missed لا تتغير). */
 internal val STATUS_ORDER = listOf(PrayerStatus.EARLY, PrayerStatus.ON_TIME, PrayerStatus.LATE, PrayerStatus.MISSED)
+
+/** زر حالة مضغوط: حشوة أفقية صغيرة ليتسع «في أول الوقت» في ربع الصف. */
+@Composable
+private fun StatusChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = if (selected) scheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = if (selected) scheme.onPrimary else scheme.onSurface,
+        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = modifier.heightIn(min = 40.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
