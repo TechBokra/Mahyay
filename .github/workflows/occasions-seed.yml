@@ -1,5 +1,8 @@
 name: Occasions seed
 on:
+  push:
+    branches: [ops/occasions-seed]
+    paths: [.github/workflows/occasions-seed.yml, tools/occasions/**]
   workflow_dispatch:
     inputs:
       sha256:
@@ -24,4 +27,4 @@ jobs:
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
           echo "GOOGLE_CLOUD_PROJECT=mahyay-445fd" >> "$GITHUB_ENV"
-      - run: python tools/occasions/seed.py shared/ui/src/commonMain/composeResources/files/occasions/occasions-approved.json "${{ inputs.sha256 }}" ${{ inputs.write == 'true' && '--write' || '' }}
+      - run: python tools/occasions/seed.py shared/ui/src/commonMain/composeResources/files/occasions/occasions-approved.json "${{ inputs.sha256 || '74444e8224e2c08ea80443b6b58a466bfbc5d97dfd6e444a49a0137f3226de4f' }}" ${{ inputs.write == 'true' && '--write' || '' }}
