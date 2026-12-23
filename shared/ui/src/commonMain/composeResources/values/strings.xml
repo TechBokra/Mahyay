@@ -553,4 +553,10 @@
     <string name="muta_ref">%1$s %2$s</string>
     <string name="muta_portion">متشابهات في هذا الورد</string>
     <string name="muta_source">المتشابهات والآيات القريبة: Quranic Universal Library (qul.tarteel.ai)، CC BY 4.0.</string>
+    <string name="mushaf_bookmark_set">ضع علامة</string>
+    <string name="mushaf_bookmark_remove">أزل العلامة</string>
+    <string name="mushaf_bookmark_go">اذهب إلى علامة الوقوف: صفحة %1$d</string>
+    <string name="mushaf_bookmark_here">علامة الوقوف هنا</string>
+    <string name="mushaf_prev_page">الصفحة السابقة</string>
+    <string name="mushaf_next_page">الصفحة التالية</string>
 </resources>
