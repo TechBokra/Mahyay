@@ -37,6 +37,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.account.AccountResult
 import com.mahyay.core.domain.occasions.Occasion
+import com.mahyay.core.domain.occasions.Occasions
+import com.mahyay.core.domain.occasions.SeedCandidate
+import androidx.compose.material3.Checkbox
+import com.mahyay.shared.ui.res.admin_seed_add
+import com.mahyay.shared.ui.res.admin_seed_body
+import com.mahyay.shared.ui.res.admin_seed_done
+import com.mahyay.shared.ui.res.admin_seed_dup
+import com.mahyay.shared.ui.res.admin_seed_none
+import com.mahyay.shared.ui.res.admin_seed_review
+import com.mahyay.shared.ui.res.admin_seed_title
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.admin_add_occasion
 import com.mahyay.shared.ui.res.admin_cancel
@@ -68,7 +78,7 @@ import org.jetbrains.compose.resources.stringArrayResource
  * لوحة التحكم في 2.0 (للمدير فقط): إدارة المناسبات بحقول 1.3.1 نفسها مع حقول 2.0 الاختيارية.
  * الكتابة على مجموعة occasions نفسها، فما يُضاف هنا يظهر في التطبيقين. القواعد ترفض غير المدير.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, org.jetbrains.compose.resources.ExperimentalResourceApi::class)
 @Composable
 fun AdminScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val account = platform.account
@@ -80,6 +90,10 @@ fun AdminScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
     var editing by remember { mutableStateOf<Occasion?>(null) }
     var deleting by remember { mutableStateOf<Occasion?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var seed by remember { mutableStateOf<List<Occasion>?>(null) }
+    var reviewing by remember { mutableStateOf<List<SeedCandidate>?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { seed = Occasions.parse(Res.readBytes(APPROVED_OCCASIONS).decodeToString()) }
     val savedText = stringResource(Res.string.admin_saved)
     val failedText = stringResource(Res.string.admin_failed)
     LaunchedEffect(user?.uid, reload) {
@@ -112,6 +126,17 @@ fun AdminScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                     true -> {
                         Text(stringResource(Res.string.admin_shared_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+                        val candidates = list?.let { l -> seed?.let { Occasions.seedCandidates(it, l) } }
+                        if (candidates != null) SectionCard {
+                            CardTitle(stringResource(Res.string.admin_seed_title), ar(seed!!.size))
+                            if (candidates.isEmpty()) {
+                                Text(stringResource(Res.string.admin_seed_none), style = MaterialTheme.typography.bodyMedium)
+                            } else {
+                                Text(stringResource(Res.string.admin_seed_body, candidates.size), style = MaterialTheme.typography.bodyMedium)
+                                Button(enabled = !importing, onClick = { reviewing = candidates }) { Text(stringResource(Res.string.admin_seed_review)) }
+                            }
+                            if (importing) CircularProgressIndicator()
+                        }
                         SectionCard {
                             CardTitle(stringResource(Res.string.admin_occasions), list?.size?.let { ar(it) })
                             Button(onClick = { editing = Occasion("", "", "", null, 1) }) { Text(stringResource(Res.string.admin_add_occasion)) }
@@ -139,6 +164,20 @@ fun AdminScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
         }
     }
 
+    val doneText = stringResource(Res.string.admin_seed_done)
+    reviewing?.let { c ->
+        SeedReview(c, hMonths, onCancel = { reviewing = null }) { chosen ->
+            reviewing = null
+            importing = true
+            scope.launch {
+                // كل مناسبة مستند جديد بمعرّف تلقائي كما تفعل «إضافة مناسبة»؛ المعرّف المحلي في الملف للمطابقة فقط.
+                val ok = chosen.count { account.saveOccasion(it.copy(id = ""), isNew = true) is AccountResult.Ok }
+                importing = false
+                message = if (ok == chosen.size) doneText.replace("%1\$s", ar(ok)) else failedText
+                reload++
+            }
+        }
+    }
     editing?.let { o -> OccasionEditor(o, hMonths, onCancel = { editing = null }) { edited -> scope.launch { done(account.saveOccasion(edited, isNew = o.id.isEmpty())) } } }
     deleting?.let { o ->
         AlertDialog(
@@ -149,6 +188,43 @@ fun AdminScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.admin_cancel)) } },
         )
     }
+}
+
+/** القائمة المعتمدة بعد المراجعة الشرعية (docs: mahyay-2.0/13-occasions-enrichment.md). */
+internal const val APPROVED_OCCASIONS = "files/occasions/occasions-approved.json"
+
+@Composable
+private fun SeedReview(candidates: List<SeedCandidate>, hMonths: List<String>, onCancel: () -> Unit, onAdd: (List<Occasion>) -> Unit) {
+    var picked by remember { mutableStateOf(candidates.filterNot { it.likelyDuplicate }.map { it.occasion.id }.toSet()) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(Res.string.admin_seed_title)) },
+        text = {
+            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                candidates.forEach { c ->
+                    val o = c.occasion
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(o.id in picked, { on -> picked = if (on) picked + o.id else picked - o.id })
+                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                            Text(o.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                (o.hijriDay?.let { ar(it) + " " } ?: stringResource(Res.string.admin_whole_month) + " ") + hMonths.getOrElse(o.hijriMonth - 1) { "" } +
+                                    if (c.likelyDuplicate) " · " + stringResource(Res.string.admin_seed_dup) else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (c.likelyDuplicate) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = picked.isNotEmpty(), onClick = { onAdd(candidates.map { it.occasion }.filter { it.id in picked }) }) {
+                Text(stringResource(Res.string.admin_seed_add, picked.size))
+            }
+        },
+        dismissButton = { OutlinedButton(onClick = onCancel) { Text(stringResource(Res.string.admin_cancel)) } },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

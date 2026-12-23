@@ -46,6 +46,9 @@ data class Occasion(
     )
 }
 
+/** مناسبة من القائمة المعتمدة لم تُضف بعد، و[likelyDuplicate] إن شابهت مناسبة موجودة بالاسم أو باليوم نفسه. */
+data class SeedCandidate(val occasion: Occasion, val likelyDuplicate: Boolean)
+
 /** مناسبة بموعدها القادم. */
 data class UpcomingOccasion(val occasion: Occasion, val date: LocalDate, val daysLeft: Int)
 
@@ -113,4 +116,24 @@ object Occasions {
     /** مناسبات يوم هجري معيّن (مناسبات الشهر كله تظهر في أول يوم منه). */
     fun on(list: List<Occasion>, month: Int, day: Int): List<Occasion> =
         list.filter { it.hijriMonth == month && (it.hijriDay ?: 1) == day }
+
+    /** الاسم بلا تشكيل ولا تطويل ولا مسافات ولا «ال» التعريف، للمقارنة فقط. */
+    fun normalizedName(name: String): String =
+        name.filterNot { it in '\u064B'..'\u065F' || it == '\u0670' || it == '\u0640' || it.isWhitespace() || it in "()—-«»" }
+            .replace("ال", "")
+            .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
+
+    /**
+     * ما في القائمة المعتمدة [seed] وليس في [existing]: يُستبعد ما يطابق اسمه اسماً موجوداً،
+     * ويُعلَّم احتمال التكرار إن احتوى أحد الاسمين الآخر، أو وافق يوماً محدداً موجوداً في الشهر نفسه.
+     */
+    fun seedCandidates(seed: List<Occasion>, existing: List<Occasion>): List<SeedCandidate> {
+        val names = existing.map { normalizedName(it.name) }
+        return seed.filter { normalizedName(it.name) !in names }.map { o ->
+            val n = normalizedName(o.name)
+            val similarName = names.any { it.isNotEmpty() && (it in n || n in it) }
+            val sameDay = o.hijriDay != null && existing.any { it.hijriMonth == o.hijriMonth && it.hijriDay == o.hijriDay }
+            SeedCandidate(o, similarName || sameDay)
+        }
+    }
 }

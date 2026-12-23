@@ -701,5 +701,12 @@
     <string name="admin_evidence">الدليل</string>
     <string name="admin_evidence_hint">انقل نص الآية أو الحديث حرفياً من مصدره، واذكر المصدر والرقم.</string>
     <string name="admin_evidence_source">المصدر والرقم</string>
+    <string name="admin_seed_title">القائمة المعتمدة</string>
+    <string name="admin_seed_body">%1$s مناسبة من القائمة المعتمدة لم تُضف بعد. راجعها قبل الإضافة.</string>
+    <string name="admin_seed_none">كل مناسبات القائمة المعتمدة موجودة.</string>
+    <string name="admin_seed_review">مراجعة وإضافة</string>
+    <string name="admin_seed_dup">قد تكون مكررة</string>
+    <string name="admin_seed_add">إضافة المحدد (%1$s)</string>
+    <string name="admin_seed_done">أُضيفت %1$s مناسبة.</string>
     <string name="admin_remind">التذكير قبلها بعدد أيام (اختياري)</string>
 </resources>
