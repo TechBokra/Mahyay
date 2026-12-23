@@ -65,6 +65,46 @@ import com.mahyay.shared.ui.res.terms_of_use
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import kotlinx.datetime.toLocalDateTime
+import com.mahyay.shared.ui.res.surah_names
+import com.mahyay.shared.ui.res.mushaf_surahs
+import com.mahyay.shared.ui.res.mushaf_ajza
+import com.mahyay.shared.ui.res.mushaf_juz
+import com.mahyay.shared.ui.res.index_page_short
+import com.mahyay.shared.ui.res.index_bookmark_at
+import com.mahyay.shared.ui.res.quran_tab_index
+import com.mahyay.shared.ui.res.more_section_account
+import com.mahyay.shared.ui.res.more_section_settings
+import com.mahyay.shared.ui.res.more_section_worship
+import com.mahyay.shared.ui.res.more_section_admin
+import com.mahyay.shared.ui.res.more_section_about
+import com.mahyay.shared.ui.res.more_account_guest
+import com.mahyay.shared.ui.res.more_reminders
+import com.mahyay.shared.ui.res.more_reminders_body
+import com.mahyay.shared.ui.res.more_prayer_body
+import com.mahyay.shared.ui.res.prayer_settings_title
+import com.mahyay.shared.ui.res.dev_message_waqf
+import com.mahyay.shared.ui.res.ic_mosque
+import com.mahyay.shared.ui.res.ic_heart
+import com.mahyay.shared.ui.res.ic_info
 
 private data class Tile(val icon: DrawableResource, val title: StringResource, val body: StringResource, val gold: Boolean, val onClick: () -> Unit)
 
@@ -81,76 +121,158 @@ private fun TileGrid(tiles: List<Tile>) {
     }
 }
 
-/** قسم «القرآن»: المصحف والاستماع والحفظ وختمتي، وورد الختمة. */
+/**
+ * تبويب «القرآن»: استكمال القراءة وورد الختمة، واختصارات المصحف والاستماع والحفظ والختمة،
+ * ثم فهرس السور والأجزاء كاملاً في الصفحة نفسها؛ لمسة على سورة تفتح صفحتها مباشرة.
+ */
 @Composable
 fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: () -> Unit, onOpenHifz: () -> Unit, onOpenKhatma: () -> Unit) {
-    PageColumn {
-        HubTitle(stringResource(Res.string.hub_quran_title), stringResource(Res.string.hub_quran_subtitle))
-        TileGrid(
-            listOf(
-                Tile(Res.drawable.ic_book, Res.string.tile_mushaf, Res.string.tile_mushaf_body, false, onOpenMushaf),
-                Tile(Res.drawable.ic_headphones, Res.string.tile_listen, Res.string.tile_listen_body, false, onOpenListen),
-                Tile(Res.drawable.ic_star, Res.string.tile_hifz, Res.string.tile_hifz_body, true, onOpenHifz),
-                Tile(Res.drawable.ic_clock, Res.string.tile_khatma, Res.string.tile_khatma_body, true, onOpenKhatma),
-            ),
-        )
+    val tick = platform.rememberResumeTick()
+    val today = remember(tick) { kotlinx.datetime.Clock.System.now().toLocalDateTime(platform.displayZone()).date }
+    val names = org.jetbrains.compose.resources.stringArrayResource(Res.array.surah_names)
+    var juzTab by rememberSaveable { mutableIntStateOf(0) }
+    val bookmark = remember(tick) { platform.readPref(PREF_BOOKMARK_PAGE)?.toIntOrNull()?.takeIf { it in 1..604 } }
+    fun openAt(page: Int) {
+        platform.writePref(PREF_LAST_PAGE, page.toString())
+        platform.writePref(PREF_MUSHAF_DIRECT, "1")
+        onOpenMushaf()
+    }
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val w = Modifier.widthIn(max = 640.dp).fillMaxWidth()
+        item { Column(w) { HubTitle(stringResource(Res.string.hub_quran_title), stringResource(Res.string.hub_quran_subtitle)) } }
+        item { Column(w) { ContinueReading(platform, today, tick, onOpenMushaf, onOpenKhatma) } }
+        item {
+            Row(w, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), false, Modifier.weight(1f), onOpenMushaf)
+                QuickAction(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), true, Modifier.weight(1f), onOpenListen)
+                QuickAction(Res.drawable.ic_star, stringResource(Res.string.tile_hifz), false, Modifier.weight(1f), onOpenHifz)
+                QuickAction(Res.drawable.ic_clock, stringResource(Res.string.tile_khatma), true, Modifier.weight(1f), onOpenKhatma)
+            }
+        }
+        item {
+            Column(w.padding(top = 6.dp)) {
+                CardTitle(stringResource(Res.string.quran_tab_index))
+                androidx.compose.material3.TabRow(selectedTabIndex = juzTab) {
+                    androidx.compose.material3.Tab(juzTab == 0, { juzTab = 0 }, text = { Text(stringResource(Res.string.mushaf_surahs)) })
+                    androidx.compose.material3.Tab(juzTab == 1, { juzTab = 1 }, text = { Text(stringResource(Res.string.mushaf_ajza)) })
+                }
+            }
+        }
+        if (juzTab == 0) {
+            items((1..com.mahyay.core.content.QuranIndex.surahCount).toList(), key = { "s$it" }) { s ->
+                val page = com.mahyay.core.content.QuranIndex.page(com.mahyay.core.content.AyahRef(s, 1))
+                val marked = bookmark != null && com.mahyay.core.content.QuranIndex.pageRange(bookmark).let { r -> s in r.first.surah..r.last.surah }
+                IndexLine(w, ar(s), names.getOrElse(s - 1) { "" }, page, if (marked) bookmark else null) { openAt(page) }
+            }
+        } else {
+            items((1..30).toList(), key = { "j$it" }) { j ->
+                val page = juzStartPage(j)
+                val marked = bookmark != null && (1..30).last { juzStartPage(it) <= bookmark } == j
+                IndexLine(w, ar(j), stringResource(Res.string.mushaf_juz, j), page, if (marked) bookmark else null) { openAt(page) }
+            }
+        }
     }
 }
 
-/** قسم «العبادات»: الأذكار والنوافل والأهداف والإحصائيات. */
 @Composable
-fun WorshipHub(platform: MahyayPlatform, onOpenAdhkar: () -> Unit, onOpenNawafil: () -> Unit, onOpenGoals: () -> Unit, onOpenStats: () -> Unit) {
-    PageColumn {
-        HubTitle(stringResource(Res.string.hub_worship_title), stringResource(Res.string.hub_worship_subtitle))
-        TileGrid(
-            buildList {
-                add(Tile(Res.drawable.ic_beads, Res.string.tile_adhkar, Res.string.tile_adhkar_body, true, onOpenAdhkar))
-                add(Tile(Res.drawable.ic_moon, Res.string.tile_nawafil, Res.string.tile_nawafil_body, false, onOpenNawafil))
-                add(Tile(Res.drawable.ic_chart, Res.string.tile_stats, Res.string.tile_stats_body, false, onOpenStats))
-                if (platform.account.available) add(Tile(Res.drawable.ic_target, Res.string.tile_goals, Res.string.tile_goals_body, true, onOpenGoals))
-            },
-        )
+private fun IndexLine(modifier: Modifier, number: String, label: String, page: Int, bookmark: Int?, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerHighest, modifier = modifier) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Text(number, style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.titleMedium)
+                if (bookmark != null) Text(stringResource(Res.string.index_bookmark_at, bookmark), style = MaterialTheme.typography.labelSmall, color = scheme.tertiary)
+            }
+            Text(stringResource(Res.string.index_page_short, page), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        }
     }
 }
 
-/** قسم «المزيد»: الحساب والإعدادات والتقويم، وروابط الخصوصية والشروط. */
+/** صف في قائمة «المزيد»: أيقونة صغيرة، وعنوان، وسطر وصف، وسهم. */
 @Composable
-fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings: () -> Unit, onOpenCalendar: () -> Unit, onOpenAdmin: () -> Unit, onOpenLegal: (terms: Boolean) -> Unit = {}, onOpenDevMessage: () -> Unit = {}) {
+private fun MoreRow(icon: DrawableResource, title: String, body: String?, gold: Boolean = false, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(icon, gold)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
+        }
+        Text("‹", style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun MoreSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+    SectionCard(padding = 8.dp, content = content)
+}
+
+/** قسم «المزيد»: قائمة مقسّمة — حسابي، وإعدادات التطبيق، والعبادات، والإدارة، وعن التطبيق. */
+@Composable
+fun MoreHub(
+    platform: MahyayPlatform,
+    onOpenAccount: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenAdmin: () -> Unit,
+    onOpenLegal: (terms: Boolean) -> Unit = {},
+    onOpenDevMessage: () -> Unit = {},
+    onOpenPrayerSettings: () -> Unit = {},
+    onOpenNawafil: () -> Unit = {},
+    onOpenGoals: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
+) {
     val user by platform.account.user.collectAsState()
-    var isAdmin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var isAdmin by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(user?.uid) { isAdmin = user != null && platform.account.loadProfile()?.isAdmin == true }
     PageColumn {
         HubTitle(stringResource(Res.string.hub_more_title), stringResource(Res.string.hub_more_subtitle))
         if (platform.account.available) {
-            SectionCard(onClick = onOpenAccount) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Res.drawable.ic_person)
-                    Spacer(Modifier.width(12.dp))
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text(stringResource(Res.string.tile_account), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            user?.let { stringResource(Res.string.tile_account_signed, it.email ?: it.displayName ?: "") } ?: stringResource(Res.string.tile_account_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+            MoreSection(stringResource(Res.string.more_section_account)) {
+                MoreRow(
+                    Res.drawable.ic_person, stringResource(Res.string.tile_account),
+                    user?.let { stringResource(Res.string.tile_account_signed, it.email ?: it.displayName ?: "") } ?: stringResource(Res.string.more_account_guest),
+                    onClick = onOpenAccount,
+                )
             }
         }
-        TileGrid(
-            listOf(
-                Tile(Res.drawable.ic_settings, Res.string.tile_settings, Res.string.tile_settings_body, false, onOpenSettings),
-                Tile(Res.drawable.ic_calendar, Res.string.tile_calendar, Res.string.tile_calendar_body, true, onOpenCalendar),
-            ),
-        )
-        if (isAdmin) {
-            HubTile(Res.drawable.ic_settings, stringResource(Res.string.admin_title), stringResource(Res.string.admin_tile_body), true, Modifier.fillMaxWidth(), onOpenAdmin)
+        MoreSection(stringResource(Res.string.more_section_settings)) {
+            MoreRow(Res.drawable.ic_mosque, stringResource(Res.string.prayer_settings_title), stringResource(Res.string.more_prayer_body), onClick = onOpenPrayerSettings)
+            MoreRow(Res.drawable.ic_settings, stringResource(Res.string.more_reminders), stringResource(Res.string.more_reminders_body), gold = true, onClick = onOpenSettings)
         }
-        LegalLinks(onOpenLegal, onOpenDevMessage)
+        MoreSection(stringResource(Res.string.more_section_worship)) {
+            MoreRow(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), stringResource(Res.string.tile_nawafil_body), onClick = onOpenNawafil)
+            if (platform.account.available) MoreRow(Res.drawable.ic_target, stringResource(Res.string.tile_goals), stringResource(Res.string.tile_goals_body), gold = true, onClick = onOpenGoals)
+            MoreRow(Res.drawable.ic_chart, stringResource(Res.string.tile_stats), stringResource(Res.string.tile_stats_body), onClick = onOpenStats)
+            MoreRow(Res.drawable.ic_calendar, stringResource(Res.string.tile_calendar), stringResource(Res.string.tile_calendar_body), gold = true, onClick = onOpenCalendar)
+        }
+        if (isAdmin) {
+            MoreSection(stringResource(Res.string.more_section_admin)) {
+                MoreRow(Res.drawable.ic_target, stringResource(Res.string.admin_title), stringResource(Res.string.admin_tile_body), onClick = onOpenAdmin)
+            }
+        }
+        MoreSection(stringResource(Res.string.more_section_about)) {
+            MoreRow(Res.drawable.ic_heart, stringResource(Res.string.dev_message_title), stringResource(Res.string.dev_message_waqf), gold = true, onClick = onOpenDevMessage)
+            MoreRow(Res.drawable.ic_info, stringResource(Res.string.privacy_policy), null, onClick = { onOpenLegal(false) })
+            MoreRow(Res.drawable.ic_info, stringResource(Res.string.terms_of_use), null, onClick = { onOpenLegal(true) })
+        }
     }
 }
 
-/** روابط سياسة الخصوصية وشروط الاستخدام (يشترط Google Play إتاحتها من داخل التطبيق). */
 @Composable
 internal fun LegalLinks(onOpenLegal: (terms: Boolean) -> Unit, onOpenDevMessage: () -> Unit = {}) {
     // داخل التطبيق نفسه (قرار صاحب المنتج 2026-12-23)، بالنص المنشور على الموقع.

@@ -62,6 +62,13 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.quick_calendar
+import com.mahyay.shared.ui.res.tile_listen
+import com.mahyay.shared.ui.res.tile_hifz
+import com.mahyay.shared.ui.res.tile_nawafil
+import com.mahyay.shared.ui.res.ic_headphones
+import com.mahyay.shared.ui.res.ic_star
+import com.mahyay.shared.ui.res.ic_moon
 import com.mahyay.shared.ui.res.whole_month
 import com.mahyay.shared.ui.res.occasions_open_calendar
 import com.mahyay.shared.ui.res.occasion_in
@@ -164,6 +171,9 @@ fun TodayScreen(
     onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenSettings: () -> Unit = {},
+    onOpenNawafil: () -> Unit = {},
+    onOpenHifz: () -> Unit = {},
+    onOpenListen: () -> Unit = {},
 ) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -195,7 +205,18 @@ fun TodayScreen(
             RamadanCard(platform, now, tick)
             NextPrayerHero(platform, now, tick, onOpenPrayer)
         }
-        QuickActions(onOpenMushaf, onOpenQibla, onOpenAdhkar, onOpenKhatma)
+        QuickActions(
+            listOf(
+                Triple(Res.drawable.ic_book, stringResource(Res.string.quick_mushaf), onOpenMushaf),
+                Triple(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), onOpenQibla),
+                Triple(Res.drawable.ic_beads, stringResource(Res.string.quick_adhkar), onOpenAdhkar),
+                Triple(Res.drawable.ic_clock, stringResource(Res.string.quick_khatma), onOpenKhatma),
+                Triple(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), onOpenNawafil),
+                Triple(Res.drawable.ic_star, stringResource(Res.string.tile_hifz), onOpenHifz),
+                Triple(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), onOpenListen),
+                Triple(Res.drawable.ic_calendar, stringResource(Res.string.quick_calendar), onOpenCalendar),
+            ),
+        )
         ContinueReading(platform, date, tick, onOpenMushaf, onOpenKhatma)
         TodayPrayers(platform, date, tick, now, onOpenPrayer)
         AdhkarTodayCard(platform, now, onOpenAdhkar)
@@ -430,17 +451,19 @@ private fun NextPrayerHero(platform: MahyayPlatform, now: Instant, tick: Int, on
 }
 
 @Composable
-private fun QuickActions(onMushaf: () -> Unit, onQibla: () -> Unit, onAdhkar: () -> Unit, onKhatma: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickAction(Res.drawable.ic_book, stringResource(Res.string.quick_mushaf), false, Modifier.weight(1f), onMushaf)
-        QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f), onQibla)
-        QuickAction(Res.drawable.ic_beads, stringResource(Res.string.quick_adhkar), true, Modifier.weight(1f), onAdhkar)
-        QuickAction(Res.drawable.ic_clock, stringResource(Res.string.quick_khatma), true, Modifier.weight(1f), onKhatma)
+private fun QuickActions(actions: List<Triple<org.jetbrains.compose.resources.DrawableResource, String, () -> Unit>>) {
+    // الرئيسية معبر إلى كل أجزاء التطبيق: ثمانية اختصارات في صفّين.
+    actions.chunked(4).forEachIndexed { row, chunk ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            chunk.forEachIndexed { i, (icon, label, onClick) ->
+                QuickAction(icon, label, (row * 4 + i) % 2 == 1, Modifier.weight(1f), onClick)
+            }
+        }
     }
 }
 
 @Composable
-private fun QuickAction(icon: org.jetbrains.compose.resources.DrawableResource, label: String, gold: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun QuickAction(icon: org.jetbrains.compose.resources.DrawableResource, label: String, gold: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = modifier) {
         Column(Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             IconTile(icon, gold)
@@ -450,7 +473,7 @@ private fun QuickAction(icon: org.jetbrains.compose.resources.DrawableResource, 
 }
 
 @Composable
-private fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpenMushaf: () -> Unit, onOpenKhatma: () -> Unit) {
+internal fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpenMushaf: () -> Unit, onOpenKhatma: () -> Unit) {
     val page = remember(tick) {
         (platform.readPref(PREF_BOOKMARK_PAGE) ?: platform.readPref(PREF_LAST_PAGE))?.toIntOrNull()?.takeIf { it in 1..604 }
     }

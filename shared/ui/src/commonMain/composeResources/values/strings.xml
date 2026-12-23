@@ -48,6 +48,17 @@
     <string name="dev_message_main">تطبيق \"محياي\" هو وقف لله تعالى، وصدقة جارية مهداة إلى روح أمي، السيدة/ عائشة محمد علي نجلا.</string>
     <string name="dev_message_closing">نرجو أن يكون هذا التطبيق رفيقاً لكم في الذكر والعبادة، وامتداداً لعملها الصالح وأثرها الطيب بعد رحيلها.</string>
     <string name="dev_message_dua">اللهم اغفر لها وارحمها وعافها واعف عنها وأكرم نزلها ووسع مدخلها</string>
+    <string name="quick_calendar">التقويم</string>
+    <string name="quran_tab_index">فهرس المصحف</string>
+    <string name="more_section_account">حسابي</string>
+    <string name="more_section_settings">إعدادات التطبيق</string>
+    <string name="more_section_worship">العبادات</string>
+    <string name="more_section_admin">الإدارة</string>
+    <string name="more_section_about">عن التطبيق</string>
+    <string name="more_account_guest">سجّل الدخول لحفظ تقدّمك ونقاطك</string>
+    <string name="more_reminders">التذكيرات ورمضان</string>
+    <string name="more_reminders_body">تذكير الأذكار، والإمساك</string>
+    <string name="more_prayer_body">الموقع، وطريقة الحساب، وصوت الأذان</string>
     <string name="today_my_location">موقعي</string>
     <string name="today_open_settings">الإعدادات</string>
     <string name="hijri_date">%1$d %2$s %3$d هـ</string>
@@ -645,6 +656,7 @@
     <string name="nav_quran">القرآن</string>
     <string name="nav_prayer">الصلاة</string>
     <string name="nav_worship">العبادات</string>
+    <string name="nav_adhkar">الأذكار</string>
     <string name="nav_more">المزيد</string>
     <string name="hub_quran_title">القرآن الكريم</string>
     <string name="hub_quran_subtitle">المصحف بصفحاته ٦٠٤ — طبعة المدينة</string>

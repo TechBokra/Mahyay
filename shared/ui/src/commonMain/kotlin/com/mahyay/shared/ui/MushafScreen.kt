@@ -165,6 +165,7 @@ internal object MushafText {
 private const val PREF_MADANI = "mushaf.madani"
 
 private const val PREF_PAGE = "mushaf.page"
+internal const val PREF_MUSHAF_DIRECT = "mushaf.direct"
 /** علامة الوقوف: صفحة يضعها القارئ بنفسه، مستقلة عن آخر صفحة فُتحت. */
 private const val PREF_BOOKMARK = "mushaf.bookmark"
 private const val PREF_SIZE = "mushaf.size"
@@ -202,7 +203,9 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     var madaniMode by rememberSaveable { mutableStateOf(platform.readPref(PREF_MADANI) != "0") }
     val dkFont = FontFamily(Font(Res.font.digital_khatt_v1))
     val saved = remember { platform.readPref(PREF_PAGE)?.toIntOrNull()?.coerceIn(1, 604) ?: 1 }
-    var showIndex by rememberSaveable { mutableStateOf(saved == 1) }
+    // فتح مباشر من فهرس تبويب القرآن: يذهب إلى الصفحة المطلوبة بلا عرض الفهرس.
+    val direct = remember { (platform.readPref(PREF_MUSHAF_DIRECT) == "1").also { if (it) platform.writePref(PREF_MUSHAF_DIRECT, "") } }
+    var showIndex by rememberSaveable { mutableStateOf(saved == 1 && !direct) }
     var sizeIndex by rememberSaveable { mutableIntStateOf(platform.readPref(PREF_SIZE)?.toIntOrNull()?.coerceIn(0, 3) ?: 1) }
     var showNotice by remember { mutableStateOf(false) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
@@ -568,7 +571,7 @@ private fun MushafIndex(
 }
 
 /** الصفحة التي يبدأ فيها الجزء: أول صفحة تنتهي بآية من هذا الجزء أو ما بعده. */
-private fun juzStartPage(juz: Int): Int =
+internal fun juzStartPage(juz: Int): Int =
     (1..QuranIndex.pageCount).first { QuranIndex.juz(QuranIndex.pageRange(it).last) >= juz }
 
 @Composable

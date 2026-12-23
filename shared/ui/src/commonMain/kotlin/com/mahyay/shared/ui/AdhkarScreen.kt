@@ -99,7 +99,7 @@ private fun isQuran(entry: AdhkarEntry) = entry.text.sourceId == "tanzil"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdhkarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
     var catalog by remember { mutableStateOf(AdhkarData.catalog) }
     LaunchedEffect(Unit) { if (catalog == null) catalog = AdhkarData.load() }
     val zone = platform.displayZone()
@@ -114,7 +114,7 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.adhkar_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { if (onBack != null) TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
             )
         },
     ) { padding ->
