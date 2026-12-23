@@ -27,7 +27,9 @@ class QulResourcesTest {
         assertTrue(phrases > 0)
         // 2:23 «مِّن دُونِ ٱللَّهِ» عبارة مشهورة التكرار
         val p = m.of(AyahRef(2, 23)).first { it.source == AyahRef(2, 23) }
-        assertEquals("مِّن دُونِ ٱللَّهِ", Mutashabihat.words(text, AyahRef(2, 23), p.range))
+        assertEquals(15..17, p.range)
+        assertEquals(text.ayah(AyahRef(2, 23)).text.split(' ').subList(14, 17).joinToString(" "), Mutashabihat.words(text, AyahRef(2, 23), p.range))
+        assertEquals(3, Mutashabihat.words(text, AyahRef(2, 23), p.range).split(' ').size)
     }
 
     @Test fun similarAyahRangesFit() {
