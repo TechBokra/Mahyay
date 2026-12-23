@@ -12,10 +12,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.admin_title
+import com.mahyay.shared.ui.res.admin_tile_body
 import com.mahyay.shared.ui.res.hub_more_subtitle
 import com.mahyay.shared.ui.res.hub_more_title
 import com.mahyay.shared.ui.res.hub_quran_subtitle
@@ -111,8 +114,10 @@ fun WorshipHub(platform: MahyayPlatform, onOpenAdhkar: () -> Unit, onOpenNawafil
 
 /** قسم «المزيد»: الحساب والإعدادات والتقويم، وروابط الخصوصية والشروط. */
 @Composable
-fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings: () -> Unit, onOpenCalendar: () -> Unit) {
+fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings: () -> Unit, onOpenCalendar: () -> Unit, onOpenAdmin: () -> Unit) {
     val user by platform.account.user.collectAsState()
+    var isAdmin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(user?.uid) { isAdmin = user != null && platform.account.loadProfile()?.isAdmin == true }
     PageColumn {
         HubTitle(stringResource(Res.string.hub_more_title), stringResource(Res.string.hub_more_subtitle))
         if (platform.account.available) {
@@ -137,6 +142,9 @@ fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings:
                 Tile(Res.drawable.ic_calendar, Res.string.tile_calendar, Res.string.tile_calendar_body, true, onOpenCalendar),
             ),
         )
+        if (isAdmin) {
+            HubTile(Res.drawable.ic_settings, stringResource(Res.string.admin_title), stringResource(Res.string.admin_tile_body), true, Modifier.fillMaxWidth(), onOpenAdmin)
+        }
         LegalLinks(platform)
     }
 }

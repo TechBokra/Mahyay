@@ -49,6 +49,11 @@ class UserProfileTest {
         assertEquals(setOf("nawafil_abc", "quran_page_3"), p.dailyRewards[LocalDate(2026, 12, 20)])
     }
 
+    @Test fun adminRole() {
+        assertEquals(true, parse("""{"role":"admin"}""").isAdmin)
+        assertEquals(false, parse("""{}""").isAdmin)
+    }
+
     @Test fun monthlyHijriPoints() {
         assertEquals(mapOf("1448-09" to 40), parse("""{"monthlyHijriPoints":{"1448-09":40,"x":"bad"}}""").monthlyHijriPoints)
     }

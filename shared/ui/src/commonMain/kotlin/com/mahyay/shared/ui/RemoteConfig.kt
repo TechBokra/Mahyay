@@ -49,3 +49,29 @@ internal suspend fun refreshTrackingContent(platform: MahyayPlatform) {
     }
     if (any) platform.writePref(PREF_CONTENT_CHECKED_AT, now.toString())
 }
+
+internal const val PREF_OCCASIONS = "content.occasions"
+private const val PREF_OCCASIONS_CHECKED_AT = "content.occasions.checkedAt"
+private const val OCCASIONS_URL = "${com.mahyay.core.domain.tracking.FirestoreRest.BASE}/occasions?pageSize=300"
+
+/** المناسبات من لوحة إدارة 1.3.1: محفوظة على الجهاز، وتُحدَّث كل 6 ساعات على الأكثر (أو فوراً بـ [force]). */
+internal object OccasionsCache {
+    fun load(platform: MahyayPlatform): List<com.mahyay.core.domain.occasions.Occasion> =
+        com.mahyay.core.domain.occasions.Occasions.parse(platform.readPref(PREF_OCCASIONS).orEmpty())
+}
+
+/**
+ * قراءة عامة عبر REST (بعد قواعد r3)، وإلا قراءة الحساب للمسجّل (قواعد r2 تشترط تسجيل الدخول).
+ * يُحفظ ما يُقرأ صالحاً فقط؛ القائمة الفارغة من مصدر ناجح تُحفظ أيضاً (حُذف كل شيء في اللوحة).
+ */
+internal suspend fun refreshOccasions(platform: MahyayPlatform, force: Boolean = false): Boolean {
+    val now = Clock.System.now().epochSeconds
+    val last = platform.readPref(PREF_OCCASIONS_CHECKED_AT)?.toLongOrNull() ?: 0L
+    if (!force && now - last in 0 until CHECK_EVERY_SECONDS) return false
+    val list = runCatching { com.mahyay.core.domain.occasions.Occasions.fromRest(platform.fetchText(OCCASIONS_URL)) }.getOrNull()
+        ?: platform.account.loadOccasions()
+        ?: return false
+    platform.writePref(PREF_OCCASIONS, com.mahyay.core.domain.occasions.Occasions.encode(list))
+    platform.writePref(PREF_OCCASIONS_CHECKED_AT, now.toString())
+    return true
+}

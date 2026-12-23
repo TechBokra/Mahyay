@@ -59,9 +59,9 @@ fun MahyayApp(platform: MahyayPlatform) {
         // شاشة فرعية تُفتح من شاشة فرعية أخرى (الحساب من الإعدادات، القبلة من الصلاة) ترجع إليها.
         var parent by rememberSaveable { mutableStateOf<String?>(null) }
         val tick = platform.rememberResumeTick()
-        LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform) }
+        LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform); refreshOccasions(platform) }
         val accountUser by platform.account.user.collectAsState()
-        LaunchedEffect(accountUser?.uid) { if (accountUser != null) syncLocalToAccount(platform) }
+        LaunchedEffect(accountUser?.uid) { if (accountUser != null) { syncLocalToAccount(platform); refreshOccasions(platform, force = true) } }
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
         LaunchedEffect(tick) {
             platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { target ->
@@ -89,6 +89,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "nawafil" -> NawafilScreen(platform, onBack = ::back)
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
+                "admin" -> AdminScreen(platform, onBack = ::back)
                 else -> LaunchedEffect(current) { screen = null }
             }
             return@MahyayTheme
@@ -121,6 +122,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenAccount = { open("account") },
                         onOpenSettings = { open("settings") },
                         onOpenCalendar = { open("calendar") },
+                        onOpenAdmin = { open("admin") },
                     )
                     else -> TodayScreen(
                         platform,

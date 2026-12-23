@@ -2,6 +2,7 @@ package com.mahyay.shared.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.Hijri
 import com.mahyay.core.model.HijriDate
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.sunnah_evidence
+import com.mahyay.shared.ui.res.today_ramadan_in
+import com.mahyay.shared.ui.res.close
+import com.mahyay.shared.ui.res.occasion_today
+import com.mahyay.shared.ui.res.occasions_upcoming
+import com.mahyay.shared.ui.res.calendar_legend_occasion
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.calendar_hijri_note
 import com.mahyay.shared.ui.res.calendar_legend_today
@@ -75,6 +82,9 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
     val gMonths = stringArrayResource(Res.array.gregorian_months)
     val weekdays = stringArrayResource(Res.array.calendar_weekdays_short)
     val scheme = MaterialTheme.colorScheme
+    val occasions = remember { OccasionsCache.load(platform) }
+    val upcoming = remember(occasions) { com.mahyay.core.domain.occasions.Occasions.upcoming(occasions, today, platform.hijriCalendar, platform.hijriOffset) }
+    var opened by remember { mutableStateOf<com.mahyay.core.domain.occasions.UpcomingOccasion?>(null) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -85,6 +95,7 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
+            opened?.let { OccasionDialog(it) { opened = null } }
             PageColumnNoInsets {
                 val first = days.first()
                 val last = days.last()
@@ -119,6 +130,7 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
                                         val (g, h) = cell
                                         val isToday = g == today
                                         val white = h.day in 13..15
+                                        val hasOccasion = com.mahyay.core.domain.occasions.Occasions.on(occasions, h.month, h.day).isNotEmpty()
                                         val bg = when {
                                             isToday -> scheme.primary
                                             white -> scheme.secondaryContainer
@@ -132,6 +144,7 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
                                         ) {
                                             Text(ar(h.day), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = fg)
                                             Text(ar(g.day), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
+                                            if (hasOccasion) Box(Modifier.padding(top = 1.dp).clip(RoundedCornerShape(3.dp)).background(if (isToday) scheme.onPrimary else scheme.tertiary).padding(horizontal = 6.dp, vertical = 2.dp))
                                         }
                                     }
                                 }
@@ -141,6 +154,13 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Legend(scheme.primary, stringResource(Res.string.calendar_legend_today))
                         Legend(scheme.secondaryContainer, stringResource(Res.string.calendar_legend_white))
+                        if (occasions.isNotEmpty()) Legend(scheme.tertiary, stringResource(Res.string.calendar_legend_occasion))
+                    }
+                }
+                if (upcoming.isNotEmpty()) {
+                    SectionCard {
+                        CardTitle(stringResource(Res.string.occasions_upcoming))
+                        upcoming.take(8).forEach { u -> OccasionRow(u, hMonths) { opened = u } }
                     }
                 }
                 SectionCard(container = scheme.secondaryContainer) {
@@ -157,4 +177,65 @@ private fun Legend(color: Color, label: String) {
         Box(Modifier.padding(2.dp).clip(RoundedCornerShape(4.dp)).background(color).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp)).height(12.dp).padding(horizontal = 6.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun OccasionRow(u: com.mahyay.core.domain.occasions.UpcomingOccasion, hMonths: List<String>, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(onClick = onClick, color = androidx.compose.ui.graphics.Color.Transparent) {
+        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.clip(RoundedCornerShape(14.dp)).background(if (u.daysLeft == 0) scheme.primary else scheme.secondaryContainer).padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val fg = if (u.daysLeft == 0) scheme.onPrimary else scheme.onSecondaryContainer
+                Text(ar(u.occasion.hijriDay ?: 1), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = fg)
+                Text(hMonths.getOrElse(u.occasion.hijriMonth - 1) { "" }, style = MaterialTheme.typography.labelSmall, color = fg)
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(u.occasion.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (u.occasion.description.isNotBlank()) Text(u.occasion.description.lineSequence().first(), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text(
+                if (u.daysLeft == 0) stringResource(Res.string.occasion_today) else stringResource(Res.string.today_ramadan_in, u.daysLeft),
+                style = MaterialTheme.typography.labelMedium, color = scheme.primary,
+            )
+        }
+    }
+}
+
+/** تفاصيل المناسبة: الموعد، والوصف، والدليل بمصدره كما أدخله المدير (منقولاً حرفياً). */
+@Composable
+internal fun OccasionDialog(u: com.mahyay.core.domain.occasions.UpcomingOccasion, onDismiss: () -> Unit) {
+    val hMonths = stringArrayResource(Res.array.hijri_months)
+    val gMonths = stringArrayResource(Res.array.gregorian_months)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } },
+        title = { Text(u.occasion.name) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    arabicNumerals("${u.occasion.hijriDay?.let { "$it " } ?: ""}${hMonths.getOrElse(u.occasion.hijriMonth - 1) { "" }} · ${u.date.day} ${gMonths.getOrElse(u.date.month.number - 1) { "" }} ${u.date.year}"),
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    if (u.daysLeft == 0) stringResource(Res.string.occasion_today) else stringResource(Res.string.today_ramadan_in, u.daysLeft),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                if (u.occasion.description.isNotBlank()) Text(u.occasion.description, style = MaterialTheme.typography.bodyMedium)
+                u.occasion.evidence?.let { ev ->
+                    Column(
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(stringResource(Res.string.sunnah_evidence), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                        Text(ev, style = MaterialTheme.typography.bodyMedium)
+                        u.occasion.evidenceSource?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        },
+    )
 }
