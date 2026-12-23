@@ -107,7 +107,7 @@ internal fun RamadanCard(platform: MahyayPlatform, now: Instant, tick: Int) {
                     }
                     val mins = remaining.inWholeMinutes
                     Text(
-                        stringResource(Res.string.next_prayer_remaining, (mins / 60).toInt(), (mins % 60).toInt()),
+                        stringResource(Res.string.next_prayer_remaining, durationText(mins)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )

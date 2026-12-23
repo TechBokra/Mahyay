@@ -3,6 +3,10 @@ package com.mahyay.shared.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +62,9 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_settings
+import com.mahyay.shared.ui.res.today_open_settings
+import com.mahyay.shared.ui.res.today_my_location
 import com.mahyay.shared.ui.res.occasion_today
 import com.mahyay.shared.ui.res.dayid_six_shawwal
 import com.mahyay.shared.ui.res.dayid_ashura
@@ -152,6 +159,7 @@ fun TodayScreen(
     onOpenStats: () -> Unit,
     onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -164,8 +172,15 @@ fun TodayScreen(
     val zone = platform.displayZone()
     val date = now.toLocalDateTime(zone).date
 
-    PageColumn(modifier) {
-        TodayHeader(platform, onOpenPrayer)
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    // الشريط العلوي ثابت فوق المحتوى، ويظهر تحته فاصل خفيف بعد بدء التمرير.
+    Column(modifier.fillMaxSize().statusBarsPadding()) {
+        TodayHeader(platform, scrolled = scroll.value > 0, onOpenPrayer = onOpenPrayer, onOpenSettings = onOpenSettings)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         NameAyah()
         DateCard(platform, date, tick, onOpenCalendar)
         var located by remember { mutableStateOf(platform.location != null) }
@@ -182,44 +197,58 @@ fun TodayScreen(
         AdhkarTodayCard(platform, now, onOpenAdhkar)
         PointsStrip(platform, onOpenStats)
         Spacer(Modifier.height(8.dp))
+            }
+        }
     }
 }
 
 @Composable
-private fun TodayHeader(platform: MahyayPlatform, onOpenPrayer: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painterResource(Res.drawable.mahyay_logo),
-            contentDescription = stringResource(Res.string.logo_description),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            stringResource(Res.string.app_name),
-            fontFamily = FontFamily(Font(Res.font.amiri_quran)),
-            fontSize = 26.sp,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        val badge = when {
-            platform.isWeb -> Res.string.web_badge
-            platform.isDevBuild -> Res.string.dev_build_badge
-            else -> null
-        }
-        if (badge != null) {
-            Text(stringResource(badge), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(8.dp))
-        }
-        val city = remember(platform.cityId) { Cities.byId(platform.cityId) }
-        if (city != null) {
-            AssistChip(
-                onClick = onOpenPrayer,
-                label = { Text(city.nameAr) },
-                leadingIcon = { Icon(painterResource(Res.drawable.ic_pin), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
-                shape = RoundedCornerShape(18.dp),
+private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPrayer: () -> Unit, onOpenSettings: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val line by androidx.compose.animation.core.animateFloatAsState(if (scrolled) 1f else 0f)
+    Column(Modifier.fillMaxWidth().background(scheme.background), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painterResource(Res.drawable.mahyay_logo),
+                contentDescription = stringResource(Res.string.logo_description),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
             )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(Res.string.app_name),
+                    fontFamily = FontFamily(Font(Res.font.amiri_quran)),
+                    fontSize = 24.sp,
+                    color = scheme.primary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                val badge = when {
+                    platform.isWeb -> Res.string.web_badge
+                    platform.isDevBuild -> Res.string.dev_build_badge
+                    else -> null
+                }
+                if (badge != null) Text(stringResource(badge), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
+            // الموقع دائماً: اسم المدينة المختارة، أو أقرب مدينة لإحداثيات GPS، أو «موقعي».
+            val loc = platform.location
+            val city = remember(platform.cityId, loc) { Cities.byId(platform.cityId) ?: loc?.let { Cities.nearest(it) } }
+            if (city != null || loc != null) {
+                AssistChip(
+                    onClick = onOpenPrayer,
+                    label = { Text(city?.nameAr ?: stringResource(Res.string.today_my_location), maxLines = 1) },
+                    leadingIcon = { Icon(painterResource(Res.drawable.ic_pin), null, Modifier.size(16.dp), tint = scheme.primary) },
+                    shape = RoundedCornerShape(18.dp),
+                )
+            }
+            androidx.compose.material3.IconButton(onClick = onOpenSettings) {
+                Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.today_open_settings), tint = scheme.onSurfaceVariant)
+            }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant.copy(alpha = 0.6f * line)))
     }
 }
 
@@ -373,7 +402,7 @@ private fun NextPrayerHero(platform: MahyayPlatform, now: Instant, tick: Int, on
                         Text(stringResource(Res.string.next_prayer), style = MaterialTheme.typography.bodySmall, color = soft)
                         Text(prayerName(prayer), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = onHero)
                         Text(
-                            stringResource(Res.string.next_prayer_remaining, (mins / 60).toInt(), (mins % 60).toInt()),
+                            stringResource(Res.string.next_prayer_remaining, durationText(mins)),
                             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MahyayGoldLight,
                         )
                     }
@@ -530,7 +559,7 @@ private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
                     Text(stringResource(Res.string.today_points), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.today_streak, ar(p.streak)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                    Text(stringResource(Res.string.today_streak, daysText(p.streak)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
                     Text(stringResource(Res.string.today_streak_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
