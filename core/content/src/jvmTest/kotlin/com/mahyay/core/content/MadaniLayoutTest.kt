@@ -13,9 +13,10 @@ class MadaniLayoutTest {
     private val layout = MadaniLayout.parse(layoutFile.readText())
     private val text = QuranText.parse(dir.resolve("quran-uthmani.txt").readText())
 
-    @Test fun fifteenLinesOnEveryPage() {
+    @Test fun fifteenLinesOnEveryPageButTheFirstTwo() {
         assertEquals(604, layout.pageCount)
-        (1..604).forEach { assertEquals("page $it", 15, layout.page(it).size) }
+        // صفحتا الفاتحة وأول البقرة في المطبوع 8 أسطر وسطى مزخرفة.
+        (1..604).forEach { assertEquals("page $it", if (it <= 2) 8 else 15, layout.page(it).size) }
     }
 
     @Test fun everyTanzilWordAppearsOnceInOrder() {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,12 +74,12 @@ internal fun MadaniPage(
         BoxWithConstraints(Modifier.weight(1f).widthIn(max = 560.dp).fillMaxWidth().padding(vertical = 4.dp)) {
             val density = LocalDensity.current
             // حجم الخط من الأصغر بين ارتفاع السطر وعرضه (السطر الكامل نحو 22 «em» بهذا الخط).
-            val lineHeight = maxHeight / MadaniLayout.LINES
+            val lineHeight = maxHeight / MadaniLayout.LINES // الصفحتان الأوليان 8 أسطر بالحجم نفسه، متوسطة
             val size = with(density) { minOf(lineHeight * 0.48f, maxWidth / 22f).toSp() }
             val style = TextStyle(fontFamily = dkFont, fontSize = size, color = onSurface, textAlign = TextAlign.Center)
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                 lines.forEachIndexed { i, line ->
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.height(lineHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when (line) {
                             is MadaniLayout.Line.SurahName -> Surface(
                                 shape = RoundedCornerShape(8.dp),
