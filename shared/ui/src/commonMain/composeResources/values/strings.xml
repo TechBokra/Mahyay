@@ -562,4 +562,5 @@
     <string name="sunnah_pre">السنة القبلية (%1$s ركعات)</string>
     <string name="sunnah_post">السنة البعدية (%1$s ركعات)</string>
     <string name="sunnah_evidence">الدليل</string>
+    <string name="sunnah_recommended">مستحبة</string>
 </resources>

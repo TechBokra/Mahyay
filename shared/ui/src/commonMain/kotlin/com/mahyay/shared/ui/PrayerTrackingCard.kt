@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import com.mahyay.shared.ui.res.sunnah_evidence
 import com.mahyay.shared.ui.res.sunnah_post
 import com.mahyay.shared.ui.res.sunnah_pre
+import com.mahyay.shared.ui.res.sunnah_recommended
 import com.mahyay.core.domain.tracking.SunnahType
 import com.mahyay.core.domain.tracking.SunanContent
 import com.mahyay.core.domain.tracking.LocalSunnahLog
@@ -165,7 +166,8 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                                 }
                             })
                             Text(
-                                stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, arabicDigits(s.rakats)),
+                                stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, arabicDigits(s.rakats)) +
+                                    if (s.recommendedOnly) " · " + stringResource(Res.string.sunnah_recommended) else "",
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )

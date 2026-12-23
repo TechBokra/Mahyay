@@ -17,7 +17,15 @@ enum class SunnahType(val key: String) {
     }
 }
 
-data class Sunnah(val prayerKey: String, val type: SunnahType, val rakats: Int, val rewardPoints: Int, val description: String) {
+data class Sunnah(
+    val prayerKey: String,
+    val type: SunnahType,
+    val rakats: Int,
+    val rewardPoints: Int,
+    val description: String,
+    /** سنة مستحبة غير مؤكدة (مثل قبلية العصر): تُعرض بوسم «مستحبة». */
+    val recommendedOnly: Boolean = false,
+) {
     /** مفتاح التسجيل في dailySunnah والمكافأة، كما في 1.3.1. */
     val entryKey: String get() = "$prayerKey:${type.key}"
     fun rewardId(date: LocalDate): String = "sunnah_${date}_${prayerKey}_${type.key}"
@@ -36,7 +44,8 @@ class SunanContent private constructor(private val sunan: Map<String, List<Sunna
                 types.jsonObject.mapNotNull { (t, v) ->
                     val type = SunnahType.of(t) ?: return@mapNotNull null
                     val o = v.jsonObject
-                    Sunnah(prayer, type, o.getValue("rakats").jsonPrimitive.int, o.getValue("rewardPoints").jsonPrimitive.int, o.getValue("description").jsonPrimitive.content)
+                    Sunnah(prayer, type, o.getValue("rakats").jsonPrimitive.int, o.getValue("rewardPoints").jsonPrimitive.int, o.getValue("description").jsonPrimitive.content,
+                        (o["recommendedOnly"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true")
                 }
             }
             val fadl = (root["fadl"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content }.orEmpty()

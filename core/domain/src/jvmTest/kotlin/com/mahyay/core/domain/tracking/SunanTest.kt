@@ -18,6 +18,16 @@ class SunanTest {
         assertTrue(c.forPrayer("asr").isEmpty())
     }
 
+    @Test fun bundledContentAfterReview() {
+        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/prayers/sunan-1.3.1.json").readText()
+        val c = SunanContent.parse(raw)
+        val dhuhr = c.forPrayer("dhuhr")
+        assertEquals(listOf(4, 2), dhuhr.map { it.rakats })
+        assertTrue(dhuhr[1].description.contains("1180"))
+        assertTrue(c.forPrayer("asr").single().recommendedOnly)
+        assertEquals(6, c.all.size)
+    }
+
     @Test fun legacyKeys() {
         val s = SunanContent.parse(raw).forPrayer("fajr").single()
         assertEquals("fajr:pre", s.entryKey)
