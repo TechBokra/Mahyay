@@ -9,6 +9,12 @@ db = firestore.Client()
 for doc_id, change in EDITS.items():
     ref = db.collection("occasions").document(doc_id)
     print("BEFORE", doc_id, json.dumps(ref.get().to_dict(), ensure_ascii=False, default=str))
+    d = ref.get().to_dict()["description"]
+    if doc_id == "sV347ZAJnJa7gfciuBjo":
+        change["description"] = d[d.index("ربيع الأول – السنة"):]
+    else:
+        change["description"] = d[:d.index("\r\n\r\nليلة النصف")]
+    print("NEWDESC", doc_id, json.dumps(change["description"], ensure_ascii=False))
     if "--write" in sys.argv:
         ref.update(change)
         print("AFTER ", doc_id, json.dumps(ref.get().to_dict(), ensure_ascii=False, default=str))
