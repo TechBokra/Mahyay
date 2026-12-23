@@ -437,7 +437,7 @@ private fun PartCard(
                         val page = MadinahIndex.page(AyahRef(span.surah, span.from))
                         val range = if (span.from == span.to) arabicDigits(span.from) else arabicDigits(span.from) + "–" + arabicDigits(span.to)
                         Text(
-                            names.getOrElse(span.surah - 1) { "" } + " " + range + "  ·  " + pageWord + " " + arabicDigits(page),
+                            names.getOrElse(span.surah - 1) { "" } + " " + range + "  —  " + pageWord + " " + arabicDigits(page),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }

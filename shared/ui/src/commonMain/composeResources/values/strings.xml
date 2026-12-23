@@ -496,9 +496,9 @@
     <string name="settings_account_section">الحساب</string>
     <string name="settings_account_open">الحساب واستعادة بيانات الإصدار السابق</string>
     <string name="track_title">سجّل صلواتك اليوم</string>
-    <string name="track_early">مبكراً</string>
+    <string name="track_early">في أول الوقت</string>
     <string name="track_on_time">في وقتها</string>
-    <string name="track_late">متأخراً</string>
+    <string name="track_late">قضاء</string>
     <string name="track_missed">فاتتني</string>
     <string name="track_not_yet">لم يدخل وقتها بعد</string>
     <string name="track_points_added">+%1$d نقطة</string>
@@ -510,7 +510,7 @@
     <string name="stats_range_7">7 أيام</string>
     <string name="stats_range_30">30 يوماً</string>
     <string name="stats_prayers_done">صلوات أدّيتها: %1$d</string>
-    <string name="stats_on_time">في وقتها أو مبكراً: %1$d٪ مما سجّلت</string>
+    <string name="stats_on_time">في أول الوقت أو في وقتها: %1$d٪ مما سجّلت</string>
     <string name="stats_pages">صفحات قرآن: %1$d</string>
     <string name="stats_active_days">أيام فيها نشاط: %1$d من %2$d</string>
     <string name="stats_points_total">مجموع نقاطك: %1$d</string>
@@ -559,8 +559,12 @@
     <string name="mushaf_bookmark_here">علامة الوقوف هنا</string>
     <string name="mushaf_prev_page">الصفحة السابقة</string>
     <string name="mushaf_next_page">الصفحة التالية</string>
-    <string name="sunnah_pre">القبلية · %1$s ركعات</string>
-    <string name="sunnah_post">البعدية · %1$s ركعات</string>
+    <string name="rakaa_one">ركعة واحدة</string>
+    <string name="rakaa_two">ركعتان</string>
+    <string name="rakaa_few">%1$s ركعات</string>
+    <string name="rakaa_many">%1$s ركعة</string>
+    <string name="sunnah_pre">القبلية: %1$s</string>
+    <string name="sunnah_post">البعدية: %1$s</string>
     <string name="sunnah_evidence">الدليل</string>
     <string name="sunnah_recommended">مستحبة</string>
     <string name="account_delete">طلب حذف الحساب</string>
@@ -577,8 +581,8 @@
     <string name="nawafil_tab_sadaqah">الصدقة</string>
     <string name="nawafil_tab_zikr">الذكر</string>
     <string name="nawafil_time_line">الوقت: %1$s</string>
-    <string name="nawafil_min_line">أقلها: %1$s ركعات</string>
-    <string name="nawafil_preferred_line">الأفضل: %1$s ركعات</string>
+    <string name="nawafil_min_line">أقلها: %1$s</string>
+    <string name="nawafil_preferred_line">الأفضل: %1$s</string>
     <string name="nawafil_rakaa_line">عدد الركعات: %1$s</string>
     <string name="nawafil_count_line">عدد المرات: %1$s</string>
     <string name="nawafil_mark_done">أنجزته اليوم</string>
@@ -600,7 +604,7 @@
     <string name="today_continue_title">استكمل القراءة</string>
     <string name="today_continue_start">لم تضع علامة وقوف بعد. افتح المصحف وابدأ من حيث تريد.</string>
     <string name="today_continue_open">افتح الصفحة %1$s</string>
-    <string name="today_juz">الجزء %1$s · صفحة %2$s من ٦٠٤</string>
+    <string name="today_juz">الجزء %1$s — صفحة %2$s من ٦٠٤</string>
     <string name="today_continue_page">صفحة %1$s</string>
     <string name="today_prayers_title">صلوات اليوم</string>
     <string name="today_prayers_count">%1$s من ٥</string>
@@ -614,7 +618,7 @@
     <string name="nav_worship">العبادات</string>
     <string name="nav_more">المزيد</string>
     <string name="hub_quran_title">القرآن الكريم</string>
-    <string name="hub_quran_subtitle">المصحف بصفحاته ٦٠٤ · طبعة المدينة</string>
+    <string name="hub_quran_subtitle">المصحف بصفحاته ٦٠٤ — طبعة المدينة</string>
     <string name="hub_worship_title">العبادات</string>
     <string name="hub_worship_subtitle">الأذكار والنوافل وأهدافك</string>
     <string name="hub_more_title">المزيد</string>
@@ -661,8 +665,8 @@
     <string name="sunnah_section">السنن الرواتب</string>
     <string name="fadl_title">فضل الصلاة</string>
     <string name="prayer_settings_title">إعدادات الأذان والموقع</string>
-    <string name="sunnah_chip_pre">قبلية %1$s</string>
-    <string name="sunnah_chip_post">بعدية %1$s</string>
+    <string name="sunnah_chip_pre">قبلية: %1$s</string>
+    <string name="sunnah_chip_post">بعدية: %1$s</string>
     <string name="today_points_guest">سجّل الدخول لترى نقاطك وسلسلتك</string>
     <string name="index_page_short">ص %1$d</string>
     <string name="today_is">اليوم: %1$s</string>
