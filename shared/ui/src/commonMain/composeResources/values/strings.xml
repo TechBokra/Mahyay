@@ -36,6 +36,11 @@
     <string name="minute_few">%1$s دقائق</string>
     <string name="minute_many">%1$s دقيقة</string>
     <string name="prayer_settings_open">الموقع وطريقة الحساب وصوت الأذان</string>
+    <string name="index_bookmark_at">علامة الوقوف: صفحة %1$d</string>
+    <string name="occasions_upcoming_title">المناسبات القادمة</string>
+    <string name="occasion_in">بعد %1$s</string>
+    <string name="occasions_open_calendar">التقويم الهجري</string>
+    <string name="whole_month">شهر</string>
     <string name="today_my_location">موقعي</string>
     <string name="today_open_settings">الإعدادات</string>
     <string name="hijri_date">%1$d %2$s %3$d هـ</string>

@@ -114,7 +114,7 @@ fun WorshipHub(platform: MahyayPlatform, onOpenAdhkar: () -> Unit, onOpenNawafil
 
 /** قسم «المزيد»: الحساب والإعدادات والتقويم، وروابط الخصوصية والشروط. */
 @Composable
-fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings: () -> Unit, onOpenCalendar: () -> Unit, onOpenAdmin: () -> Unit) {
+fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings: () -> Unit, onOpenCalendar: () -> Unit, onOpenAdmin: () -> Unit, onOpenLegal: (terms: Boolean) -> Unit = {}) {
     val user by platform.account.user.collectAsState()
     var isAdmin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(user?.uid) { isAdmin = user != null && platform.account.loadProfile()?.isAdmin == true }
@@ -145,19 +145,19 @@ fun MoreHub(platform: MahyayPlatform, onOpenAccount: () -> Unit, onOpenSettings:
         if (isAdmin) {
             HubTile(Res.drawable.ic_settings, stringResource(Res.string.admin_title), stringResource(Res.string.admin_tile_body), true, Modifier.fillMaxWidth(), onOpenAdmin)
         }
-        LegalLinks(platform)
+        LegalLinks(onOpenLegal)
     }
 }
 
 /** روابط سياسة الخصوصية وشروط الاستخدام (يشترط Google Play إتاحتها من داخل التطبيق). */
 @Composable
-internal fun LegalLinks(platform: MahyayPlatform) {
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+internal fun LegalLinks(onOpenLegal: (terms: Boolean) -> Unit) {
+    // داخل التطبيق نفسه (قرار صاحب المنتج 2026-12-23)، بالنص المنشور على الموقع.
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        TextButton(onClick = { uri.openUri(platform.legalBaseUrl + "privacy.html") }) {
+        TextButton(onClick = { onOpenLegal(false) }) {
             Text(stringResource(Res.string.privacy_policy), style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = { uri.openUri(platform.legalBaseUrl + "terms.html") }) {
+        TextButton(onClick = { onOpenLegal(true) }) {
             Text(stringResource(Res.string.terms_of_use), style = MaterialTheme.typography.bodySmall)
         }
     }

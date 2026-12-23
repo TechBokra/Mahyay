@@ -91,6 +91,8 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
                 "admin" -> AdminScreen(platform, onBack = ::back)
+                "privacy" -> LegalScreen(terms = false, onBack = ::back)
+                "terms" -> LegalScreen(terms = true, onBack = ::back)
                 else -> LaunchedEffect(current) { screen = null }
             }
             return@MahyayTheme
@@ -124,6 +126,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenSettings = { open("settings") },
                         onOpenCalendar = { open("calendar") },
                         onOpenAdmin = { open("admin") },
+                        onOpenLegal = { terms -> open(if (terms) "terms" else "privacy") },
                     )
                     else -> TodayScreen(
                         platform,

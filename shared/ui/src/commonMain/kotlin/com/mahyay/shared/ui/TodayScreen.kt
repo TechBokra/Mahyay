@@ -62,6 +62,10 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.whole_month
+import com.mahyay.shared.ui.res.occasions_open_calendar
+import com.mahyay.shared.ui.res.occasion_in
+import com.mahyay.shared.ui.res.occasions_upcoming_title
 import com.mahyay.shared.ui.res.ic_settings
 import com.mahyay.shared.ui.res.today_open_settings
 import com.mahyay.shared.ui.res.today_my_location
@@ -196,6 +200,7 @@ fun TodayScreen(
         TodayPrayers(platform, date, tick, now, onOpenPrayer)
         AdhkarTodayCard(platform, now, onOpenAdhkar)
         PointsStrip(platform, onOpenStats)
+        UpcomingOccasionsCard(platform, date, tick, onOpenCalendar)
         Spacer(Modifier.height(8.dp))
             }
         }
@@ -325,18 +330,8 @@ private fun DateCard(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpe
                 .firstNotNullOfOrNull { r -> r.ids.firstOrNull { it in NOTABLE }?.let { it to date.daysUntil(r.date) } }
         }
         val todayLabel = todayIds.firstOrNull { it in NOTABLE } ?: todayIds.firstOrNull()
-        val nextOccasion = remember(date, tick) {
-            com.mahyay.core.domain.occasions.Occasions.upcoming(OccasionsCache.load(platform), date, platform.hijriCalendar, platform.hijriOffset)
-                .firstOrNull { it.daysLeft <= 60 }
-        }
         val lines = buildList<@Composable () -> Unit> {
             if (todayLabel != null && !hijri.isRamadan) add { NoteLine(stringResource(Res.string.today_is, dayIdName(todayLabel)), stringResource(Res.string.today_voluntary_fast), gold = true) }
-            if (nextOccasion != null) add {
-                NoteLine(
-                    nextOccasion.occasion.name,
-                    if (nextOccasion.daysLeft == 0) stringResource(Res.string.occasion_today) else stringResource(Res.string.today_ramadan_in, nextOccasion.daysLeft),
-                )
-            }
             if (upcoming != null && upcoming.first != todayLabel) add { NoteLine(dayIdName(upcoming.first), stringResource(Res.string.today_ramadan_in, upcoming.second)) }
             if (daysToRamadan != null) add { NoteLine(stringResource(Res.string.today_ramadan_label, hijri.year + if (hijri.month >= 9) 1 else 0), stringResource(Res.string.today_ramadan_in, daysToRamadan)) }
         }
@@ -568,4 +563,57 @@ private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
             TextButton(onClick = onOpenStats) { Text(stringResource(Res.string.today_stats_link)) }
         }
     }
+}
+
+/**
+ * المناسبات القادمة أسفل الرئيسية كما في 1.3.1: أقرب أربع، لكل منها موعدها الهجري والمدة المتبقية،
+ * وتفتح تفاصيلها (الوصف والدليل والمصدر) بلمسة.
+ */
+@Composable
+private fun UpcomingOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick: Int, onOpenCalendar: () -> Unit) {
+    val items = remember(today, tick) {
+        com.mahyay.core.domain.occasions.Occasions.upcoming(OccasionsCache.load(platform), today, platform.hijriCalendar, platform.hijriOffset).take(4)
+    }
+    if (items.isEmpty()) return
+    var open by remember { mutableStateOf<com.mahyay.core.domain.occasions.UpcomingOccasion?>(null) }
+    val hMonths = org.jetbrains.compose.resources.stringArrayResource(Res.array.hijri_months)
+    val scheme = MaterialTheme.colorScheme
+    SectionCard {
+        CardTitle(stringResource(Res.string.occasions_upcoming_title))
+        items.forEach { u ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { open = u }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // بطاقة التاريخ: اليوم الهجري فوق اسم الشهر، أو كلمة «شهر» للمناسبة الممتدة شهراً.
+                Column(
+                    Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(scheme.primary.copy(alpha = 0.12f))
+                        .starPattern(scheme.primary, cell = 20.dp, alpha = 0.10f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        u.occasion.hijriDay?.let { ar(it) } ?: stringResource(Res.string.whole_month),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.primary,
+                    )
+                    Text(hMonths.getOrElse(u.occasion.hijriMonth - 1) { "" }, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(u.occasion.name, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                    if (u.occasion.description.isNotBlank()) {
+                        Text(u.occasion.description.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim(), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (u.daysLeft == 0) stringResource(Res.string.occasion_today) else stringResource(Res.string.occasion_in, daysText(u.daysLeft)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (u.daysLeft <= 7) scheme.tertiary else scheme.onSurfaceVariant,
+                )
+            }
+        }
+        TextButton(onClick = onOpenCalendar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.occasions_open_calendar)) }
+    }
+    open?.let { OccasionDialog(it) { open = null } }
 }
