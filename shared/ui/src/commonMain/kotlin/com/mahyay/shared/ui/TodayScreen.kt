@@ -1,112 +1,143 @@
 package com.mahyay.shared.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mahyay.core.content.AyahRef
+import com.mahyay.core.content.QuranIndex
+import com.mahyay.core.content.QuranText
+import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.Hijri
+import com.mahyay.core.domain.tracking.trackingKey
+import com.mahyay.core.domain.account.UserProfile
+import com.mahyay.core.domain.tracking.LocalPrayerLog
+import com.mahyay.core.domain.tracking.PrayerStatus
+import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
-import com.mahyay.shared.ui.res.nawafil_card_body
-import com.mahyay.shared.ui.res.nawafil_title
-import com.mahyay.shared.ui.res.hifz_card_left
-import com.mahyay.shared.ui.res.hifz_card_all_done
-import com.mahyay.shared.ui.res.hifz_today
 import com.mahyay.shared.ui.res.adhan_card_bad
 import com.mahyay.shared.ui.res.adhan_card_warn
-import com.mahyay.shared.ui.res.coming_soon
+import com.mahyay.shared.ui.res.amiri_quran
+import com.mahyay.shared.ui.res.app_name
 import com.mahyay.shared.ui.res.dev_build_badge
-import com.mahyay.shared.ui.res.goals_card_body
-import com.mahyay.shared.ui.res.goals_title
 import com.mahyay.shared.ui.res.gregorian_date
-import com.mahyay.shared.ui.res.stats_card_body
-import com.mahyay.shared.ui.res.stats_title
+import com.mahyay.shared.ui.res.gregorian_months
+import com.mahyay.shared.ui.res.hijri_date
+import com.mahyay.shared.ui.res.hijri_months
+import com.mahyay.shared.ui.res.ic_beads
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.ic_calendar
+import com.mahyay.shared.ui.res.ic_check
+import com.mahyay.shared.ui.res.ic_clock
+import com.mahyay.shared.ui.res.ic_compass
+import com.mahyay.shared.ui.res.ic_pin
 import com.mahyay.shared.ui.res.khatma_card_done
 import com.mahyay.shared.ui.res.khatma_card_finished
 import com.mahyay.shared.ui.res.khatma_card_left
 import com.mahyay.shared.ui.res.khatma_card_none
 import com.mahyay.shared.ui.res.khatma_title
-import com.mahyay.shared.ui.res.gregorian_months
-import com.mahyay.shared.ui.res.hijri_date
-import com.mahyay.shared.ui.res.hijri_months
+import com.mahyay.shared.ui.res.logo_description
+import com.mahyay.shared.ui.res.mahyay_logo
 import com.mahyay.shared.ui.res.next_prayer
-import com.mahyay.shared.ui.res.next_prayer_line
 import com.mahyay.shared.ui.res.next_prayer_remaining
-import com.mahyay.shared.ui.res.section_log_body
-import com.mahyay.shared.ui.res.section_log_title
-import com.mahyay.shared.ui.res.section_wird_body
-import com.mahyay.shared.ui.res.status_bad
-import com.mahyay.shared.ui.res.status_ok
-import com.mahyay.shared.ui.res.status_warn
-import com.mahyay.shared.ui.res.today_greeting
-import com.mahyay.shared.ui.res.section_listen_body
-import com.mahyay.shared.ui.res.section_mushaf_body
-import com.mahyay.shared.ui.res.section_mushaf_title
-import com.mahyay.shared.ui.res.section_listen_title
-import com.mahyay.shared.ui.res.today_subtitle
-import com.mahyay.shared.ui.res.settings_title
-import com.mahyay.shared.ui.res.today_title
-import com.mahyay.shared.ui.res.web_badge
 import com.mahyay.shared.ui.res.pick_city_prompt
-import com.mahyay.shared.ui.res.privacy_policy
-import com.mahyay.shared.ui.res.terms_of_use
+import com.mahyay.shared.ui.res.quick_adhkar
+import com.mahyay.shared.ui.res.quick_khatma
+import com.mahyay.shared.ui.res.quick_mushaf
+import com.mahyay.shared.ui.res.quick_qibla
+import com.mahyay.shared.ui.res.surah_names
+import com.mahyay.shared.ui.res.today_continue_open
+import com.mahyay.shared.ui.res.today_continue_page
+import com.mahyay.shared.ui.res.today_continue_start
+import com.mahyay.shared.ui.res.today_continue_title
+import com.mahyay.shared.ui.res.today_juz
+import com.mahyay.shared.ui.res.today_monday_thursday
+import com.mahyay.shared.ui.res.today_points
+import com.mahyay.shared.ui.res.today_prayers_count
+import com.mahyay.shared.ui.res.today_prayers_title
+import com.mahyay.shared.ui.res.today_ramadan_in
+import com.mahyay.shared.ui.res.today_ramadan_label
+import com.mahyay.shared.ui.res.today_stats_link
+import com.mahyay.shared.ui.res.today_streak
+import com.mahyay.shared.ui.res.today_streak_label
+import com.mahyay.shared.ui.res.today_white_days
+import com.mahyay.shared.ui.res.today_voluntary_fast
+import com.mahyay.shared.ui.res.web_badge
 import com.mahyay.shared.ui.res.weekdays
+import com.mahyay.shared.ui.res.ayah_ref_anam_162
 import kotlinx.coroutines.delay
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
+import kotlin.time.Instant
 
-private val todaySections: List<Pair<StringResource, StringResource>> = listOf(
-    Res.string.section_log_title to Res.string.section_log_body,
-)
+internal const val PREF_BOOKMARK_PAGE = "mushaf.bookmark"
+internal const val PREF_LAST_PAGE = "mushaf.page"
 
-/** شاشة «اليوم»: التاريخان، والصلاة القادمة، وأقسام قادمة. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** آية الأنعام 162 التي منها اسم التطبيق: تُقرأ من نص المصحف نفسه (Tanzil)، لا تُكتب في الكود. */
+private val NAME_AYAH = AyahRef(6, 162)
+
+/** شاشة «اليوم»: الهوية، والتاريخان، والصلاة القادمة، والوصول السريع، والتقدّم. */
 @Composable
 fun TodayScreen(
     platform: MahyayPlatform,
     onOpenPrayer: () -> Unit,
-    onOpenListen: () -> Unit,
     onOpenMushaf: () -> Unit,
-    onOpenHifz: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenKhatma: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenQibla: () -> Unit,
     onOpenStats: () -> Unit,
-    onOpenGoals: () -> Unit,
-    onOpenNawafil: () -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -120,234 +151,338 @@ fun TodayScreen(
     val zone = platform.displayZone()
     val date = now.toLocalDateTime(zone).date
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(Res.string.today_title), modifier = Modifier.semantics { heading() }) },
-                actions = { androidx.compose.material3.TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.settings_title)) } },
+    PageColumn(modifier) {
+        TodayHeader(platform, onOpenPrayer)
+        NameAyah()
+        DateCard(platform, date, tick, onOpenCalendar)
+        var located by remember { mutableStateOf(platform.location != null) }
+        if (!located && !platform.fallbackToCairo) {
+            Text(stringResource(Res.string.pick_city_prompt), style = MaterialTheme.typography.titleMedium)
+            LocationSection(platform) { located = platform.location != null }
+        } else {
+            RamadanCard(platform, now, tick)
+            NextPrayerHero(platform, now, tick, onOpenPrayer)
+        }
+        QuickActions(onOpenMushaf, onOpenQibla, onOpenAdhkar, onOpenKhatma)
+        ContinueReading(platform, date, tick, onOpenMushaf, onOpenKhatma)
+        TodayPrayers(platform, date, tick, now, onOpenPrayer)
+        AdhkarTodayCard(platform, now, onOpenAdhkar)
+        PointsStrip(platform, onOpenStats)
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun TodayHeader(platform: MahyayPlatform, onOpenPrayer: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painterResource(Res.drawable.mahyay_logo),
+            contentDescription = stringResource(Res.string.logo_description),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            stringResource(Res.string.app_name),
+            fontFamily = FontFamily(Font(Res.font.amiri_quran)),
+            fontSize = 26.sp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        val badge = when {
+            platform.isWeb -> Res.string.web_badge
+            platform.isDevBuild -> Res.string.dev_build_badge
+            else -> null
+        }
+        if (badge != null) {
+            Text(stringResource(badge), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+        }
+        val city = remember(platform.cityId) { Cities.byId(platform.cityId) }
+        if (city != null) {
+            AssistChip(
+                onClick = onOpenPrayer,
+                label = { Text(city.nameAr) },
+                leadingIcon = { Icon(painterResource(Res.drawable.ic_pin), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
+                shape = RoundedCornerShape(18.dp),
             )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(Res.string.today_greeting), style = MaterialTheme.typography.headlineSmall)
-                        // في الويب تُحمَّل الموارد بعد أول رسم، فالقوائم قد تكون فارغة لحظة: لا فهرسة مباشرة.
-                        val weekdays = stringArrayResource(Res.array.weekdays)
-                        val months = stringArrayResource(Res.array.gregorian_months)
-                        Text(
-                            stringResource(
-                                Res.string.gregorian_date,
-                                weekdays.getOrElse(date.dayOfWeek.ordinal) { "" },
-                                date.day,
-                                months.getOrElse(date.month.number - 1) { "" },
-                                date.year,
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        val hijri = remember(date, tick) { Hijri.forDate(platform.hijriCalendar, date, platform.hijriOffset) }
-                        val hMonths = stringArrayResource(Res.array.hijri_months)
-                        Text(
-                            stringResource(Res.string.hijri_date, hijri.day, hMonths.getOrElse(hijri.month - 1) { "" }, hijri.year),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    val badge = when {
-                        platform.isWeb -> Res.string.web_badge
-                        platform.isDevBuild -> Res.string.dev_build_badge
-                        else -> null
-                    }
-                    if (badge != null) {
-                        Spacer(Modifier.width(8.dp))
-                        AssistChip(onClick = {}, label = { Text(stringResource(badge)) })
-                    }
-                }
+        }
+    }
+}
+
+@OptIn(ExperimentalResourceApi::class)
+@Composable
+private fun NameAyah() {
+    var text by remember { mutableStateOf(MushafText.text) }
+    LaunchedEffect(Unit) {
+        if (text == null) {
+            val loaded = QuranText.parse(Res.readBytes("files/quran/quran-uthmani.txt").decodeToString())
+            MushafText.text = loaded
+            text = loaded
+        }
+    }
+    val ayah = text?.ayah(NAME_AYAH) ?: return
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(scheme.surfaceContainerHigh)
+            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "\uFD3F${ayah.text}\uFD3E",
+            fontFamily = FontFamily(Font(Res.font.amiri_quran)),
+            fontSize = 20.sp,
+            lineHeight = 36.sp,
+            textAlign = TextAlign.Center,
+            color = scheme.primary,
+        )
+        Text(stringResource(Res.string.ayah_ref_anam_162), style = MaterialTheme.typography.labelMedium, color = scheme.secondary)
+    }
+}
+
+@Composable
+private fun DateCard(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpen: () -> Unit) {
+    val hijri = remember(date, tick) { Hijri.forDate(platform.hijriCalendar, date, platform.hijriOffset) }
+    val hMonths = stringArrayResource(Res.array.hijri_months)
+    val weekdays = stringArrayResource(Res.array.weekdays)
+    val months = stringArrayResource(Res.array.gregorian_months)
+    val daysToRamadan = remember(date, tick) {
+        if (hijri.isRamadan) null
+        else (1..360).firstOrNull { Hijri.forDate(platform.hijriCalendar, date.plus(it, DateTimeUnit.DAY), platform.hijriOffset).let { h -> h.month == 9 && h.day == 1 } }
+    }
+    SectionCard(onClick = onOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(Res.string.today_subtitle),
+                    stringResource(Res.string.hijri_date, hijri.day, hMonths.getOrElse(hijri.month - 1) { "" }, hijri.year),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    stringResource(
+                        Res.string.gregorian_date,
+                        weekdays.getOrElse(date.dayOfWeek.ordinal) { "" },
+                        date.day,
+                        months.getOrElse(date.month.number - 1) { "" },
+                        date.year,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                // الويب بلا موقع: لا رقم يُعرض، بل يُطلب اختيار المدينة هنا مباشرة.
-                var located by remember { mutableStateOf(platform.location != null) }
-                if (!located && !platform.fallbackToCairo) {
-                    Text(stringResource(Res.string.pick_city_prompt), style = MaterialTheme.typography.titleMedium)
-                    LocationSection(platform) { located = platform.location != null }
-                } else {
-                    RamadanCard(platform, now, tick)
-                    NextPrayerCard(platform, now, tick, onOpenPrayer)
-                }
-                AdhkarTodayCard(platform, now, onOpenAdhkar)
-                Card(onClick = onOpenStats, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(Res.string.stats_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(Res.string.stats_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            }
+            IconTile(Res.drawable.ic_calendar)
+        }
+        val todayNote = when {
+            hijri.isRamadan -> null
+            hijri.day in 13..15 -> stringResource(Res.string.today_white_days)
+            date.dayOfWeek == DayOfWeek.MONDAY || date.dayOfWeek == DayOfWeek.THURSDAY -> stringResource(Res.string.today_monday_thursday)
+            else -> null
+        }
+        if (todayNote != null || daysToRamadan != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.surfaceVariant))
+                if (todayNote != null) NoteLine(todayNote, stringResource(Res.string.today_voluntary_fast), gold = true)
+                if (daysToRamadan != null) NoteLine(stringResource(Res.string.today_ramadan_label, hijri.year + if (hijri.month >= 9) 1 else 0), stringResource(Res.string.today_ramadan_in, daysToRamadan))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoteLine(text: String, trailing: String, gold: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (gold) scheme.tertiary else scheme.primary))
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(trailing, style = MaterialTheme.typography.bodySmall, color = if (gold) scheme.primary else scheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun NextPrayerHero(platform: MahyayPlatform, now: Instant, tick: Int, onOpen: () -> Unit) {
+    val zone = platform.displayZone()
+    val minute = now.epochSeconds / 60
+    val next = remember(minute, tick) { platform.nextPrayer(now) }
+    val times = remember(minute, tick) { platform.dayTimes(now.toLocalDateTime(zone).date) }
+    val level = remember(tick) { platform.adhanStatus() }
+    val onHero = Color.White
+    val soft = Color(0xFFCFE8DD)
+    Surface(onClick = onOpen, shape = RoundedCornerShape(24.dp), color = heroColor(), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (next != null) {
+                val (prayer, at) = next
+                val mins = (at - now).inWholeMinutes.coerceAtLeast(0)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.next_prayer), style = MaterialTheme.typography.bodySmall, color = soft)
+                        Text(prayerName(prayer), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = onHero)
+                        Text(
+                            stringResource(Res.string.next_prayer_remaining, (mins / 60).toInt(), (mins % 60).toInt()),
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MahyayGoldLight,
+                        )
                     }
+                    Text(formatTime(at, zone), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = onHero)
                 }
-                Card(onClick = onOpenNawafil, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(Res.string.nawafil_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(Res.string.nawafil_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-                if (platform.account.available) {
-                    Card(onClick = onOpenGoals, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(Res.string.goals_title), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(Res.string.goals_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                if (times != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Prayer.adhanPrayers.forEach { p ->
+                            val current = p == prayer
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .background(if (current) Color.White else Color.Transparent).padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(prayerName(p), style = MaterialTheme.typography.labelSmall, color = if (current) MahyayGreen else soft)
+                                Text(formatTime(times[p], zone).substringBefore(' '), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (current) MahyayGreen else onHero)
+                            }
                         }
                     }
                 }
-                val khatma = remember(tick, date) { khatmaToday(platform) }
-                Card(onClick = onOpenKhatma, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(Res.string.khatma_title), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            when {
-                                khatma == null -> stringResource(Res.string.khatma_card_none)
-                                khatma.finished -> stringResource(Res.string.khatma_card_finished)
-                                khatma.leftToday == 0 -> stringResource(Res.string.khatma_card_done)
-                                else -> stringResource(Res.string.khatma_card_left, khatma.leftToday)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-                val hifzLeft = remember(tick, date) { hifzLeftToday(platform) }
-                Card(onClick = onOpenHifz, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(Res.string.hifz_today), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            when (hifzLeft) {
-                                null -> stringResource(Res.string.section_wird_body)
-                                0 -> stringResource(Res.string.hifz_card_all_done)
-                                else -> stringResource(Res.string.hifz_card_left, hifzLeft)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-                Card(onClick = onOpenMushaf, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(Res.string.section_mushaf_title), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(Res.string.section_mushaf_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-                Card(onClick = onOpenListen, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(Res.string.section_listen_title), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(Res.string.section_listen_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-                todaySections.forEach { (title, body) -> ComingSoonCard(title, body) }
-                LegalLinks(platform)
             }
-        }
-    }
-}
-
-@Composable
-private fun NextPrayerCard(platform: MahyayPlatform, now: kotlin.time.Instant, tick: Int, onOpen: () -> Unit) {
-    val minute = now.epochSeconds / 60
-    val next = remember(minute, tick) { platform.nextPrayer(now) }
-    val level = remember(tick) { platform.adhanStatus() }
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(level)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.next_prayer), style = MaterialTheme.typography.labelLarge)
-                if (next != null) {
-                    val (prayer, at) = next
-                    val mins = ((at - now).inWholeMinutes).coerceAtLeast(0)
-                    Text(
-                        stringResource(Res.string.next_prayer_line, prayerName(prayer), formatTime(at, platform.displayZone())),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    Text(
-                        stringResource(Res.string.next_prayer_remaining, (mins / 60).toInt(), (mins % 60).toInt()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                if (level != StatusLevel.OK) {
-                    Text(
-                        stringResource(if (level == StatusLevel.WARN) Res.string.adhan_card_warn else Res.string.adhan_card_bad),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ComingSoonCard(title: StringResource, body: StringResource) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (level != StatusLevel.OK) {
                 Text(
-                    stringResource(Res.string.coming_soon),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
+                    stringResource(if (level == StatusLevel.WARN) Res.string.adhan_card_warn else Res.string.adhan_card_bad),
+                    style = MaterialTheme.typography.bodySmall, color = MahyayGoldLight,
                 )
             }
-            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
 
 @Composable
-fun StatusDot(level: StatusLevel, modifier: Modifier = Modifier) {
-    val (color, label) = when (level) {
-        StatusLevel.OK -> Color(0xFF2E7D32) to stringResource(Res.string.status_ok)
-        StatusLevel.WARN -> Color(0xFFF9A825) to stringResource(Res.string.status_warn)
-        StatusLevel.BAD -> Color(0xFFC62828) to stringResource(Res.string.status_bad)
+private fun QuickActions(onMushaf: () -> Unit, onQibla: () -> Unit, onAdhkar: () -> Unit, onKhatma: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuickAction(Res.drawable.ic_book, stringResource(Res.string.quick_mushaf), false, Modifier.weight(1f), onMushaf)
+        QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f), onQibla)
+        QuickAction(Res.drawable.ic_beads, stringResource(Res.string.quick_adhkar), true, Modifier.weight(1f), onAdhkar)
+        QuickAction(Res.drawable.ic_clock, stringResource(Res.string.quick_khatma), true, Modifier.weight(1f), onKhatma)
     }
-    Surface(
-        color = color,
-        shape = CircleShape,
-        modifier = modifier
-            .size(14.dp)
-            .semantics { contentDescription = label },
-    ) {}
 }
 
-/** روابط سياسة الخصوصية وشروط الاستخدام (يشترط Google Play إتاحتها من داخل التطبيق). */
 @Composable
-private fun LegalLinks(platform: MahyayPlatform) {
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        androidx.compose.material3.TextButton(onClick = { uri.openUri(platform.legalBaseUrl + "privacy.html") }) {
-            Text(stringResource(Res.string.privacy_policy), style = MaterialTheme.typography.bodySmall)
+private fun QuickAction(icon: org.jetbrains.compose.resources.DrawableResource, label: String, gold: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = modifier) {
+        Column(Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            IconTile(icon, gold)
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
-        androidx.compose.material3.TextButton(onClick = { uri.openUri(platform.legalBaseUrl + "terms.html") }) {
-            Text(stringResource(Res.string.terms_of_use), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpenMushaf: () -> Unit, onOpenKhatma: () -> Unit) {
+    val page = remember(tick) {
+        (platform.readPref(PREF_BOOKMARK_PAGE) ?: platform.readPref(PREF_LAST_PAGE))?.toIntOrNull()?.takeIf { it in 1..604 }
+    }
+    val khatma = remember(tick, date) { khatmaToday(platform) }
+    val names = stringArrayResource(Res.array.surah_names)
+    SectionCard {
+        CardTitle(
+            stringResource(Res.string.today_continue_title),
+            when {
+                khatma == null -> stringResource(Res.string.khatma_card_none)
+                khatma.finished -> stringResource(Res.string.khatma_card_finished)
+                khatma.leftToday == 0 -> stringResource(Res.string.khatma_card_done)
+                else -> stringResource(Res.string.khatma_card_left, khatma.leftToday)
+            },
+        )
+        if (page != null) {
+            val first = remember(page) { QuranIndex.pageRange(page).first }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(width = 56.dp, height = 72.dp).clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(ar(page), fontFamily = FontFamily(Font(Res.font.amiri_quran)), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(names.getOrElse(first.surah - 1) { "" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(Res.string.today_juz, ar(QuranIndex.juz(first)), ar(page)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ProgressBar(page / 604f)
+                }
+            }
+            Button(onClick = onOpenMushaf) { Text(stringResource(Res.string.today_continue_open, ar(page))) }
+        } else {
+            Text(stringResource(Res.string.today_continue_start), style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onOpenMushaf) { Text(stringResource(Res.string.quick_mushaf)) }
+                OutlinedButton(onClick = onOpenKhatma) { Text(stringResource(Res.string.khatma_title)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayPrayers(platform: MahyayPlatform, date: LocalDate, tick: Int, now: Instant, onOpen: () -> Unit) {
+    val account = platform.account
+    val user by account.user.collectAsState()
+    var statuses by remember(date, tick) { mutableStateOf(LocalPrayerLog.decode(platform.readPref(PREF_PRAYER_LOG)).statuses(date)) }
+    LaunchedEffect(user?.uid, date, tick) {
+        if (user != null) account.loadProfile()?.dailyPrayers?.get(date)?.let { remote ->
+            statuses = remote.mapNotNull { (k, v) -> PrayerStatus.of(v)?.let { k to it } }.toMap() + statuses.filterKeys { it !in remote }
+        }
+    }
+    val times = remember(date, tick) { platform.dayTimes(date) }
+    val zone = platform.displayZone()
+    val done = statuses.values.count { it != PrayerStatus.MISSED }
+    val scheme = MaterialTheme.colorScheme
+    SectionCard(onClick = onOpen) {
+        CardTitle(stringResource(Res.string.today_prayers_title), stringResource(Res.string.today_prayers_count, ar(done)))
+        Row {
+            Prayer.adhanPrayers.forEach { p ->
+                val status = p.trackingKey?.let { statuses[it] }
+                val due = times?.let { it[p] <= now } ?: false
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val desc = prayerName(p)
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape)
+                            .background(if (status != null && status != PrayerStatus.MISSED) scheme.primary else Color.Transparent)
+                            .border(2.dp, if (status != null) Color.Transparent else if (due) scheme.tertiary else scheme.outlineVariant, CircleShape)
+                            .semantics { contentDescription = desc },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            status != null && status != PrayerStatus.MISSED -> Icon(painterResource(Res.drawable.ic_check), null, tint = scheme.onPrimary, modifier = Modifier.size(20.dp))
+                            status == null && !due && times != null -> Text(formatTime(times[p], zone).substringBefore(' '), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                        }
+                    }
+                    Text(prayerName(p), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
+    val account = platform.account
+    val user by account.user.collectAsState()
+    var profile by remember { mutableStateOf<UserProfile?>(null) }
+    LaunchedEffect(user?.uid) { profile = if (user != null) account.loadProfile() else null }
+    val p = profile
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (p != null) {
+                Column(Modifier.weight(1f)) {
+                    Text(ar(p.points), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(Res.string.today_points), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.today_streak, ar(p.streak)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                    Text(stringResource(Res.string.today_streak_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            TextButton(onClick = onOpenStats) { Text(stringResource(Res.string.today_stats_link)) }
         }
     }
 }

@@ -41,6 +41,7 @@ import com.mahyay.core.content.AdhkarEntry
 import com.mahyay.core.domain.AdhkarCounter
 import com.mahyay.core.domain.AdhkarDay
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_moon
 import com.mahyay.shared.ui.res.adhkar_card_body
 import com.mahyay.shared.ui.res.adhkar_chapter_done
 import com.mahyay.shared.ui.res.adhkar_count
@@ -270,23 +271,27 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, on
 internal fun AdhkarTodayCard(platform: MahyayPlatform, now: Instant, onOpen: () -> Unit) {
     var catalog by remember { mutableStateOf(AdhkarData.catalog) }
     LaunchedEffect(Unit) { if (catalog == null) catalog = runCatching { AdhkarData.load() }.getOrNull() }
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.adhkar_title), style = MaterialTheme.typography.titleMedium)
-            val loaded = catalog
-            if (loaded != null) {
-                val chapterNumber = defaultChapter(platform)
-                val chapter = loaded.chapters.first { it.number == chapterNumber }
-                val entries = loaded.entries.filter { it.chapterNumber == chapterNumber }
-                val counter = remember(loaded) { AdhkarCounter(loaded.entries) }
-                val day = AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))
-                val zone = platform.displayZone()
-                val done = entries.count { counter.count(day, it.id, now, zone) >= it.repetitions }
-                Text(
-                    stringResource(Res.string.adhkar_card_body, chapter.title, done, entries.size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+    SectionCard(onClick = onOpen) {
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            IconTile(Res.drawable.ic_moon, gold = true)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.adhkar_title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val loaded = catalog
+                if (loaded != null) {
+                    val chapterNumber = defaultChapter(platform)
+                    val chapter = loaded.chapters.first { it.number == chapterNumber }
+                    val entries = loaded.entries.filter { it.chapterNumber == chapterNumber }
+                    val counter = remember(loaded) { AdhkarCounter(loaded.entries) }
+                    val day = AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))
+                    val zone = platform.displayZone()
+                    val done = entries.count { counter.count(day, it.id, now, zone) >= it.repetitions }
+                    Text(
+                        stringResource(Res.string.adhkar_card_body, chapter.title, done, entries.size),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                }
             }
         }
     }

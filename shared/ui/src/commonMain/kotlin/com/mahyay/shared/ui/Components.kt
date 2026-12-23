@@ -1,0 +1,161 @@
+package com.mahyay.shared.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.amiri_quran
+import com.mahyay.shared.ui.res.status_bad
+import com.mahyay.shared.ui.res.status_ok
+import com.mahyay.shared.ui.res.status_warn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+/** أرقام عربية-هندية للعرض. */
+internal fun ar(n: Int): String = arabicDigits(n)
+
+internal val CardShape = RoundedCornerShape(20.dp)
+
+/** عمود الصفحة: تمرير، وعرض أقصى 640 على الشاشات الواسعة، ومسافات التصميم. */
+@Composable
+internal fun PageColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    }
+}
+
+/** مثل [PageColumn] لشاشة داخل Scaffold له شريط علوي (الحواف محسوبة فيه). */
+@Composable
+internal fun PageColumnNoInsets(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    }
+}
+
+/** بطاقة التصميم: بيضاء بزوايا 20، وتُضغط إن أُعطيت onClick. */
+@Composable
+internal fun SectionCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    padding: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = CardDefaults.cardColors(containerColor = container)
+    val inner: @Composable ColumnScope.() -> Unit = {
+        Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = CardShape, colors = colors, content = inner)
+    } else {
+        Card(modifier = modifier.fillMaxWidth(), shape = CardShape, colors = colors, content = inner)
+    }
+}
+
+/** عنوان قسم داخل بطاقة، مع نص جانبي اختياري. */
+@Composable
+internal fun CardTitle(title: String, trailing: String? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
+        if (trailing != null) Text(trailing, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** أيقونة داخل مربع ملوّن (أخضر فاتح أو ذهبي فاتح). */
+@Composable
+internal fun IconTile(icon: DrawableResource, gold: Boolean = false, size: Dp = 44.dp) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(14.dp))
+            .background(if (gold) scheme.secondaryContainer else scheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = if (gold) scheme.secondary else scheme.primary, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** بلاطة في شبكة المحاور: أيقونة وعنوان ووصف قصير. */
+@Composable
+internal fun HubTile(icon: DrawableResource, title: String, body: String, gold: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    SectionCard(modifier = modifier, onClick = onClick) {
+        IconTile(icon, gold)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** شريط تقدم أفقي بسيط (يبدأ من اليمين في RTL). */
+@Composable
+internal fun ProgressBar(fraction: Float, gold: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(scheme.surfaceVariant)) {
+        Box(
+            Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).padding(vertical = 3.dp).clip(RoundedCornerShape(3.dp))
+                .background(if (gold) scheme.tertiary else scheme.primary),
+        )
+    }
+}
+
+/** نقطة حالة الأذان (تُستخدم في فحص الأذان على أندرويد). */
+@Composable
+fun StatusDot(level: StatusLevel, modifier: Modifier = Modifier) {
+    val (color, label) = when (level) {
+        StatusLevel.OK -> Color(0xFF2E7D32) to org.jetbrains.compose.resources.stringResource(Res.string.status_ok)
+        StatusLevel.WARN -> Color(0xFFF9A825) to org.jetbrains.compose.resources.stringResource(Res.string.status_warn)
+        StatusLevel.BAD -> Color(0xFFC62828) to org.jetbrains.compose.resources.stringResource(Res.string.status_bad)
+    }
+    androidx.compose.material3.Surface(
+        color = color,
+        shape = androidx.compose.foundation.shape.CircleShape,
+        modifier = modifier.size(14.dp).semantics { contentDescription = label },
+    ) {}
+}
+
+/** عنوان صفحة المحور بخط الأميري، ووصف قصير تحته. */
+@Composable
+internal fun HubTitle(title: String, subtitle: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text(
+            title,
+            fontFamily = androidx.compose.ui.text.font.FontFamily(org.jetbrains.compose.resources.Font(Res.font.amiri_quran)),
+            fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
