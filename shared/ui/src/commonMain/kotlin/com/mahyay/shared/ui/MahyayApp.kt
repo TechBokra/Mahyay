@@ -18,7 +18,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         var screen by rememberSaveable { mutableStateOf("today") }
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
         val tick = platform.rememberResumeTick()
-        LaunchedEffect(tick) { refreshPrayerMethods(platform) }
+        LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform) }
         val accountUser by platform.account.user.collectAsState()
         LaunchedEffect(accountUser?.uid) { if (accountUser != null) syncLocalToAccount(platform) }
         LaunchedEffect(tick) {

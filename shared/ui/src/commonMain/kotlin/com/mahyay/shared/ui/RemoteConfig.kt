@@ -21,3 +21,31 @@ internal suspend fun refreshPrayerMethods(platform: MahyayPlatform) {
         platform.settingsChanged("prayer-methods")
     }
 }
+
+internal const val PREF_REMOTE_NAWAFIL = "content.nawafil"
+internal const val PREF_REMOTE_SUNAN = "content.sunan"
+private const val PREF_CONTENT_CHECKED_AT = "content.tracking.checkedAt"
+
+/**
+ * يجلب النوافل والسنن من Firestore (قراءة عامة، بلا كتابة) مرة كل 6 ساعات على الأكثر،
+ * حتى تصل تعديلات لوحة إدارة 1.3.1 إلى 2.0. يُحفظ فقط ما يُقرأ صالحاً؛ وأي فشل يُبقي المحفوظ أو الملف المضمّن.
+ */
+internal suspend fun refreshTrackingContent(platform: MahyayPlatform) {
+    val now = Clock.System.now().epochSeconds
+    val last = platform.readPref(PREF_CONTENT_CHECKED_AT)?.toLongOrNull() ?: 0L
+    if (now - last in 0 until CHECK_EVERY_SECONDS) return
+    var any = false
+    runCatching {
+        val nawafil = com.mahyay.core.domain.tracking.FirestoreRest.nawafilFromRest(platform.fetchText(com.mahyay.core.domain.tracking.FirestoreRest.NAWAFIL_URL))
+        if (com.mahyay.core.domain.tracking.NawafilContent.parse(nawafil).items.isNotEmpty()) {
+            platform.writePref(PREF_REMOTE_NAWAFIL, nawafil); NawafilCache.content = null; any = true
+        }
+    }
+    runCatching {
+        val merged = com.mahyay.core.domain.tracking.FirestoreRest.mergeSunan(SunanCache.bundled(), platform.fetchText(com.mahyay.core.domain.tracking.FirestoreRest.PRAYERS_URL))
+        if (com.mahyay.core.domain.tracking.SunanContent.parse(merged).all.isNotEmpty()) {
+            platform.writePref(PREF_REMOTE_SUNAN, merged); SunanCache.content = null; any = true
+        }
+    }
+    if (any) platform.writePref(PREF_CONTENT_CHECKED_AT, now.toString())
+}
