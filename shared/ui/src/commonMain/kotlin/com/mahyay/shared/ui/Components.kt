@@ -21,6 +21,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import com.mahyay.shared.ui.res.rakaa_few
+import com.mahyay.shared.ui.res.rakaa_many
+import com.mahyay.shared.ui.res.rakaa_one
+import com.mahyay.shared.ui.res.rakaa_two
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +46,15 @@ import org.jetbrains.compose.resources.painterResource
 
 /** رقم بأرقام عربية للعرض. */
 internal fun ar(n: Int): String = arabicDigits(n)
+
+/** عدد الركعات بصيغة العدد العربية: ركعة واحدة، ركعتان، ٣–١٠ ركعات، ١١ فأكثر ركعة. */
+@Composable
+internal fun rakaat(n: Int): String = when (n) {
+    1 -> stringResource(com.mahyay.shared.ui.res.Res.string.rakaa_one)
+    2 -> stringResource(com.mahyay.shared.ui.res.Res.string.rakaa_two)
+    in 3..10 -> stringResource(com.mahyay.shared.ui.res.Res.string.rakaa_few, ar(n))
+    else -> stringResource(com.mahyay.shared.ui.res.Res.string.rakaa_many, ar(n))
+}
 
 internal val CardShape = RoundedCornerShape(20.dp)
 
@@ -122,9 +136,10 @@ internal fun HubTile(icon: DrawableResource, title: String, body: String, gold: 
 @Composable
 internal fun ProgressBar(fraction: Float, gold: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
+    val shown by androidx.compose.animation.core.animateFloatAsState(fraction.coerceIn(0f, 1f), androidx.compose.animation.core.tween(600))
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).background(scheme.surfaceVariant)) {
         Box(
-            Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).padding(vertical = 3.dp).clip(RoundedCornerShape(3.dp))
+            Modifier.fillMaxWidth(shown).padding(vertical = 3.dp).clip(RoundedCornerShape(3.dp))
                 .background(if (gold) scheme.tertiary else scheme.primary),
         )
     }
@@ -157,5 +172,6 @@ internal fun HubTitle(title: String, subtitle: String) {
             modifier = Modifier.semantics { heading() },
         )
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OrnamentDivider(Modifier.padding(top = 2.dp))
     }
 }

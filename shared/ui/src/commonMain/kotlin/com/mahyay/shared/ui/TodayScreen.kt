@@ -238,7 +238,8 @@ private fun NameAyah() {
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(scheme.surfaceContainerHigh)
-            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(18.dp)).starPattern(scheme.tertiary, cell = 36.dp, alpha = 0.07f)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -249,6 +250,7 @@ private fun NameAyah() {
             textAlign = TextAlign.Center,
             color = scheme.primary,
         )
+        OrnamentDivider(Modifier.padding(horizontal = 48.dp))
         Text(stringResource(Res.string.ayah_ref_anam_162), style = MaterialTheme.typography.labelMedium, color = scheme.secondary)
     }
 }
@@ -358,8 +360,11 @@ private fun NextPrayerHero(platform: MahyayPlatform, now: Instant, tick: Int, on
     val level = remember(tick) { platform.adhanStatus() }
     val onHero = Color.White
     val soft = Color(0xFFCFE8DD)
-    Surface(onClick = onOpen, shape = RoundedCornerShape(24.dp), color = heroColor(), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Surface(onClick = onOpen, shape = RoundedCornerShape(24.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.background(prayerSky(next?.first)).starPattern(Color.White, alpha = 0.07f).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             if (next != null) {
                 val (prayer, at) = next
                 val mins = (at - now).inWholeMinutes.coerceAtLeast(0)

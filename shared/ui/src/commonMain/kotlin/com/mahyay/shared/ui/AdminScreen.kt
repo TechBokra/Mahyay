@@ -148,7 +148,7 @@ fun AdminScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                                         Text(o.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         Text(
                                             (o.hijriDay?.let { ar(it) + " " } ?: stringResource(Res.string.admin_whole_month) + " ") + hMonths.getOrElse(o.hijriMonth - 1) { "" } +
-                                                if (o.evidence != null) " · " + stringResource(Res.string.admin_evidence) else "",
+                                                if (o.evidence != null) " — " + stringResource(Res.string.admin_evidence) else "",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -209,7 +209,7 @@ private fun SeedReview(candidates: List<SeedCandidate>, hMonths: List<String>, o
                             Text(o.name, style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 (o.hijriDay?.let { ar(it) + " " } ?: stringResource(Res.string.admin_whole_month) + " ") + hMonths.getOrElse(o.hijriMonth - 1) { "" } +
-                                    if (c.likelyDuplicate) " · " + stringResource(Res.string.admin_seed_dup) else "",
+                                    if (c.likelyDuplicate) " — " + stringResource(Res.string.admin_seed_dup) else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (c.likelyDuplicate) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             )

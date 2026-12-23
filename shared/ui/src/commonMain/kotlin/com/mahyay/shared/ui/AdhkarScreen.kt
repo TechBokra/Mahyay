@@ -208,7 +208,7 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 }
                 item {
                     Text(
-                        stringResource(Res.string.adhkar_source_app) + " · " + stringResource(Res.string.adhkar_source_quran),
+                        stringResource(Res.string.adhkar_source_app) + " — " + stringResource(Res.string.adhkar_source_quran),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),

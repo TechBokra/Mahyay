@@ -217,7 +217,7 @@ internal fun OccasionDialog(u: com.mahyay.core.domain.occasions.UpcomingOccasion
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    arabicNumerals("${u.occasion.hijriDay?.let { "$it " } ?: ""}${hMonths.getOrElse(u.occasion.hijriMonth - 1) { "" }} · ${u.date.day} ${gMonths.getOrElse(u.date.month.number - 1) { "" }} ${u.date.year}"),
+                    arabicNumerals("${u.occasion.hijriDay?.let { "$it " } ?: ""}${hMonths.getOrElse(u.occasion.hijriMonth - 1) { "" }} — ${u.date.day} ${gMonths.getOrElse(u.date.month.number - 1) { "" }} ${u.date.year}"),
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 )
                 Text(

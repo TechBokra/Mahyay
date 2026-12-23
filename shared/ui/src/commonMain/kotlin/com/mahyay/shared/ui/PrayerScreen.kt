@@ -213,8 +213,8 @@ private fun TodayTimes(platform: MahyayPlatform, refresh: Int, onOpenQibla: () -
                             list.forEach { s ->
                                 val label = stringResource(
                                     if (s.type == com.mahyay.core.domain.tracking.SunnahType.PRE) Res.string.sunnah_chip_pre else Res.string.sunnah_chip_post,
-                                    s.rakats.toString(),
-                                ) + if (s.recommendedOnly) " · " + stringResource(Res.string.sunnah_recommended) else ""
+                                    rakaat(s.rakats),
+                                ) + if (s.recommendedOnly) " — " + stringResource(Res.string.sunnah_recommended) else ""
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.labelSmall,

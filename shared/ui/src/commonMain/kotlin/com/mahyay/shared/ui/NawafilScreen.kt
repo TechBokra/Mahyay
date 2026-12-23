@@ -148,8 +148,8 @@ private fun NawafilCard(item: NawafilItem, isDone: Boolean, onDone: () -> Unit) 
             val small = MaterialTheme.typography.bodyMedium
             item.prayerTime?.takeIf { it.isNotBlank() }?.let { Text(stringResource(Res.string.nawafil_time_line, it), style = small) }
             item.timeDescription?.takeIf { it.isNotBlank() }?.let { Text(stringResource(Res.string.nawafil_time_line, it), style = small) }
-            item.minimumCount?.let { Text(stringResource(Res.string.nawafil_min_line, arabicDigits(it)), style = small) }
-            item.preferredCount?.let { Text(stringResource(Res.string.nawafil_preferred_line, arabicDigits(it)), style = small) }
+            item.minimumCount?.let { Text(stringResource(Res.string.nawafil_min_line, rakaat(it)), style = small) }
+            item.preferredCount?.let { Text(stringResource(Res.string.nawafil_preferred_line, rakaat(it)), style = small) }
             item.rakaaCount?.let { Text(stringResource(Res.string.nawafil_rakaa_line, arabicDigits(it)), style = small) }
             item.descriptionText?.takeIf { it.isNotBlank() }?.let { Text(it.trim(), style = small) }
             item.exampleText?.takeIf { it.isNotBlank() }?.let { Text("«${it.trim()}»", style = small) }

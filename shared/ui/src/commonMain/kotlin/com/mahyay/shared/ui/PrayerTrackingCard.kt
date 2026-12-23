@@ -147,7 +147,7 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                     Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PrayerStatus.entries.forEach { status ->
+                        STATUS_ORDER.forEach { status ->
                             val label = statusLabel(status)
                             val description = "${prayerName(prayer)}: $label"
                             FilterChip(
@@ -201,8 +201,8 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                                     }
                                 })
                                 Text(
-                                    stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, s.rakats.toString()) +
-                                        if (s.recommendedOnly) " · " + stringResource(Res.string.sunnah_recommended) else "",
+                                    stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, rakaat(s.rakats)) +
+                                        if (s.recommendedOnly) " — " + stringResource(Res.string.sunnah_recommended) else "",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -235,3 +235,6 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
         }
     }
 }
+
+/** ترتيب الأداء ثابت كما في 1.3.1: في أول الوقت، في وقتها، قضاء، فاتتني (القيم المخزّنة early/on_time/late/missed لا تتغير). */
+internal val STATUS_ORDER = listOf(PrayerStatus.EARLY, PrayerStatus.ON_TIME, PrayerStatus.LATE, PrayerStatus.MISSED)

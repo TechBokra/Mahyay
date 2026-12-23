@@ -381,7 +381,7 @@ private fun MushafPage(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                names.getOrElse(first.surah - 1) { "" } + "  ·  " + stringResource(Res.string.mushaf_juz_word) + " " + juz,
+                names.getOrElse(first.surah - 1) { "" } + "  —  " + stringResource(Res.string.mushaf_juz_word) + " " + juz,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
