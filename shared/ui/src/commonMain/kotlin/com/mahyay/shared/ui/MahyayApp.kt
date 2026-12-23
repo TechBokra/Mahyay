@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_beads
+import com.mahyay.shared.ui.res.nav_adhkar
 import com.mahyay.shared.ui.res.ic_book
 import com.mahyay.shared.ui.res.ic_heart
 import com.mahyay.shared.ui.res.ic_home
@@ -43,7 +45,7 @@ private enum class Tab(val route: String, val label: StringResource, val icon: D
     TODAY("today", Res.string.nav_today, Res.drawable.ic_home),
     QURAN("quran", Res.string.nav_quran, Res.drawable.ic_book),
     PRAYER("prayer", Res.string.nav_prayer, Res.drawable.ic_mosque),
-    WORSHIP("worship", Res.string.nav_worship, Res.drawable.ic_heart),
+    ADHKAR("adhkar", Res.string.nav_adhkar, Res.drawable.ic_beads),
     MORE("more", Res.string.nav_more, Res.drawable.ic_more),
 }
 
@@ -65,7 +67,11 @@ fun MahyayApp(platform: MahyayPlatform) {
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
         LaunchedEffect(tick) {
             platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { target ->
-                if (target == "prayer") { tab = Tab.PRAYER.route; screen = null } else { screen = target; parent = null }
+                when (target) {
+                    "prayer" -> { tab = Tab.PRAYER.route; screen = null }
+                    "adhkar" -> { tab = Tab.ADHKAR.route; screen = null }
+                    else -> { screen = target; parent = null }
+                }
             }
             if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")
         }
@@ -114,13 +120,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenKhatma = { open("khatma") },
                     )
                     Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") })
-                    Tab.WORSHIP.route -> WorshipHub(
-                        platform,
-                        onOpenAdhkar = { open("adhkar") },
-                        onOpenNawafil = { open("nawafil") },
-                        onOpenGoals = { open("goals") },
-                        onOpenStats = { open("stats") },
-                    )
+                    Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null)
                     Tab.MORE.route -> MoreHub(
                         platform,
                         onOpenAccount = { open("account") },
@@ -129,17 +129,24 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenAdmin = { open("admin") },
                         onOpenLegal = { terms -> open(if (terms) "terms" else "privacy") },
                         onOpenDevMessage = { open("dev-message") },
+                        onOpenPrayerSettings = { open("prayer-settings") },
+                        onOpenNawafil = { open("nawafil") },
+                        onOpenGoals = { open("goals") },
+                        onOpenStats = { open("stats") },
                     )
                     else -> TodayScreen(
                         platform,
                         onOpenPrayer = { tab = Tab.PRAYER.route },
                         onOpenMushaf = { open("mushaf") },
-                        onOpenAdhkar = { open("adhkar") },
+                        onOpenAdhkar = { tab = Tab.ADHKAR.route },
                         onOpenKhatma = { open("khatma") },
                         onOpenQibla = { open("qibla") },
                         onOpenStats = { open("stats") },
                         onOpenCalendar = { open("calendar") },
-                        onOpenSettings = { open("settings") },
+                        onOpenSettings = { tab = Tab.MORE.route },
+                        onOpenNawafil = { open("nawafil") },
+                        onOpenHifz = { open("hifz") },
+                        onOpenListen = { open("listen") },
                     )
                 }
             }

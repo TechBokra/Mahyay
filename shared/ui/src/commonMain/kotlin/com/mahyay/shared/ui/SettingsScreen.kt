@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.AdhkarReminderTime
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.more_reminders
 import com.mahyay.shared.ui.res.prayer_settings_title
 import com.mahyay.shared.ui.res.prayer_settings_open
 import com.mahyay.shared.ui.res.adhkar_remind_toggle
@@ -76,7 +77,7 @@ fun SettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenAccount: 
         modifier = modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(Res.string.settings_title), modifier = Modifier.semantics { heading() }) },
+                title = { Text(stringResource(Res.string.more_reminders), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
             )
         },
@@ -86,12 +87,6 @@ fun SettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenAccount: 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (platform.account.available) {
-                    Text(stringResource(Res.string.settings_account_section), style = MaterialTheme.typography.titleLarge)
-                    androidx.compose.material3.OutlinedButton(onClick = onOpenAccount, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(Res.string.settings_account_open))
-                    }
-                }
                 Text(stringResource(Res.string.prayer_settings_title), style = MaterialTheme.typography.titleLarge)
                 androidx.compose.material3.OutlinedButton(onClick = onOpenPrayerSettings, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.prayer_settings_open))
