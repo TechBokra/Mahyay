@@ -6,6 +6,11 @@ on:
   pull_request:
     paths: ["firebase/**", ".github/workflows/firestore-rules.yml"]
   workflow_dispatch:
+    inputs:
+      deploy_sha256:
+        description: "للنشر في الإنتاج فقط بموافقة صاحب المنتج: بصمة sha256 لملف firestore.rules المعتمد. فارغ = اختبارات فقط."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -51,3 +56,31 @@ jobs:
       - name: Report — attacks allowed by deployed rules (expected to fail)
         continue-on-error: true
         run: npm run test:deployed-attacks
+
+  deploy:
+    name: Deploy approved rules to production
+    needs: emulator-tests
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_sha256 != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fingerprint must match the approved file
+        run: |
+          actual=$(sha256sum firestore.rules | cut -d' ' -f1)
+          echo "actual=$actual"
+          test "$actual" = "${{ inputs.deploy_sha256 }}"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Deploy firestore.rules
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@14 deploy --only firestore:rules --project mahyay-445fd --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
