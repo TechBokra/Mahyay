@@ -39,6 +39,11 @@ class UserProfileTest {
         assertTrue(p.dailyQuran.isEmpty())
     }
 
+    @Test fun dailySunnahCheckedOnly() {
+        val p = parse("""{"dailySunnah":{"2026-12-20":{"fajr":{"pre":{"checked":true,"rakats":2}},"dhuhr":{"post":{"checked":false}}}}}""")
+        assertEquals(setOf("fajr:pre"), p.dailySunnah[LocalDate(2026, 12, 20)])
+    }
+
     @Test fun monthlyHijriPoints() {
         assertEquals(mapOf("1448-09" to 40), parse("""{"monthlyHijriPoints":{"1448-09":40,"x":"bad"}}""").monthlyHijriPoints)
     }

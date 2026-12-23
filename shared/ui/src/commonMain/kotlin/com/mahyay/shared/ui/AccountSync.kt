@@ -43,5 +43,15 @@ internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
             ok = ok && account.recordQuranPages(date, fresh, platform.hijriKeyOf(date)) is com.mahyay.core.domain.account.AccountResult.Ok
         }
     }
+    val sunnahLog = com.mahyay.core.domain.tracking.LocalSunnahLog.decode(platform.readPref(PREF_SUNNAH_LOG))
+    if (sunnahLog.days.isNotEmpty()) {
+        val content = SunanCache.load()
+        for ((date, keys) in sunnahLog.days) {
+            for (k in keys - profile.dailySunnah[date].orEmpty()) {
+                val s = content.all.firstOrNull { it.entryKey == k } ?: continue
+                ok = ok && account.recordSunnah(date, s, platform.hijriKeyOf(date)) is com.mahyay.core.domain.account.AccountResult.Ok
+            }
+        }
+    }
     if (ok) platform.writePref(PREF_SYNCED_UID, uid)
 }

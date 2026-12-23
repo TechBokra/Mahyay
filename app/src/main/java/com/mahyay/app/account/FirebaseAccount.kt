@@ -176,6 +176,43 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         updateStreak(ref)
     }
 
+    override suspend fun recordSunnah(date: kotlinx.datetime.LocalDate, sunnah: com.mahyay.core.domain.tracking.Sunnah, hijriMonthKey: String) = guarded {
+        val uid = auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")
+        val ref = db!!.collection("users").document(uid)
+        val key = date.toString()
+        ref.set(
+            mapOf(
+                "dailySunnah" to mapOf(
+                    key to mapOf(
+                        sunnah.prayerKey to mapOf(
+                            sunnah.type.key to mapOf(
+                                "checked" to true, "type" to sunnah.type.key, "rakats" to sunnah.rakats,
+                                "rewardPoints" to sunnah.rewardPoints, "description" to sunnah.description, "timestamp" to Timestamp.now(),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            SetOptions.merge(),
+        ).await()
+        if (sunnah.rewardPoints <= 0) return@guarded
+        val rewardId = sunnah.rewardId(date)
+        val rewards = ((ref.get(Source.SERVER).await().get("dailyRewards") as? Map<*, *>)?.get(key) as? List<*>).orEmpty()
+        if (rewardId in rewards) return@guarded
+        val pts = sunnah.rewardPoints.toLong()
+        ref.update(
+            mapOf(
+                "stats.points" to FieldValue.increment(pts),
+                "monthlyHijriPoints.$hijriMonthKey" to FieldValue.increment(pts),
+                "stats.lastKnownHijriMonthKey" to hijriMonthKey,
+                "dailyRewards.$key" to FieldValue.arrayUnion(rewardId),
+                "dailyRewardPoints.$key.$rewardId" to pts,
+                "stats.lastActivityDate" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+        updateStreak(ref)
+    }
+
     private fun goals() = db!!.collection("users").document(auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")).collection("goals")
 
     /** منتصف ليل اليوم بتوقيت الجهاز، كما تكتبه 1.3.1 في completedDays. */
