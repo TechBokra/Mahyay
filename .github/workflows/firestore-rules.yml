@@ -73,14 +73,26 @@ jobs:
           actual=$(sha256sum firestore.rules | cut -d' ' -f1)
           echo "actual=$actual"
           test "$actual" = "${{ inputs.deploy_sha256 }}"
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - name: Deploy firestore.rules
+      - name: Deploy firestore.rules (Firebase Rules API)
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
         run: |
           echo "$SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@14 deploy --only firestore:rules --project mahyay-445fd --non-interactive
+          pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, os, requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          creds = service_account.Credentials.from_service_account_file(os.environ["RUNNER_TEMP"] + "/sa.json", scopes=["https://www.googleapis.com/auth/cloud-platform"])
+          creds.refresh(Request())
+          h = {"Authorization": f"Bearer {creds.token}", "Content-Type": "application/json"}
+          base = "https://firebaserules.googleapis.com/v1/projects/mahyay-445fd"
+          src = open("firestore.rules", encoding="utf-8").read()
+          r = requests.post(f"{base}/rulesets", headers=h, json={"source": {"files": [{"name": "firestore.rules", "content": src}]}})
+          print("ruleset", r.status_code, r.text[:300]); r.raise_for_status()
+          name = r.json()["name"]
+          rel = f"{base}/releases/cloud.firestore"
+          r = requests.patch(rel, headers=h, json={"release": {"name": "projects/mahyay-445fd/releases/cloud.firestore", "rulesetName": name}})
+          print("release", r.status_code, r.text[:300]); r.raise_for_status()
+          PY
           rm -f "$RUNNER_TEMP/sa.json"
