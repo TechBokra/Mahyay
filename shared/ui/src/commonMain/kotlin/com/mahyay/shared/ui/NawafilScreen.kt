@@ -67,8 +67,11 @@ internal object NawafilCache {
     var content: NawafilContent? = null
 
     @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
-    suspend fun load(): NawafilContent =
-        content ?: NawafilContent.parse(Res.readBytes("files/nawafil/nawafil-1.3.1.json").decodeToString()).also { content = it }
+    /** آخر نسخة جُلبت من لوحة الإدارة إن كانت صالحة، وإلا الملف المضمّن. */
+    suspend fun load(platform: MahyayPlatform? = null): NawafilContent = content ?: run {
+        val remote = platform?.readPref(PREF_REMOTE_NAWAFIL)?.let { r -> runCatching { NawafilContent.parse(r) }.getOrNull()?.takeIf { it.items.isNotEmpty() } }
+        (remote ?: NawafilContent.parse(Res.readBytes("files/nawafil/nawafil-1.3.1.json").decodeToString())).also { content = it }
+    }
 }
 
 private val TABS: List<Pair<NawafilType, StringResource>> = listOf(
@@ -87,7 +90,7 @@ fun NawafilScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
     val scope = rememberCoroutineScope()
     val date = remember { khatmaDate(platform) }
     var content by remember { mutableStateOf(NawafilCache.content) }
-    LaunchedEffect(Unit) { if (content == null) content = NawafilCache.load() }
+    LaunchedEffect(Unit) { if (content == null) content = NawafilCache.load(platform) }
     var tab by remember { mutableStateOf(NawafilType.PRAYER) }
     var log by remember { mutableStateOf(LocalNawafilLog.decode(platform.readPref(PREF_NAWAFIL_LOG))) }
     var done by remember { mutableStateOf(log.done(date)) }

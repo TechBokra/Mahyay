@@ -45,7 +45,7 @@ internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
     }
     val sunnahLog = com.mahyay.core.domain.tracking.LocalSunnahLog.decode(platform.readPref(PREF_SUNNAH_LOG))
     if (sunnahLog.days.isNotEmpty()) {
-        val content = SunanCache.load()
+        val content = SunanCache.load(platform)
         for ((date, keys) in sunnahLog.days) {
             for (k in keys - profile.dailySunnah[date].orEmpty()) {
                 val s = content.all.firstOrNull { it.entryKey == k } ?: continue
@@ -55,7 +55,7 @@ internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
     }
     val nawafilLog = com.mahyay.core.domain.tracking.LocalNawafilLog.decode(platform.readPref(PREF_NAWAFIL_LOG))
     if (nawafilLog.days.isNotEmpty()) {
-        val content = NawafilCache.load()
+        val content = NawafilCache.load(platform)
         for ((date, ids) in nawafilLog.days) {
             for (rid in ids - profile.dailyRewards[date].orEmpty()) {
                 val item = content.byRewardId(rid) ?: continue

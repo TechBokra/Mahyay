@@ -65,8 +65,13 @@ internal object SunanCache {
     var content: SunanContent? = null
 
     @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
-    suspend fun load(): SunanContent =
-        content ?: SunanContent.parse(Res.readBytes("files/prayers/sunan-1.3.1.json").decodeToString()).also { content = it }
+    suspend fun bundled(): String = Res.readBytes("files/prayers/sunan-1.3.1.json").decodeToString()
+
+    /** آخر نسخة جُلبت من لوحة الإدارة إن كانت صالحة، وإلا الملف المضمّن. */
+    suspend fun load(platform: MahyayPlatform? = null): SunanContent = content ?: run {
+        val remote = platform?.readPref(PREF_REMOTE_SUNAN)?.let { r -> runCatching { SunanContent.parse(r) }.getOrNull()?.takeIf { it.all.isNotEmpty() } }
+        (remote ?: SunanContent.parse(bundled())).also { content = it }
+    }
 }
 
 @Composable
@@ -97,7 +102,7 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
 
     // المسجّل: حالات اليوم من حسابه (قد سجّلها من جهاز آخر أو من 1.3.1)، مدموجة مع المحلي.
     var sunan by remember { mutableStateOf(SunanCache.content) }
-    LaunchedEffect(Unit) { if (sunan == null) sunan = SunanCache.load() }
+    LaunchedEffect(Unit) { if (sunan == null) sunan = SunanCache.load(platform) }
     var sunnahLog by remember { mutableStateOf(LocalSunnahLog.decode(platform.readPref(PREF_SUNNAH_LOG))) }
     var sunnahDone by remember(date) { mutableStateOf(sunnahLog.done(date)) }
     LaunchedEffect(user?.uid, date) {
