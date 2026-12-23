@@ -62,6 +62,7 @@ import com.mahyay.core.content.AyahMarks
 import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranTafsir
 import com.mahyay.core.content.TafsirMarkup
+import com.mahyay.core.content.MadaniLayout
 import com.mahyay.core.content.QuranText
 import com.mahyay.core.content.SurahInfo
 import com.mahyay.shared.ui.res.surah_info_title
@@ -83,6 +84,9 @@ import com.mahyay.shared.ui.res.surah_info_hint
 import com.mahyay.shared.ui.res.mushaf_reader_hint
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.amiri_quran
+import com.mahyay.shared.ui.res.digital_khatt_v1
+import com.mahyay.shared.ui.res.mushaf_mode_flow
+import com.mahyay.shared.ui.res.mushaf_mode_madani
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.close
 import com.mahyay.shared.ui.res.marks_add
@@ -132,7 +136,11 @@ internal object MushafText {
     var text: QuranText? = null
     var tafsir: QuranTafsir? = null
     var surahInfo: SurahInfo? = null
+    var madani: MadaniLayout? = null
 }
+
+/** عرض المصحف: صفحات المصحف المدني بأسطرها (افتراضي) أو النص المتصل. */
+private const val PREF_MADANI = "mushaf.madani"
 
 private const val PREF_PAGE = "mushaf.page"
 private const val PREF_SIZE = "mushaf.size"
@@ -159,6 +167,16 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
             text = loaded
         }
     }
+    var madani by remember { mutableStateOf(MushafText.madani) }
+    LaunchedEffect(Unit) {
+        if (madani == null) {
+            val loaded = MadaniLayout.parse(Res.readBytes("files/quran/madani-lines.tsv").decodeToString())
+            MushafText.madani = loaded
+            madani = loaded
+        }
+    }
+    var madaniMode by rememberSaveable { mutableStateOf(platform.readPref(PREF_MADANI) != "0") }
+    val dkFont = FontFamily(Font(Res.font.digital_khatt_v1))
     val saved = remember { platform.readPref(PREF_PAGE)?.toIntOrNull()?.coerceIn(1, 604) ?: 1 }
     var showIndex by rememberSaveable { mutableStateOf(saved == 1) }
     var sizeIndex by rememberSaveable { mutableIntStateOf(platform.readPref(PREF_SIZE)?.toIntOrNull()?.coerceIn(0, 3) ?: 1) }
@@ -202,6 +220,14 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                         Text(stringResource(if (showIndex) Res.string.back else Res.string.mushaf_index))
                     }
                 },
+                actions = {
+                    if (!showIndex) {
+                        TextButton(onClick = {
+                            madaniMode = !madaniMode
+                            platform.writePref(PREF_MADANI, if (madaniMode) "1" else "0")
+                        }) { Text(stringResource(if (madaniMode) Res.string.mushaf_mode_flow else Res.string.mushaf_mode_madani)) }
+                    }
+                },
             )
         },
     ) { padding ->
@@ -223,7 +249,12 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     onInfo = { infoSurah = it },
                 )
                 else -> HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
-                    MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }) { openTafsir(it) }
+                    val layout = madani
+                    if (madaniMode && layout != null) {
+                        MadaniPage(layout, loaded, index + 1, names, dkFont, quranFont, marks.keys, onSurah = { infoSurah = it }) { openTafsir(it) }
+                    } else {
+                        MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }) { openTafsir(it) }
+                    }
                 }
             }
         }

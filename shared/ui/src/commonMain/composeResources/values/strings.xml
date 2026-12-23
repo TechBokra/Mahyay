@@ -304,12 +304,13 @@
     <string name="mushaf_go">اذهب</string>
     <string name="mushaf_resume">استكمل من صفحة %1$d</string>
     <string name="mushaf_font_size">حجم الخط</string>
-    <string name="mushaf_source">نص المصحف: مشروع تنزيل (tanzil.net). التفسير: المختصر في التفسير، مركز تفسير للدراسات القرآنية (tafsir.net). الخط: Amiri Quran.</string>
+    <string name="mushaf_source">نص المصحف: مشروع تنزيل (tanzil.net). التفسير: المختصر في التفسير، مركز تفسير للدراسات القرآنية (tafsir.net). الخط: Amiri Quran وDigitalKhatt. أسطر المصحف المدني: Quranic Universal Library (qul.tarteel.ai).</string>
     <string name="mushaf_source_link">tanzil.net</string>
     <string name="mushaf_notice_title">المصادر والتراخيص</string>
     <string name="mushaf_licenses">نص المصحف ومعلومات الصفحات: مشروع تنزيل، CC BY 3.0، منقول حرفياً.
 التفسير وبيانات السور ومقاصدها: مركز تفسير للدراسات القرآنية، CC BY 4.0.
-الخط: Amiri Quran، SIL Open Font License 1.1.</string>
+توزيع الكلمات على أسطر المصحف المدني (طبعة 1421هـ): Quranic Universal Library من Tarteel، CC BY 4.0، والكلمات نص تنزيل.
+الخطان: Amiri Quran، وDigitalKhatt (Amine Anane وTarteel)، SIL Open Font License 1.1.</string>
     <string name="close">إغلاق</string>
 
     <!-- M05: التفسير -->
@@ -537,4 +538,6 @@
     <string name="goals_cancel">إلغاء</string>
     <string name="goals_minus">ناقص</string>
     <string name="goals_plus">زائد</string>
+    <string name="mushaf_mode_madani">صفحة المصحف</string>
+    <string name="mushaf_mode_flow">نص متصل</string>
 </resources>
