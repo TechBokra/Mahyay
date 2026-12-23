@@ -78,5 +78,55 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "commercialUse": "Allowed",
     "attribution": "Quranic Universal Library (https://qul.tarteel.ai) — Digital Khatt (KFGQPC V2 1421H print) layout وDigital Khatt V2 script word by word — CC BY 4.0. أُخذت أرقام الكلمات في كل سطر فقط وحُوّلت إلى ترقيم كلمات Tanzil؛ النص المعروض نص Tanzil."
+  },
+  {
+    "id": "qul-mutashabihat",
+    "title": "متشابهات القرآن اللفظية",
+    "publisher": "Quranic Universal Library (Tarteel)",
+    "url": "https://qul.tarteel.ai/resources/mutashabihat/mutashabihat-ul-quran",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Quranic Universal Library (https://qul.tarteel.ai) — Mutashabihat ul Quran — CC BY 4.0. مواضع الكلمات فقط، محوّلة إلى ترقيم Tanzil؛ النص المعروض نص Tanzil."
+  },
+  {
+    "id": "qul-similar-ayah",
+    "title": "الآيات القريبة اللفظ",
+    "publisher": "Quranic Universal Library (Tarteel)",
+    "url": "https://qul.tarteel.ai/resources/similar-ayah/similar-ayah",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Quranic Universal Library (https://qul.tarteel.ai) — Similar Ayah — CC BY 4.0. مواضع الكلمات ودرجات التشابه فقط."
+  },
+  {
+    "id": "qul-topics",
+    "title": "موضوعات القرآن (الأسماء العربية)",
+    "publisher": "Quranic Universal Library (Tarteel)",
+    "url": "https://qul.tarteel.ai/resources/ayah-topics/topics",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Quranic Universal Library (https://qul.tarteel.ai) — Topics — CC BY 4.0. الاسم العربي والآيات والأصل فقط."
+  },
+  {
+    "id": "qul-metadata",
+    "title": "الركوع والمنازل",
+    "publisher": "Quranic Universal Library (Tarteel)",
+    "url": "https://qul.tarteel.ai/resources/quran-metadata",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Quranic Universal Library (https://qul.tarteel.ai) — Quran metadata (Ruku, Manzil) — CC BY 4.0."
+  },
+  {
+    "id": "qul-wajiz-wahidi",
+    "title": "الوجيز في تفسير الكتاب العزيز للواحدي",
+    "publisher": "Quranic Universal Library (Tarteel)",
+    "url": "https://qul.tarteel.ai/resources/tafsir/al-wajiz-wahidi",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "commercialUse": "Allowed",
+    "attribution": "الوجيز لأبي الحسن الواحدي (ت 468هـ)، ملكية عامة حسب QUL، والنص من Quranic Universal Library (https://qul.tarteel.ai). نُزعت وسوم HTML فقط، وأحيطت الألفاظ المقتبسة من الآية بشرطتين كعلامة تنسيق."
   }
 ]

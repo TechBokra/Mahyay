@@ -310,7 +310,8 @@
     <string name="mushaf_licenses">نص المصحف ومعلومات الصفحات: مشروع تنزيل، CC BY 3.0، منقول حرفياً.
 التفسير وبيانات السور ومقاصدها: مركز تفسير للدراسات القرآنية، CC BY 4.0.
 توزيع الكلمات على أسطر المصحف المدني (طبعة 1421هـ): Quranic Universal Library من Tarteel، CC BY 4.0، والكلمات نص تنزيل.
-الخطان: Amiri Quran، وDigitalKhatt (Amine Anane وTarteel)، SIL Open Font License 1.1.</string>
+الخطان: Amiri Quran، وDigitalKhatt (Amine Anane وTarteel)، SIL Open Font License 1.1.
+المتشابهات والآيات القريبة والموضوعات: Quranic Universal Library، CC BY 4.0. الوجيز للواحدي: ملكية عامة، من QUL.</string>
     <string name="close">إغلاق</string>
 
     <!-- M05: التفسير -->
@@ -540,4 +541,16 @@
     <string name="goals_plus">زائد</string>
     <string name="mushaf_mode_madani">صفحة المصحف</string>
     <string name="mushaf_mode_flow">نص متصل</string>
+    <string name="tafsir_mukhtasar">المختصر</string>
+    <string name="tafsir_wajiz">الوجيز للواحدي</string>
+    <string name="tafsir_wajiz_none">لم يعلّق الواحدي على هذه الآية في «الوجيز».</string>
+    <string name="tafsir_wajiz_source">الوجيز في تفسير الكتاب العزيز، لأبي الحسن الواحدي (ت 468هـ). النص من Quranic Universal Library (qul.tarteel.ai).</string>
+    <string name="muta_title">متشابهات الحفظ</string>
+    <string name="muta_repeats">تتكرر في %1$d موضعاً:</string>
+    <string name="muta_more">وغيرها (%1$d)</string>
+    <string name="muta_show_all">عرض كل المواضع</string>
+    <string name="similar_title">آيات قريبة اللفظ</string>
+    <string name="muta_ref">%1$s %2$s</string>
+    <string name="muta_portion">متشابهات في هذا الورد</string>
+    <string name="muta_source">المتشابهات والآيات القريبة: Quranic Universal Library (qul.tarteel.ai)، CC BY 4.0.</string>
 </resources>
