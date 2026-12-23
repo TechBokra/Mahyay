@@ -100,7 +100,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /** شاشة الصلاة: المواقيت، والموقع، وصوت كل صلاة، والإعدادات، وقسم المنصة (صحة الأذان في أندرويد). */

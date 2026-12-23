@@ -39,8 +39,8 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** الأرقام في الواجهة لاتينية كما في 1.3.1 والمواقيت؛ أرقام المصحف وحدها عربية-هندية (arabicDigits). */
-internal fun ar(n: Int): String = n.toString()
+/** رقم بأرقام عربية للعرض. */
+internal fun ar(n: Int): String = arabicDigits(n)
 
 internal val CardShape = RoundedCornerShape(20.dp)
 

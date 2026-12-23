@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
-import org.jetbrains.compose.resources.stringResource
 
 /** علامتان لا يحملهما خط Digital Khatt V1 (الإمالة في 11:41 والإشمام في 12:11): كلمتاهما تُرسمان بخط Amiri Quran. */
 private val MISSING_IN_DK = setOf('\u06EA', '\u06EB')

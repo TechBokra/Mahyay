@@ -21,7 +21,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Instant
@@ -67,13 +66,13 @@ fun prayerName(p: Prayer): String = stringResource(
     },
 )
 
-/** «5:08 ص» بأرقام لاتينية، كما في النسخة الحالية. */
+/** «٥:٠٨ ص» بأرقام عربية (قرار صاحب المنتج 2026-12-23). */
 @Composable
 fun formatTime(at: Instant, zone: TimeZone): String {
     val t = at.toLocalDateTime(zone)
     val h12 = (t.hour % 12).let { if (it == 0) 12 else it }
     val suffix = stringResource(if (t.hour < 12) Res.string.time_am else Res.string.time_pm)
-    return "$h12:${t.minute.toString().padStart(2, '0')} $suffix"
+    return arabicNumerals("$h12:${t.minute.toString().padStart(2, '0')}") + " " + suffix
 }
 
 /** «30.054، 31.537» بلا String.format (غير متاح في الكود المشترك). */

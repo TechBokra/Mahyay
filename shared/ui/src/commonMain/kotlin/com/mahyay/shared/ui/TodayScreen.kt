@@ -50,12 +50,26 @@ import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranText
 import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.Hijri
+import com.mahyay.core.domain.fasting.DayId
+import com.mahyay.core.domain.fasting.FastingScheduler
 import com.mahyay.core.domain.tracking.trackingKey
 import com.mahyay.core.domain.account.UserProfile
 import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.dayid_six_shawwal
+import com.mahyay.shared.ui.res.dayid_ashura
+import com.mahyay.shared.ui.res.dayid_tasua
+import com.mahyay.shared.ui.res.dayid_arafah
+import com.mahyay.shared.ui.res.dayid_white_days
+import com.mahyay.shared.ui.res.dayid_thursday
+import com.mahyay.shared.ui.res.dayid_monday
+import com.mahyay.shared.ui.res.dayid_tashriq
+import com.mahyay.shared.ui.res.dayid_eid_adha
+import com.mahyay.shared.ui.res.dayid_eid_fitr
+import com.mahyay.shared.ui.res.dayid_ramadan
+import com.mahyay.shared.ui.res.today_is
 import com.mahyay.shared.ui.res.adhan_card_bad
 import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.amiri_quran
@@ -91,7 +105,6 @@ import com.mahyay.shared.ui.res.today_continue_page
 import com.mahyay.shared.ui.res.today_continue_start
 import com.mahyay.shared.ui.res.today_continue_title
 import com.mahyay.shared.ui.res.today_juz
-import com.mahyay.shared.ui.res.today_monday_thursday
 import com.mahyay.shared.ui.res.today_points
 import com.mahyay.shared.ui.res.today_points_guest
 import com.mahyay.shared.ui.res.today_prayers_count
@@ -101,7 +114,6 @@ import com.mahyay.shared.ui.res.today_ramadan_label
 import com.mahyay.shared.ui.res.today_stats_link
 import com.mahyay.shared.ui.res.today_streak
 import com.mahyay.shared.ui.res.today_streak_label
-import com.mahyay.shared.ui.res.today_white_days
 import com.mahyay.shared.ui.res.today_voluntary_fast
 import com.mahyay.shared.ui.res.web_badge
 import com.mahyay.shared.ui.res.weekdays
@@ -111,13 +123,13 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -273,21 +285,47 @@ private fun DateCard(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpe
             }
             IconTile(Res.drawable.ic_calendar)
         }
-        val todayNote = when {
-            hijri.isRamadan -> null
-            hijri.day in 13..15 -> stringResource(Res.string.today_white_days)
-            date.dayOfWeek == DayOfWeek.MONDAY || date.dayOfWeek == DayOfWeek.THURSDAY -> stringResource(Res.string.today_monday_thursday)
-            else -> null
+        // أيام الصيام من المجدول المعتمد (ق3): يستبعد التشريق وغيره، فلا تُكرَّر القواعد هنا.
+        val scheduler = remember(tick) { FastingScheduler(platform.hijriCalendar, platform.hijriOffset) }
+        val todayIds = remember(date, tick) { scheduler.reminders(date, date.plus(1, DateTimeUnit.DAY)).firstOrNull()?.ids.orEmpty() }
+        val upcoming = remember(date, tick) {
+            scheduler.reminders(date.plus(1, DateTimeUnit.DAY), date.plus(45, DateTimeUnit.DAY))
+                .firstNotNullOfOrNull { r -> r.ids.firstOrNull { it in NOTABLE }?.let { it to date.daysUntil(r.date) } }
         }
-        if (todayNote != null || daysToRamadan != null) {
+        val todayLabel = todayIds.firstOrNull { it in NOTABLE } ?: todayIds.firstOrNull()
+        val lines = buildList<@Composable () -> Unit> {
+            if (todayLabel != null && !hijri.isRamadan) add { NoteLine(stringResource(Res.string.today_is, dayIdName(todayLabel)), stringResource(Res.string.today_voluntary_fast), gold = true) }
+            if (upcoming != null && upcoming.first != todayLabel) add { NoteLine(dayIdName(upcoming.first), stringResource(Res.string.today_ramadan_in, upcoming.second)) }
+            if (daysToRamadan != null) add { NoteLine(stringResource(Res.string.today_ramadan_label, hijri.year + if (hijri.month >= 9) 1 else 0), stringResource(Res.string.today_ramadan_in, daysToRamadan)) }
+        }
+        if (lines.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.surfaceVariant))
-                if (todayNote != null) NoteLine(todayNote, stringResource(Res.string.today_voluntary_fast), gold = true)
-                if (daysToRamadan != null) NoteLine(stringResource(Res.string.today_ramadan_label, hijri.year + if (hijri.month >= 9) 1 else 0), stringResource(Res.string.today_ramadan_in, daysToRamadan))
+                lines.forEach { it() }
             }
         }
     }
 }
+
+/** مناسبات الصيام التي تُذكر بالاسم قبل حلولها. */
+private val NOTABLE = setOf(DayId.ARAFAH, DayId.TASUA, DayId.ASHURA, DayId.EID_FITR, DayId.EID_ADHA, DayId.SIX_SHAWWAL)
+
+@Composable
+private fun dayIdName(id: DayId): String = stringResource(
+    when (id) {
+        DayId.RAMADAN -> Res.string.dayid_ramadan
+        DayId.EID_FITR -> Res.string.dayid_eid_fitr
+        DayId.EID_ADHA -> Res.string.dayid_eid_adha
+        DayId.TASHRIQ -> Res.string.dayid_tashriq
+        DayId.MONDAY -> Res.string.dayid_monday
+        DayId.THURSDAY -> Res.string.dayid_thursday
+        DayId.WHITE_DAYS -> Res.string.dayid_white_days
+        DayId.ARAFAH -> Res.string.dayid_arafah
+        DayId.TASUA -> Res.string.dayid_tasua
+        DayId.ASHURA -> Res.string.dayid_ashura
+        DayId.SIX_SHAWWAL -> Res.string.dayid_six_shawwal
+    },
+)
 
 @Composable
 private fun NoteLine(text: String, trailing: String, gold: Boolean = false) {

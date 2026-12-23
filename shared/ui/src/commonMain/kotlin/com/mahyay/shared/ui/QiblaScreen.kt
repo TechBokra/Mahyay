@@ -39,7 +39,6 @@ import com.mahyay.shared.ui.res.qibla_turn_right
 import com.mahyay.shared.ui.res.qibla_web_no_compass
 import com.mahyay.shared.ui.res.qibla_enable_compass
 import com.mahyay.shared.ui.res.qibla_web_approximate
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
 

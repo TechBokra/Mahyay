@@ -34,7 +34,6 @@ import com.mahyay.shared.ui.res.nav_worship
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 private const val PREF_NAV_OPEN = "nav.open"
 private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings")

@@ -58,7 +58,6 @@ import com.mahyay.shared.ui.res.nawafil_title
 import com.mahyay.shared.ui.res.track_guest_note
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 internal const val PREF_NAWAFIL_LOG = "tracking.nawafil"
 

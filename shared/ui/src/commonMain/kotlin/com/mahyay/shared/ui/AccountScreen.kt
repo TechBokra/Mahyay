@@ -77,7 +77,6 @@ import com.mahyay.shared.ui.res.account_unavailable
 import com.mahyay.shared.ui.res.back
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 private fun AccountError.message(): StringResource = when (this) {
     AccountError.INVALID_CREDENTIALS -> Res.string.account_err_credentials
