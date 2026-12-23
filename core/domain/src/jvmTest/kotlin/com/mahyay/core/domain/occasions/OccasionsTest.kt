@@ -36,4 +36,22 @@ class OccasionsTest {
         assertEquals(30, up[1].daysLeft)
         assertEquals(listOf(b), Occasions.on(listOf(a, b), 2, 1))
     }
+
+    @Test fun seedCandidatesSkipExistingAndFlagSimilar() {
+        val seed = listOf(
+            Occasion("s1", "يوم عَرَفة", "", 9, 12),
+            Occasion("s2", "عيد الفطر", "", 1, 10),
+            Occasion("s3", "غزوة أحد", "", null, 10),
+            Occasion("s4", "تاسوعاء", "", 9, 1),
+        )
+        val existing = listOf(
+            Occasion("a", "يوم عرفة", "", 9, 12),
+            Occasion("b", "عيد الفطر المبارك", "", 1, 10),
+            Occasion("c", "صيام التاسع", "", 9, 1),
+        )
+        val c = Occasions.seedCandidates(seed, existing)
+        assertEquals(listOf("s2", "s3", "s4"), c.map { it.occasion.id })
+        assertEquals(listOf(true, false, true), c.map { it.likelyDuplicate })
+    }
 }
+
