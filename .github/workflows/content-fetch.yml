@@ -13,13 +13,17 @@ on:
         description: "بدلاً من ذلك: اقرأ أذكار 1.3.1 المنشورة (قراءة عامة فقط من Firestore، بلا بيانات اعتماد) وادفعها إلى فرع للمراجعة"
         type: boolean
         default: false
+      legacy_prayers:
+        description: "بدلاً من ذلك: اقرأ appSettings/prayers (فضل الصلاة والسنن الرواتب في 1.3.1، قراءة عامة بلا بيانات اعتماد) وادفعه إلى فرع للمراجعة"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   fetch:
-    if: ${{ !inputs.legacy_adhkar }}
+    if: ${{ !inputs.legacy_adhkar && !inputs.legacy_prayers }}
     runs-on: ubuntu-latest
     steps:
       - name: Fetch Tanzil Uthmani text and Amiri Quran font
@@ -129,3 +133,45 @@ jobs:
           git add -A
           git commit -m "content: adhkar as published in 1.3.1 (public read, for review)"
           git push origin "content/adhkar-legacy-${GITHUB_RUN_ID}"
+
+  legacy-prayers:
+    if: ${{ inputs.legacy_prayers }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read appSettings/prayers (public read, no credentials)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 - <<'PY'
+          import json, urllib.request
+          url = 'https://firestore.googleapis.com/v1/projects/mahyay-445fd/databases/(default)/documents/appSettings/prayers'
+          doc = json.load(urllib.request.urlopen(url, timeout=30))
+          def val(v):
+              if 'mapValue' in v:
+                  return {k: val(x) for k, x in v['mapValue'].get('fields', {}).items()}
+              if 'arrayValue' in v:
+                  return [val(x) for x in v['arrayValue'].get('values', [])]
+              for k in ('stringValue', 'integerValue', 'booleanValue', 'timestampValue', 'doubleValue'):
+                  if k in v:
+                      return int(v[k]) if k == 'integerValue' else v[k]
+              return None
+          out = {k: val(v) for k, v in doc.get('fields', {}).items()}
+          json.dump(out, open('out/prayers-1.3.1.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          print(json.dumps(out, ensure_ascii=False)[:3000])
+          PY
+          sha256sum out/prayers-1.3.1.json
+      - uses: actions/checkout@v7
+        with:
+          path: repo
+      - name: Push to a review branch
+        run: |
+          set -euo pipefail
+          cd repo
+          git checkout -b "content/prayers-legacy-${GITHUB_RUN_ID}"
+          mkdir -p docs/research/data
+          cp ../out/prayers-1.3.1.json docs/research/data/prayers-1.3.1.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "content: prayer tracking content (fadl, sunan) as published in 1.3.1 (public read, for review)"
+          git push origin HEAD
