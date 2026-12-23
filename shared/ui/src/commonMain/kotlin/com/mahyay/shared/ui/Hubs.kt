@@ -128,7 +128,7 @@ private fun TileGrid(tiles: List<Tile>) {
 @Composable
 fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: () -> Unit, onOpenHifz: () -> Unit, onOpenKhatma: () -> Unit) {
     val tick = platform.rememberResumeTick()
-    val today = remember(tick) { kotlinx.datetime.Clock.System.now().toLocalDateTime(platform.displayZone()).date }
+    val today = remember(tick) { kotlin.time.Clock.System.now().toLocalDateTime(platform.displayZone()).date }
     val names = org.jetbrains.compose.resources.stringArrayResource(Res.array.surah_names)
     var juzTab by rememberSaveable { mutableIntStateOf(0) }
     val bookmark = remember(tick) { platform.readPref(PREF_BOOKMARK_PAGE)?.toIntOrNull()?.takeIf { it in 1..604 } }
