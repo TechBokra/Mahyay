@@ -153,6 +153,29 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         updateStreak(ref)
     }
 
+    override suspend fun recordAdhkar(date: kotlinx.datetime.LocalDate, completionId: String, hijriMonthKey: String) = guarded {
+        val uid = auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")
+        val ref = db!!.collection("users").document(uid)
+        val key = date.toString()
+        val data = ref.get(Source.SERVER).await().data.orEmpty()
+        fun listAt(field: String): List<Any?> = ((data[field] as? Map<*, *>)?.get(key) as? List<*>).orEmpty()
+        if (completionId in listAt("dailyAzkar")) return@guarded
+        val rewardId = "azkar_$completionId"
+        val updates = mutableMapOf<String, Any>(
+            "dailyAzkar.$key" to FieldValue.arrayUnion(completionId),
+            "stats.lastActivityDate" to FieldValue.serverTimestamp(),
+        )
+        if (rewardId !in listAt("dailyRewards")) {
+            updates["stats.points"] = FieldValue.increment(ADHKAR_POINTS)
+            updates["monthlyHijriPoints.$hijriMonthKey"] = FieldValue.increment(ADHKAR_POINTS)
+            updates["stats.lastKnownHijriMonthKey"] = hijriMonthKey
+            updates["dailyRewards.$key"] = FieldValue.arrayUnion(rewardId)
+            updates["dailyRewardPoints.$key.$rewardId"] = ADHKAR_POINTS
+        }
+        ref.update(updates).await()
+        updateStreak(ref)
+    }
+
     private fun goals() = db!!.collection("users").document(auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")).collection("goals")
 
     /** منتصف ليل اليوم بتوقيت الجهاز، كما تكتبه 1.3.1 في completedDays. */
@@ -279,6 +302,8 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
 
     private companion object {
         const val TAG = "FirebaseAccount"
+        /** النقاط الافتراضية للذكر في 1.3.1 (rewardPoints غائب في كل الأذكار المنشورة ← 5). */
+        const val ADHKAR_POINTS = 5L
     }
 }
 
