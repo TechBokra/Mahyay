@@ -1,0 +1,14 @@
+name: appSettings peek
+on:
+  push:
+    branches: [content/appsettings-peek]
+permissions:
+  contents: read
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - name: List public appSettings (read-only, no credentials)
+        run: |
+          curl -fsS 'https://firestore.googleapis.com/v1/projects/mahyay-445fd/databases/(default)/documents/appSettings?pageSize=100' \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); [print('DOC', x['name'].split('/')[-1], json.dumps({k: (list(v.values())[0] if isinstance(v, dict) else v) for k,v in x.get('fields',{}).items()}, ensure_ascii=False)[:3000]) for x in d.get('documents',[])]"
