@@ -35,6 +35,7 @@
     <string name="minute_two">دقيقتان</string>
     <string name="minute_few">%1$s دقائق</string>
     <string name="minute_many">%1$s دقيقة</string>
+    <string name="prayer_settings_open">الموقع وطريقة الحساب وصوت الأذان</string>
     <string name="today_my_location">موقعي</string>
     <string name="today_open_settings">الإعدادات</string>
     <string name="hijri_date">%1$d %2$s %3$d هـ</string>
@@ -680,7 +681,7 @@
     </string-array>
     <string name="sunnah_section">السنن الرواتب</string>
     <string name="fadl_title">فضل الصلاة</string>
-    <string name="prayer_settings_title">إعدادات الأذان والموقع</string>
+    <string name="prayer_settings_title">إعدادات الصلاة والأذان</string>
     <string name="sunnah_chip_pre">قبلية: %1$s</string>
     <string name="sunnah_chip_post">بعدية: %1$s</string>
     <string name="today_points_guest">سجّل الدخول لترى نقاطك وسلسلتك</string>

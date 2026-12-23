@@ -240,7 +240,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 title = {
                     Text(
                         if (showIndex) stringResource(Res.string.mushaf_title)
-                        else stringResource(Res.string.mushaf_page_word) + " " + (pager.currentPage + 1),
+                        else stringResource(Res.string.mushaf_page_word) + " " + arabicDigits(pager.currentPage + 1),
                     )
                 },
                 navigationIcon = {
