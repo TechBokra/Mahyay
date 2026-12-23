@@ -18,26 +18,66 @@ import com.mahyay.shared.ui.res.noto_sans_arabic_medium
 import com.mahyay.shared.ui.res.noto_sans_arabic_regular
 import org.jetbrains.compose.resources.Font
 
-private val MahyayGreen = Color(0xFF1F5E4B)
-private val MahyayGreenLight = Color(0xFF8FD3B8)
-private val MahyayGold = Color(0xFFB8893B)
+internal val MahyayGreen = Color(0xFF1F5E4B)
+internal val MahyayGreenLight = Color(0xFF8FD3B8)
+internal val MahyayGold = Color(0xFFB8893B)
+internal val MahyayGoldLight = Color(0xFFE6C17A)
 private val MahyaySand = Color(0xFFF7F5EF)
 
 private val LightColors = lightColorScheme(
     primary = MahyayGreen,
     onPrimary = Color.White,
-    secondary = MahyayGold,
+    primaryContainer = Color(0xFFE4F1EB),
+    onPrimaryContainer = Color(0xFF0E3A2D),
+    secondary = Color(0xFF9A6E26),
     onSecondary = Color.White,
+    secondaryContainer = Color(0xFFF6EEDD),
+    onSecondaryContainer = Color(0xFF4A3712),
+    tertiary = MahyayGold,
     background = MahyaySand,
-    surface = Color.White,
+    onBackground = Color(0xFF1D2B29),
+    surface = MahyaySand,
+    onSurface = Color(0xFF1D2B29),
+    surfaceVariant = Color(0xFFEDEAE0),
+    onSurfaceVariant = Color(0xFF55625F),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFFBF8EF),
+    // Card في Material 3 يأخذ لونه من surfaceContainerHighest: البطاقات بيضاء على الرملي كما في التصميم.
+    surfaceContainerHighest = Color.White,
+    outline = Color(0xFFD6DDD8),
+    outlineVariant = Color(0xFFE3DCC8),
 )
 
 private val DarkColors = darkColorScheme(
     primary = MahyayGreenLight,
     onPrimary = Color(0xFF00382A),
-    secondary = Color(0xFFE6C17A),
+    primaryContainer = Color(0xFF1F3A33),
+    onPrimaryContainer = Color(0xFFCFE8DD),
+    secondary = MahyayGoldLight,
     onSecondary = Color(0xFF3F2E00),
+    secondaryContainer = Color(0xFF3A2F1C),
+    onSecondaryContainer = Color(0xFFF3DFAE),
+    tertiary = MahyayGoldLight,
+    background = Color(0xFF10171A),
+    onBackground = Color(0xFFE8ECEA),
+    surface = Color(0xFF10171A),
+    onSurface = Color(0xFFE8ECEA),
+    surfaceVariant = Color(0xFF2A3538),
+    onSurfaceVariant = Color(0xFFA3B0AC),
+    surfaceContainerLowest = Color(0xFF161F22),
+    surfaceContainerLow = Color(0xFF1A2427),
+    surfaceContainer = Color(0xFF1A2427),
+    surfaceContainerHigh = Color(0xFF1F2A2C),
+    surfaceContainerHighest = Color(0xFF1A2427),
+    outline = Color(0xFF34413F),
+    outlineVariant = Color(0xFF2E3A3D),
 )
+
+/** لون بطاقة «الصلاة القادمة» البارزة. */
+@Composable
+internal fun heroColor(): Color = if (isSystemInDarkTheme()) Color(0xFF17483A) else MahyayGreen
 
 @Composable
 private fun arabicFamily(): FontFamily = FontFamily(

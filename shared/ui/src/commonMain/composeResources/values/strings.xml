@@ -586,4 +586,76 @@
     <string name="nawafil_points">+%1$s نقاط</string>
     <string name="nawafil_empty">لا توجد عناصر في هذا القسم حالياً.</string>
     <string name="nawafil_save_failed">سُجّل على جهازك، وتعذّر حفظه في حسابك الآن.</string>
+    <string name="logo_description">شعار مَحيّاي</string>
+    <string name="ayah_ref_anam_162">الأنعام: ١٦٢</string>
+    <string name="quick_mushaf">المصحف</string>
+    <string name="quick_qibla">القبلة</string>
+    <string name="quick_adhkar">الأذكار</string>
+    <string name="quick_khatma">ختمتي</string>
+    <string name="today_white_days">اليوم من الأيام البيض</string>
+    <string name="today_monday_thursday">اليوم من أيام صيام الاثنين والخميس</string>
+    <string name="today_voluntary_fast">صيام تطوع</string>
+    <string name="today_ramadan_label">بداية شهر رمضان %1$d</string>
+    <string name="today_ramadan_in">بعد %1$d يوماً</string>
+    <string name="today_continue_title">استكمل القراءة</string>
+    <string name="today_continue_start">لم تضع علامة وقوف بعد. افتح المصحف وابدأ من حيث تريد.</string>
+    <string name="today_continue_open">افتح الصفحة %1$s</string>
+    <string name="today_juz">الجزء %1$s · صفحة %2$s من ٦٠٤</string>
+    <string name="today_continue_page">صفحة %1$s</string>
+    <string name="today_prayers_title">صلوات اليوم</string>
+    <string name="today_prayers_count">%1$s من ٥</string>
+    <string name="today_points">نقطة</string>
+    <string name="today_streak">%1$s أيام</string>
+    <string name="today_streak_label">السلسلة</string>
+    <string name="today_stats_link">الإحصائيات</string>
+    <string name="nav_today">اليوم</string>
+    <string name="nav_quran">القرآن</string>
+    <string name="nav_prayer">الصلاة</string>
+    <string name="nav_worship">العبادات</string>
+    <string name="nav_more">المزيد</string>
+    <string name="hub_quran_title">القرآن الكريم</string>
+    <string name="hub_quran_subtitle">المصحف بصفحاته ٦٠٤ · طبعة المدينة</string>
+    <string name="hub_worship_title">العبادات</string>
+    <string name="hub_worship_subtitle">الأذكار والنوافل وأهدافك</string>
+    <string name="hub_more_title">المزيد</string>
+    <string name="hub_more_subtitle">الحساب والإعدادات والتقويم</string>
+    <string name="tile_mushaf">المصحف</string>
+    <string name="tile_mushaf_body">الصفحات والتفسير والمتشابهات</string>
+    <string name="tile_listen">الاستماع</string>
+    <string name="tile_listen_body">تلاوات القرّاء</string>
+    <string name="tile_hifz">الحفظ</string>
+    <string name="tile_hifz_body">الخطة والتسميع</string>
+    <string name="tile_khatma">ختمتي</string>
+    <string name="tile_khatma_body">وردك على الصلوات</string>
+    <string name="tile_adhkar">الأذكار</string>
+    <string name="tile_adhkar_body">الصباح والمساء وبعد الصلاة</string>
+    <string name="tile_nawafil">النوافل</string>
+    <string name="tile_nawafil_body">الصلاة والصيام والصدقة والذكر</string>
+    <string name="tile_stats">الإحصائيات</string>
+    <string name="tile_stats_body">نقاطك وسلسلتك</string>
+    <string name="tile_goals">أهدافي</string>
+    <string name="tile_goals_body">أهداف يومية وطويلة</string>
+    <string name="tile_account">الحساب</string>
+    <string name="tile_account_body">سجّل الدخول لحفظ تقدّمك ونقاطك</string>
+    <string name="tile_account_signed">مسجّل: %1$s</string>
+    <string name="tile_settings">الإعدادات</string>
+    <string name="tile_settings_body">الأذان والتذكيرات والعرض</string>
+    <string name="tile_calendar">التقويم الهجري</string>
+    <string name="tile_calendar_body">الشهور والمناسبات</string>
+    <string name="calendar_title">التقويم الهجري</string>
+    <string name="calendar_prev_month">الشهر السابق</string>
+    <string name="calendar_next_month">الشهر التالي</string>
+    <string name="calendar_legend_today">اليوم</string>
+    <string name="calendar_legend_white">الأيام البيض</string>
+    <string name="calendar_hijri_note">التاريخ الهجري حسابي، ويمكن تعديله يوماً من الإعدادات حسب رؤية الهلال في بلدك.</string>
+    <string name="hijri_month_year">%1$s %2$s</string>
+    <string-array name="calendar_weekdays_short">
+        <item>سبت</item>
+        <item>أحد</item>
+        <item>اثنين</item>
+        <item>ثلاثاء</item>
+        <item>أربعاء</item>
+        <item>خميس</item>
+        <item>جمعة</item>
+    </string-array>
 </resources>

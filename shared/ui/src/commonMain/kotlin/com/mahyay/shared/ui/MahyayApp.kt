@@ -1,5 +1,16 @@
 package com.mahyay.shared.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -7,74 +18,145 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.ic_heart
+import com.mahyay.shared.ui.res.ic_home
+import com.mahyay.shared.ui.res.ic_more
+import com.mahyay.shared.ui.res.ic_mosque
+import com.mahyay.shared.ui.res.nav_more
+import com.mahyay.shared.ui.res.nav_prayer
+import com.mahyay.shared.ui.res.nav_quran
+import com.mahyay.shared.ui.res.nav_today
+import com.mahyay.shared.ui.res.nav_worship
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val PREF_NAV_OPEN = "nav.open"
 private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings")
 
-/** مدخل الواجهة على كل المنصات: الثيم والتنقل بين الشاشات. */
+/** أقسام الشريط السفلي الخمسة. */
+private enum class Tab(val route: String, val label: StringResource, val icon: DrawableResource) {
+    TODAY("today", Res.string.nav_today, Res.drawable.ic_home),
+    QURAN("quran", Res.string.nav_quran, Res.drawable.ic_book),
+    PRAYER("prayer", Res.string.nav_prayer, Res.drawable.ic_mosque),
+    WORSHIP("worship", Res.string.nav_worship, Res.drawable.ic_heart),
+    MORE("more", Res.string.nav_more, Res.drawable.ic_more),
+}
+
+/**
+ * مدخل الواجهة على كل المنصات: الثيم، وشريط الأقسام الخمسة، والشاشات الفرعية فوقه.
+ * الشاشة الفرعية (المصحف، الأذكار…) تملأ الشاشة، والرجوع منها يعيد إلى القسم الذي فُتحت منه.
+ */
 @Composable
 fun MahyayApp(platform: MahyayPlatform) {
     MahyayTheme(bundledFont = platform.isWeb) {
-        var screen by rememberSaveable { mutableStateOf("today") }
-        // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
+        var tab by rememberSaveable { mutableStateOf(Tab.TODAY.route) }
+        var screen by rememberSaveable { mutableStateOf<String?>(null) }
+        // شاشة فرعية تُفتح من شاشة فرعية أخرى (الحساب من الإعدادات، القبلة من الصلاة) ترجع إليها.
+        var parent by rememberSaveable { mutableStateOf<String?>(null) }
         val tick = platform.rememberResumeTick()
         LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform) }
         val accountUser by platform.account.user.collectAsState()
         LaunchedEffect(accountUser?.uid) { if (accountUser != null) syncLocalToAccount(platform) }
+        // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
         LaunchedEffect(tick) {
-            platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { screen = it }
+            platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { target ->
+                if (target == "prayer") { tab = Tab.PRAYER.route; screen = null } else { screen = target; parent = null }
+            }
             if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")
         }
-        when (screen) {
-            "prayer" -> {
-                platform.BackHandler(true) { screen = "today" }
-                PrayerScreen(platform, onBack = { screen = "today" }, onOpenQibla = { screen = "qibla" })
+        fun open(target: String) { parent = null; screen = target }
+        fun openFrom(target: String) { parent = screen; screen = target }
+        fun back() { screen = parent; parent = null }
+
+        val current = screen
+        if (current != null) {
+            platform.BackHandler(true) { back() }
+            when (current) {
+                "qibla" -> QiblaScreen(platform, onBack = ::back)
+                "mushaf" -> MushafScreen(platform, onBack = ::back)
+                "adhkar" -> AdhkarScreen(platform, onBack = ::back)
+                "hifz" -> HifzScreen(platform, onBack = ::back)
+                "khatma" -> KhatmaScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
+                "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") })
+                "goals" -> GoalsScreen(platform, onBack = ::back)
+                "stats" -> StatisticsScreen(platform, onBack = ::back)
+                "account" -> AccountScreen(platform, onBack = ::back)
+                "nawafil" -> NawafilScreen(platform, onBack = ::back)
+                "listen" -> ListenScreen(platform, onBack = ::back)
+                "calendar" -> CalendarScreen(platform, onBack = ::back)
+                else -> LaunchedEffect(current) { screen = null }
             }
-            "qibla" -> {
-                platform.BackHandler(true) { screen = "prayer" }
-                QiblaScreen(platform, onBack = { screen = "prayer" })
+            return@MahyayTheme
+        }
+
+        platform.BackHandler(tab != Tab.TODAY.route) { tab = Tab.TODAY.route }
+        Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = { MahyayNavBar(tab) { tab = it } },
+        ) { padding ->
+            Box(Modifier.padding(padding)) {
+                when (tab) {
+                    Tab.QURAN.route -> QuranHub(
+                        platform,
+                        onOpenMushaf = { open("mushaf") },
+                        onOpenListen = { open("listen") },
+                        onOpenHifz = { open("hifz") },
+                        onOpenKhatma = { open("khatma") },
+                    )
+                    Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") })
+                    Tab.WORSHIP.route -> WorshipHub(
+                        platform,
+                        onOpenAdhkar = { open("adhkar") },
+                        onOpenNawafil = { open("nawafil") },
+                        onOpenGoals = { open("goals") },
+                        onOpenStats = { open("stats") },
+                    )
+                    Tab.MORE.route -> MoreHub(
+                        platform,
+                        onOpenAccount = { open("account") },
+                        onOpenSettings = { open("settings") },
+                        onOpenCalendar = { open("calendar") },
+                    )
+                    else -> TodayScreen(
+                        platform,
+                        onOpenPrayer = { tab = Tab.PRAYER.route },
+                        onOpenMushaf = { open("mushaf") },
+                        onOpenAdhkar = { open("adhkar") },
+                        onOpenKhatma = { open("khatma") },
+                        onOpenQibla = { open("qibla") },
+                        onOpenStats = { open("stats") },
+                        onOpenCalendar = { open("calendar") },
+                    )
+                }
             }
-            "mushaf" -> {
-                platform.BackHandler(true) { screen = "today" }
-                MushafScreen(platform, onBack = { screen = "today" })
-            }
-            "adhkar" -> {
-                platform.BackHandler(true) { screen = "today" }
-                AdhkarScreen(platform, onBack = { screen = "today" })
-            }
-            "hifz" -> {
-                platform.BackHandler(true) { screen = "today" }
-                HifzScreen(platform, onBack = { screen = "today" })
-            }
-            "khatma" -> {
-                platform.BackHandler(true) { screen = "today" }
-                KhatmaScreen(platform, onBack = { screen = "today" }, onOpenMushaf = { screen = "mushaf" })
-            }
-            "settings" -> {
-                platform.BackHandler(true) { screen = "today" }
-                SettingsScreen(platform, onBack = { screen = "today" }, onOpenAccount = { screen = "account" })
-            }
-            "goals" -> {
-                platform.BackHandler(true) { screen = "today" }
-                GoalsScreen(platform, onBack = { screen = "today" })
-            }
-            "stats" -> {
-                platform.BackHandler(true) { screen = "today" }
-                StatisticsScreen(platform, onBack = { screen = "today" })
-            }
-            "account" -> {
-                platform.BackHandler(true) { screen = "settings" }
-                AccountScreen(platform, onBack = { screen = "settings" })
-            }
-            "nawafil" -> {
-                platform.BackHandler(true) { screen = "today" }
-                NawafilScreen(platform, onBack = { screen = "today" })
-            }
-            "listen" -> {
-                platform.BackHandler(true) { screen = "today" }
-                ListenScreen(platform, onBack = { screen = "today" })
-            }
-            else -> TodayScreen(platform, onOpenPrayer = { screen = "prayer" }, onOpenListen = { screen = "listen" }, onOpenMushaf = { screen = "mushaf" }, onOpenHifz = { screen = "hifz" }, onOpenAdhkar = { screen = "adhkar" }, onOpenKhatma = { screen = "khatma" }, onOpenSettings = { screen = "settings" }, onOpenStats = { screen = "stats" }, onOpenGoals = { screen = "goals" }, onOpenNawafil = { screen = "nawafil" })
+        }
+    }
+}
+
+@Composable
+private fun MahyayNavBar(selected: String, onSelect: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    NavigationBar(containerColor = scheme.surfaceContainerHighest, tonalElevation = 0.dp) {
+        Tab.entries.forEach { t ->
+            NavigationBarItem(
+                selected = selected == t.route,
+                onClick = { onSelect(t.route) },
+                icon = { Icon(painterResource(t.icon), contentDescription = null, modifier = Modifier.size(22.dp)) },
+                label = { Text(stringResource(t.label)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = scheme.primary,
+                    selectedTextColor = scheme.primary,
+                    indicatorColor = scheme.primaryContainer,
+                    unselectedIconColor = scheme.onSurfaceVariant,
+                    unselectedTextColor = scheme.onSurfaceVariant,
+                ),
+            )
         }
     }
 }

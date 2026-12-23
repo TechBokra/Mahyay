@@ -96,7 +96,7 @@ import kotlin.time.Clock
 /** شاشة الصلاة: المواقيت، والموقع، وصوت كل صلاة، والإعدادات، وقسم المنصة (صحة الأذان في أندرويد). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PrayerScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenQibla: () -> Unit, modifier: Modifier = Modifier) {
+fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: () -> Unit, modifier: Modifier = Modifier) {
     val tick = platform.rememberResumeTick()
     var local by remember { mutableIntStateOf(0) }
     val refresh = tick + local
@@ -110,7 +110,7 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenQibla: () -
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.adhan_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { if (onBack != null) TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
             )
         },
     ) { padding ->
