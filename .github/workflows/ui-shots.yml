@@ -6,7 +6,7 @@ on:
     branches: ["ui-shots/**"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shots:
@@ -32,7 +32,12 @@ jobs:
           sleep 2
           mkdir -p shots
           python tools/ui/shots.py http://localhost:8080/
-      - uses: actions/upload-artifact@v5
-        with:
-          name: ui-shots
-          path: shots/
+      - name: Push shots to a result branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan "shots-result/${GITHUB_RUN_ID}"
+          git rm -rq --cached .
+          git add shots
+          git commit -qm "ui shots ${GITHUB_SHA::8}"
+          git push origin HEAD
