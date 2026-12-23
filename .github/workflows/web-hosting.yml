@@ -66,7 +66,7 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
           projectId: mahyay-445fd
           entryPoint: hosting
-          expires: 7d
+          expires: 2d
 
       - name: Deploy live
         if: env.HAS_KEY == 'true' && github.event_name != 'pull_request'
