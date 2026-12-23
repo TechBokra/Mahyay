@@ -68,5 +68,15 @@
     "licenseUrl": "https://mahyay.tech-bokra.com/terms.html",
     "commercialUse": "Allowed",
     "attribution": "جمع Tech Bokra في الإصدار 1.3.1، كل ذكر مع تخريجه من القرآن أو السنة كما نُشر. النص القرآني يُستبدل بنص Tanzil."
+  },
+  {
+    "id": "qul-madani-layout",
+    "title": "توزيع كلمات المصحف المدني على الأسطر (طبعة 1421هـ)",
+    "publisher": "Quranic Universal Library (Tarteel)",
+    "url": "https://qul.tarteel.ai/resources/mushaf-layout/digital-khatt-kfgqpc-v2-1421h-print-layout",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Quranic Universal Library (https://qul.tarteel.ai) — Digital Khatt (KFGQPC V2 1421H print) layout وDigital Khatt V2 script word by word — CC BY 4.0. أُخذت أرقام الكلمات في كل سطر فقط وحُوّلت إلى ترقيم كلمات Tanzil؛ النص المعروض نص Tanzil."
   }
 ]
