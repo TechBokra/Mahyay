@@ -75,7 +75,6 @@ import com.mahyay.shared.ui.res.ic_pin
 import com.mahyay.shared.ui.res.khatma_card_done
 import com.mahyay.shared.ui.res.khatma_card_finished
 import com.mahyay.shared.ui.res.khatma_card_left
-import com.mahyay.shared.ui.res.khatma_card_none
 import com.mahyay.shared.ui.res.khatma_title
 import com.mahyay.shared.ui.res.logo_description
 import com.mahyay.shared.ui.res.mahyay_logo
@@ -94,6 +93,7 @@ import com.mahyay.shared.ui.res.today_continue_title
 import com.mahyay.shared.ui.res.today_juz
 import com.mahyay.shared.ui.res.today_monday_thursday
 import com.mahyay.shared.ui.res.today_points
+import com.mahyay.shared.ui.res.today_points_guest
 import com.mahyay.shared.ui.res.today_prayers_count
 import com.mahyay.shared.ui.res.today_prayers_title
 import com.mahyay.shared.ui.res.today_ramadan_in
@@ -231,8 +231,8 @@ private fun NameAyah() {
         Text(
             "\uFD3F${ayah.text}\uFD3E",
             fontFamily = FontFamily(Font(Res.font.amiri_quran)),
-            fontSize = 20.sp,
-            lineHeight = 36.sp,
+            fontSize = 19.sp,
+            lineHeight = 34.sp,
             textAlign = TextAlign.Center,
             color = scheme.primary,
         )
@@ -382,7 +382,7 @@ private fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: Int
         CardTitle(
             stringResource(Res.string.today_continue_title),
             when {
-                khatma == null -> stringResource(Res.string.khatma_card_none)
+                khatma == null -> null
                 khatma.finished -> stringResource(Res.string.khatma_card_finished)
                 khatma.leftToday == 0 -> stringResource(Res.string.khatma_card_done)
                 else -> stringResource(Res.string.khatma_card_left, khatma.leftToday)
@@ -397,7 +397,7 @@ private fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: Int
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(ar(page), fontFamily = FontFamily(Font(Res.font.amiri_quran)), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(arabicDigits(page), fontFamily = FontFamily(Font(Res.font.amiri_quran)), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -480,7 +480,7 @@ private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
                     Text(stringResource(Res.string.today_streak_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Spacer(Modifier.weight(1f))
+                Text(stringResource(Res.string.today_points_guest), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             }
             TextButton(onClick = onOpenStats) { Text(stringResource(Res.string.today_stats_link)) }
         }

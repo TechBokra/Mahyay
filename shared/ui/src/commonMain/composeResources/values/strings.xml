@@ -559,8 +559,8 @@
     <string name="mushaf_bookmark_here">علامة الوقوف هنا</string>
     <string name="mushaf_prev_page">الصفحة السابقة</string>
     <string name="mushaf_next_page">الصفحة التالية</string>
-    <string name="sunnah_pre">السنة القبلية (%1$s ركعات)</string>
-    <string name="sunnah_post">السنة البعدية (%1$s ركعات)</string>
+    <string name="sunnah_pre">القبلية · %1$s ركعات</string>
+    <string name="sunnah_post">البعدية · %1$s ركعات</string>
     <string name="sunnah_evidence">الدليل</string>
     <string name="sunnah_recommended">مستحبة</string>
     <string name="account_delete">طلب حذف الحساب</string>
@@ -658,4 +658,10 @@
         <item>خميس</item>
         <item>جمعة</item>
     </string-array>
+    <string name="sunnah_section">السنن الرواتب</string>
+    <string name="fadl_title">فضل الصلاة</string>
+    <string name="prayer_settings_title">إعدادات الأذان والموقع</string>
+    <string name="sunnah_chip_pre">قبلية %1$s</string>
+    <string name="sunnah_chip_post">بعدية %1$s</string>
+    <string name="today_points_guest">سجّل الدخول لترى نقاطك وسلسلتك</string>
 </resources>
