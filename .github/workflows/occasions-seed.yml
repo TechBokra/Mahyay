@@ -1,8 +1,5 @@
 name: Occasions seed
 on:
-  push:
-    branches: [ops/occasions-seed]
-    paths: [.github/workflows/occasions-seed.yml, tools/occasions/**]
   workflow_dispatch:
     inputs:
       sha256:
