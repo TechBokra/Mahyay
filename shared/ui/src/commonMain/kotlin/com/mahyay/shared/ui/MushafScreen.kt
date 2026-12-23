@@ -90,6 +90,7 @@ import com.mahyay.shared.ui.res.surah_info_source
 import com.mahyay.shared.ui.res.surah_info_hint
 import com.mahyay.shared.ui.res.mushaf_reader_hint
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.index_page_short
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.digital_khatt_v1
 import com.mahyay.shared.ui.res.mushaf_mode_flow
@@ -520,7 +521,7 @@ private fun MushafIndex(
             if (tab == 0) {
                 items((1..QuranIndex.surahCount).toList(), key = { it }) { s ->
                     val page = QuranIndex.page(AyahRef(s, 1))
-                    IndexRow(stringResource(Res.string.surah_number_name, s, names.getOrElse(s - 1) { "" }), page, onInfo = { onInfo(s) }) { onOpen(page) }
+                    IndexRow(names.getOrElse(s - 1) { "" }, page, number = s, onInfo = { onInfo(s) }) { onOpen(page) }
                 }
             } else if (tab == 2) {
                 if (marks.isEmpty()) item {
@@ -542,7 +543,7 @@ private fun MushafIndex(
             } else {
                 items((1..30).toList(), key = { it }) { j ->
                     val page = juzStartPage(j)
-                    IndexRow(stringResource(Res.string.mushaf_juz, j), page) { onOpen(page) }
+                    IndexRow(stringResource(Res.string.mushaf_juz, j), page, number = j) { onOpen(page) }
                 }
             }
             item {
@@ -565,16 +566,26 @@ private fun juzStartPage(juz: Int): Int =
     (1..QuranIndex.pageCount).first { QuranIndex.juz(QuranIndex.pageRange(it).last) >= juz }
 
 @Composable
-private fun IndexRow(label: String, page: Int, onInfo: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun IndexRow(label: String, page: Int, number: Int? = null, onInfo: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+        if (number != null) {
+            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.padding(end = 12.dp)) {
+                Text(
+                    arabicDigits(number),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+        }
+        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
         if (onInfo != null) TextButton(onClick = onInfo) { Text(stringResource(Res.string.surah_info_title)) }
-        Text(arabicDigits(page), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(Res.string.index_page_short, page), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    HorizontalDivider()
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 }
 
 @OptIn(ExperimentalResourceApi::class, ExperimentalFoundationApi::class)

@@ -263,7 +263,7 @@ private fun CompletionText(c: Completion?) {
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             Text(
-                "${c.date.day} ${gMonths.getOrElse(c.date.month.number - 1) { "" }} ${c.date.year}",
+                arabicNumerals("${c.date.day} ${gMonths.getOrElse(c.date.month.number - 1) { "" }} ${c.date.year}"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )

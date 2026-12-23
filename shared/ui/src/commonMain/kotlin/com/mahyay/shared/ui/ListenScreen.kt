@@ -44,6 +44,7 @@ import com.mahyay.core.content.Moshaf
 import com.mahyay.core.content.Mp3Quran
 import com.mahyay.core.content.Reciter
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_headphones
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.listen_after_end
 import com.mahyay.shared.ui.res.listen_after_next
@@ -193,14 +194,17 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     val shown = if (q.isEmpty()) list else list.filter { it.name.contains(q) }
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(shown, key = { it.id }) { r ->
-                            Text(
-                                r.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                     .clickable(role = Role.Button) { reciterId = r.id; moshafId = r.moshafs.first().id }
-                                    .padding(vertical = 12.dp),
-                            )
-                            HorizontalDivider()
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                IconTile(Res.drawable.ic_headphones, size = 36.dp)
+                                androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 12.dp))
+                                Text(r.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         }
                     }
                 }
@@ -225,15 +229,32 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(surahs, key = { it }) { n ->
                             val selected = n == current
-                            Text(
-                                stringResource(Res.string.surah_number_name, n, surahName(n)),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                     .clickable(role = Role.Button) { scope.launch { playSurah(n) } }
-                                    .padding(vertical = 12.dp),
-                            )
-                            HorizontalDivider()
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.Surface(
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    modifier = Modifier.padding(end = 12.dp),
+                                ) {
+                                    Text(
+                                        arabicDigits(n),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    )
+                                }
+                                Text(
+                                    surahName(n),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         }
                     }
                 }

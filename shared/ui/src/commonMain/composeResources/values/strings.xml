@@ -664,4 +664,17 @@
     <string name="sunnah_chip_pre">قبلية %1$s</string>
     <string name="sunnah_chip_post">بعدية %1$s</string>
     <string name="today_points_guest">سجّل الدخول لترى نقاطك وسلسلتك</string>
+    <string name="index_page_short">ص %1$d</string>
+    <string name="today_is">اليوم: %1$s</string>
+    <string name="dayid_ramadan">رمضان</string>
+    <string name="dayid_eid_fitr">عيد الفطر</string>
+    <string name="dayid_eid_adha">عيد الأضحى</string>
+    <string name="dayid_tashriq">أيام التشريق</string>
+    <string name="dayid_monday">صيام الاثنين</string>
+    <string name="dayid_thursday">صيام الخميس</string>
+    <string name="dayid_white_days">الأيام البيض</string>
+    <string name="dayid_arafah">يوم عرفة</string>
+    <string name="dayid_tasua">تاسوعاء</string>
+    <string name="dayid_ashura">عاشوراء</string>
+    <string name="dayid_six_shawwal">الست من شوال</string>
 </resources>
