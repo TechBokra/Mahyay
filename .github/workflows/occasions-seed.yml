@@ -1,0 +1,27 @@
+name: Occasions seed
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: SHA-256 of files/occasions/occasions-approved.json
+        required: true
+      write:
+        description: "true to write; otherwise dry run"
+        default: "false"
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q google-cloud-firestore==2.19.0
+      - name: Credentials
+        env: { SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}" }
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+          echo "GOOGLE_CLOUD_PROJECT=mahyay-445fd" >> "$GITHUB_ENV"
+      - run: python tools/occasions/seed.py shared/ui/src/commonMain/composeResources/files/occasions/occasions-approved.json "${{ inputs.sha256 }}" ${{ inputs.write == 'true' && '--write' || '' }}
