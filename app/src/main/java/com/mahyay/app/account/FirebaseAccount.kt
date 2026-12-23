@@ -88,6 +88,21 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         ensureUserDoc(user)
     }
 
+    override suspend fun requestDeletion() = guarded {
+        val user = auth?.currentUser ?: throw IllegalStateException("not signed in")
+        db!!.collection("account_deletion_requests").add(
+            mapOf(
+                "userId" to user.uid,
+                "email" to user.email,
+                "displayName" to user.displayName,
+                "status" to "pending",
+                "source" to "mahyay-2.0",
+                "requestedAt" to FieldValue.serverTimestamp(),
+                "createdAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
     override suspend fun signOut() {
         auth?.signOut()
         runCatching { CredentialManager.create(activity).clearCredentialState(androidx.credentials.ClearCredentialStateRequest()) }

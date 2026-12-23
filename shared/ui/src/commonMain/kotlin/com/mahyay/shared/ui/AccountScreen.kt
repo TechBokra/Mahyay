@@ -40,6 +40,12 @@ import com.mahyay.core.domain.account.AccountError
 import com.mahyay.core.domain.account.AccountResult
 import com.mahyay.core.domain.account.UserProfile
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.account_delete_sent
+import com.mahyay.shared.ui.res.account_delete_failed
+import com.mahyay.shared.ui.res.account_delete_confirm_text
+import com.mahyay.shared.ui.res.account_delete_confirm
+import com.mahyay.shared.ui.res.account_delete_cancel
+import com.mahyay.shared.ui.res.account_delete
 import com.mahyay.shared.ui.res.account_days_logged
 import com.mahyay.shared.ui.res.account_email
 import com.mahyay.shared.ui.res.account_err_credentials
@@ -202,4 +208,28 @@ private fun ProfileView(account: AccountService, name: String) {
         else -> CircularProgressIndicator()
     }
     OutlinedButton(onClick = { scope.launch { account.signOut() } }) { Text(stringResource(Res.string.account_sign_out)) }
+    DeletionRequest(account)
+}
+
+/** طلب حذف الحساب (سياسة Play): تأكيد، ثم مستند طلب تنفّذه الإدارة خلال 30 يوماً. */
+@Composable
+private fun DeletionRequest(account: AccountService) {
+    val scope = rememberCoroutineScope()
+    var confirming by remember { mutableStateOf(false) }
+    var state by remember { mutableStateOf<AccountResult?>(null) }
+    when {
+        state is AccountResult.Ok -> Text(stringResource(Res.string.account_delete_sent), color = MaterialTheme.colorScheme.primary)
+        confirming -> {
+            Text(stringResource(Res.string.account_delete_confirm_text), style = MaterialTheme.typography.bodyMedium)
+            if (state is AccountResult.Failed) Text(stringResource(Res.string.account_delete_failed), color = MaterialTheme.colorScheme.error)
+            Button(
+                onClick = { scope.launch { state = account.requestDeletion() } },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(Res.string.account_delete_confirm)) }
+            TextButton(onClick = { confirming = false; state = null }) { Text(stringResource(Res.string.account_delete_cancel)) }
+        }
+        else -> TextButton(onClick = { confirming = true }) {
+            Text(stringResource(Res.string.account_delete), color = MaterialTheme.colorScheme.error)
+        }
+    }
 }
