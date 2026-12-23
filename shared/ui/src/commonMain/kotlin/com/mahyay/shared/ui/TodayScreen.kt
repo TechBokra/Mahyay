@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.Hijri
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.nawafil_card_body
+import com.mahyay.shared.ui.res.nawafil_title
 import com.mahyay.shared.ui.res.hifz_card_left
 import com.mahyay.shared.ui.res.hifz_card_all_done
 import com.mahyay.shared.ui.res.hifz_today
@@ -104,6 +106,7 @@ fun TodayScreen(
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenGoals: () -> Unit,
+    onOpenNawafil: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tick = platform.rememberResumeTick()
@@ -192,6 +195,12 @@ fun TodayScreen(
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(Res.string.stats_title), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(Res.string.stats_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+                Card(onClick = onOpenNawafil, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.nawafil_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(Res.string.nawafil_card_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
                 if (platform.account.available) {

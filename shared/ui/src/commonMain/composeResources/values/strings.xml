@@ -569,4 +569,21 @@
     <string name="account_delete_cancel">تراجع</string>
     <string name="account_delete_sent">وصل طلب الحذف، ويُنفَّذ خلال 30 يوماً. يمكنك الاستمرار في استخدام التطبيق بلا حساب.</string>
     <string name="account_delete_failed">تعذّر إرسال الطلب. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="nawafil_title">النوافل</string>
+    <string name="nawafil_card_body">الوتر والضحى وقيام الليل، والصيام والصدقة والذكر</string>
+    <string name="nawafil_intro">أعمال صالحة زيادةً على الفرائض. سجّل ما أنجزته اليوم.</string>
+    <string name="nawafil_tab_prayer">الصلاة</string>
+    <string name="nawafil_tab_fasting">الصيام</string>
+    <string name="nawafil_tab_sadaqah">الصدقة</string>
+    <string name="nawafil_tab_zikr">الذكر</string>
+    <string name="nawafil_time_line">الوقت: %1$s</string>
+    <string name="nawafil_min_line">أقلها: %1$s ركعات</string>
+    <string name="nawafil_preferred_line">الأفضل: %1$s ركعات</string>
+    <string name="nawafil_rakaa_line">عدد الركعات: %1$s</string>
+    <string name="nawafil_count_line">عدد المرات: %1$s</string>
+    <string name="nawafil_mark_done">أنجزته اليوم</string>
+    <string name="nawafil_done">✓ أُنجز اليوم</string>
+    <string name="nawafil_points">+%1$s نقاط</string>
+    <string name="nawafil_empty">لا توجد عناصر في هذا القسم حالياً.</string>
+    <string name="nawafil_save_failed">سُجّل على جهازك، وتعذّر حفظه في حسابك الآن.</string>
 </resources>
