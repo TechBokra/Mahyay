@@ -3,7 +3,6 @@ package com.mahyay.shared.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -146,7 +145,8 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                 if (!due) {
                     Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // صف واحد بأعرض متساوية حتى يُقرأ الترتيب كما هو على الشاشات الضيقة.
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         STATUS_ORDER.forEach { status ->
                             val label = statusLabel(status)
                             val description = "${prayerName(prayer)}: $label"
@@ -166,8 +166,13 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                                         }
                                     }
                                 },
-                                label = { Text(label) },
-                                modifier = Modifier.semantics { contentDescription = description },
+                                label = {
+                                    Text(
+                                        label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                                    )
+                                },
+                                modifier = Modifier.weight(1f).semantics { contentDescription = description },
                             )
                         }
                     }
