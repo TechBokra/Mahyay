@@ -261,6 +261,14 @@ describe('unchanged: friend accept/remove stays blocked, as in production', () =
 });
 
 // ---------------------------------------------------------------------------
+(SUITE === 'compat' ? describe.skip : describe)('r3: occasions are public content', () => {
+  it('guest reads occasions, but cannot write them', async () => {
+    await assertSucceeds(getDocs(collection(guest(), 'occasions')));
+    await assertFails(setDoc(doc(guest(), 'occasions', 'x'), { name: 'x' }));
+    await assertFails(setDoc(doc(as(BOB), 'occasions', 'x'), { name: 'x' }));
+  });
+});
+
 (SUITE === 'compat' ? describe.skip : describe)('attack: holes in the deployed rules are closed', () => {
 
   it('A1 core-attack anyone on the internet reads users (no sign-in)', async () => {
