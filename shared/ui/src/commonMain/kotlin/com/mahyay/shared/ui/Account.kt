@@ -26,6 +26,9 @@ interface AccountService {
     suspend fun signInWithGoogle(): AccountResult
     suspend fun signOut()
 
+    /** طلب حذف الحساب بطريقة 1.3.1: مستند في account_deletion_requests بحالة pending، وتنفّذه الإدارة. */
+    suspend fun requestDeletion(): AccountResult
+
     /** قراءة مستند المستخدم من الخادم. null = لا مستخدم أو تعذّرت القراءة. */
     suspend fun loadProfile(): UserProfile?
 
@@ -62,6 +65,7 @@ object NoAccount : AccountService {
     override suspend fun resetPassword(email: String) = unavailable
     override suspend fun signInWithGoogle() = unavailable
     override suspend fun signOut() = Unit
+    override suspend fun requestDeletion() = unavailable
     override suspend fun loadProfile(): UserProfile? = null
     override suspend fun recordPrayer(record: PrayerRecord, hijriMonthKey: String) = unavailable
     override suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String) = unavailable

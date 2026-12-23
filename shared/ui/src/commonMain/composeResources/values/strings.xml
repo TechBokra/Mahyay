@@ -563,4 +563,10 @@
     <string name="sunnah_post">السنة البعدية (%1$s ركعات)</string>
     <string name="sunnah_evidence">الدليل</string>
     <string name="sunnah_recommended">مستحبة</string>
+    <string name="account_delete">طلب حذف الحساب</string>
+    <string name="account_delete_confirm_text">سيُحذف حسابك وكل ما سُجّل فيه من صلوات وقراءة وأذكار ونقاط وأهداف خلال 30 يوماً من الطلب، ولا يمكن استرجاعه بعد ذلك.</string>
+    <string name="account_delete_confirm">أؤكّد طلب الحذف</string>
+    <string name="account_delete_cancel">تراجع</string>
+    <string name="account_delete_sent">وصل طلب الحذف، ويُنفَّذ خلال 30 يوماً. يمكنك الاستمرار في استخدام التطبيق بلا حساب.</string>
+    <string name="account_delete_failed">تعذّر إرسال الطلب. تحقق من الاتصال وحاول مرة أخرى.</string>
 </resources>
