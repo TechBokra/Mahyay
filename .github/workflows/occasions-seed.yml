@@ -1,8 +1,5 @@
 name: Occasions seed
 on:
-  push:
-    branches: [ops/occasions-seed]
-    paths: [tools/occasions/edit.py]
   workflow_dispatch:
     inputs:
       sha256:
