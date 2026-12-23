@@ -253,6 +253,43 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
     private fun midnight(date: kotlinx.datetime.LocalDate): Timestamp =
         Timestamp(java.util.Date.from(LocalDate.of(date.year, date.month.ordinal + 1, date.day).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()))
 
+    override suspend fun loadOccasions(): List<com.mahyay.core.domain.occasions.Occasion>? {
+        if (auth?.currentUser == null) return null
+        return try {
+            db!!.collection("occasions").get(Source.SERVER).await().documents.mapNotNull { d ->
+                val month = (d.get("hijriMonth") as? Number)?.toInt()?.takeIf { it in 1..12 } ?: return@mapNotNull null
+                val name = d.getString("name")?.trim().orEmpty().ifEmpty { return@mapNotNull null }
+                com.mahyay.core.domain.occasions.Occasion(
+                    id = d.id,
+                    name = name,
+                    description = d.getString("description").orEmpty(),
+                    hijriDay = (d.get("hijriDay") as? Number)?.toInt()?.takeIf { it in 1..30 },
+                    hijriMonth = month,
+                    evidence = d.getString("evidence")?.takeIf { it.isNotBlank() },
+                    evidenceSource = d.getString("evidenceSource")?.takeIf { it.isNotBlank() },
+                    remindDaysBefore = (d.get("remindDaysBefore") as? Number)?.toInt(),
+                )
+            }
+        } catch (e: Exception) {
+            Log.w("FirebaseAccount", "loadOccasions failed", e)
+            null
+        }
+    }
+
+    override suspend fun saveOccasion(occasion: com.mahyay.core.domain.occasions.Occasion, isNew: Boolean) = guarded {
+        val col = db!!.collection("occasions")
+        if (isNew) {
+            col.add(occasion.fields().filterValues { it != null }).await()
+        } else {
+            // update كما تفعل لوحة 1.3.1: الحقول الفارغة تُحذف، وما سواها لا يُمس.
+            col.document(occasion.id).update(occasion.fields().mapValues { (_, v) -> v ?: FieldValue.delete() }).await()
+        }
+    }
+
+    override suspend fun deleteOccasion(id: String) = guarded {
+        db!!.collection("occasions").document(id).delete().await()
+    }
+
     override suspend fun loadGoals(): List<com.mahyay.core.domain.tracking.Goal>? {
         if (auth?.currentUser == null) return null
         return try {

@@ -58,6 +58,7 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.occasion_today
 import com.mahyay.shared.ui.res.dayid_six_shawwal
 import com.mahyay.shared.ui.res.dayid_ashura
 import com.mahyay.shared.ui.res.dayid_tasua
@@ -293,8 +294,18 @@ private fun DateCard(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpe
                 .firstNotNullOfOrNull { r -> r.ids.firstOrNull { it in NOTABLE }?.let { it to date.daysUntil(r.date) } }
         }
         val todayLabel = todayIds.firstOrNull { it in NOTABLE } ?: todayIds.firstOrNull()
+        val nextOccasion = remember(date, tick) {
+            com.mahyay.core.domain.occasions.Occasions.upcoming(OccasionsCache.load(platform), date, platform.hijriCalendar, platform.hijriOffset)
+                .firstOrNull { it.daysLeft <= 60 }
+        }
         val lines = buildList<@Composable () -> Unit> {
             if (todayLabel != null && !hijri.isRamadan) add { NoteLine(stringResource(Res.string.today_is, dayIdName(todayLabel)), stringResource(Res.string.today_voluntary_fast), gold = true) }
+            if (nextOccasion != null) add {
+                NoteLine(
+                    nextOccasion.occasion.name,
+                    if (nextOccasion.daysLeft == 0) stringResource(Res.string.occasion_today) else stringResource(Res.string.today_ramadan_in, nextOccasion.daysLeft),
+                )
+            }
             if (upcoming != null && upcoming.first != todayLabel) add { NoteLine(dayIdName(upcoming.first), stringResource(Res.string.today_ramadan_in, upcoming.second)) }
             if (daysToRamadan != null) add { NoteLine(stringResource(Res.string.today_ramadan_label, hijri.year + if (hijri.month >= 9) 1 else 0), stringResource(Res.string.today_ramadan_in, daysToRamadan)) }
         }

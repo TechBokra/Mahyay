@@ -29,12 +29,17 @@ data class UserProfile(
     val dailySunnah: Map<LocalDate, Set<String>> = emptyMap(),
     /** معرّفات المكافآت الممنوحة في كل يوم (dailyRewards)، ومنها nawafil_<id>. */
     val dailyRewards: Map<LocalDate, Set<String>> = emptyMap(),
+    /** دور المستخدم في 1.3.1: «admin» يفتح لوحة التحكم (القواعد تحمي الكتابة على أي حال). */
+    val role: String = "user",
 ) {
+    val isAdmin: Boolean get() = role == "admin"
+
     companion object {
         fun from(doc: JsonObject): UserProfile {
             val stats = doc["stats"] as? JsonObject ?: JsonObject(emptyMap())
             return UserProfile(
                 displayName = doc.text("displayName"),
+                role = doc.text("role") ?: "user",
                 email = doc.text("email"),
                 points = stats.int("points"),
                 streak = stats.int("streak"),

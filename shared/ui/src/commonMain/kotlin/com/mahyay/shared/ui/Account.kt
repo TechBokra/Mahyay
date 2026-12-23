@@ -8,6 +8,7 @@ import com.mahyay.core.domain.tracking.Goal
 import com.mahyay.core.domain.tracking.NewGoal
 import com.mahyay.core.domain.tracking.PrayerRecord
 import com.mahyay.core.domain.tracking.Sunnah
+import com.mahyay.core.domain.occasions.Occasion
 import com.mahyay.core.domain.tracking.NawafilItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
@@ -51,6 +52,14 @@ interface AccountService {
 
     /** نافلة بطريقة 1.3.1 (addPoints): نقاطها مرة يومياً بمعرّف nawafil_<id> في dailyRewards، ثم السلسلة. لا شيء إن كانت النقاط صفراً. */
     suspend fun recordNawafil(date: LocalDate, item: NawafilItem, hijriMonthKey: String): AccountResult
+
+    /** المناسبات بقراءة الحساب (قبل أن تصبح القراءة عامة في قواعد r3). null إن لم تتوفر. */
+    suspend fun loadOccasions(): List<Occasion>? = null
+
+    /** لوحة التحكم (للمدير فقط، والقواعد تمنع غيره): إضافة مناسبة أو تعديلها بالدمج، فلا تُمسح حقول لا يعرفها. */
+    suspend fun saveOccasion(occasion: Occasion, isNew: Boolean): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+
+    suspend fun deleteOccasion(id: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
 
     suspend fun loadGoals(): List<Goal>?
     suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean): AccountResult
