@@ -9,6 +9,7 @@ from google.cloud import firestore
 
 path, expected = sys.argv[1], sys.argv[2]
 write = "--write" in sys.argv
+skip_ids = set(next((a.split("=",1)[1].split(",") for a in sys.argv if a.startswith("--skip=")), []))
 raw = open(path, "rb").read()
 digest = hashlib.sha256(raw).hexdigest()
 if digest != expected:
@@ -29,6 +30,8 @@ for e in sorted(existing, key=lambda e: (e.get("hijriMonth", 0), e.get("hijriDay
 names = [norm(e.get("name", "")) for e in existing]
 added, skipped = [], []
 for o in seed:
+    if o["id"] in skip_ids:
+        skipped.append(o["name"] + " (covered by a combined monthly entry)"); continue
     n = norm(o["name"])
     dup = n in names or any(x and (x in n or n in x) for x in names) or (
         o.get("hijriDay") and any(e.get("hijriMonth") == o["hijriMonth"] and e.get("hijriDay") == o["hijriDay"] for e in existing))
