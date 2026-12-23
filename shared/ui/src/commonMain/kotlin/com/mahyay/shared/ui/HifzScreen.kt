@@ -92,6 +92,7 @@ import com.mahyay.shared.ui.res.hifz_nothing
 import com.mahyay.shared.ui.res.hifz_open
 import com.mahyay.shared.ui.res.hifz_pending_note
 import com.mahyay.shared.ui.res.hifz_rate_hint
+import com.mahyay.shared.ui.res.muta_portion
 import com.mahyay.shared.ui.res.hifz_recent
 import com.mahyay.shared.ui.res.hifz_recent_hint
 import com.mahyay.shared.ui.res.hifz_reinforce
@@ -503,6 +504,17 @@ private fun ReciteDialog(
                             color = if (show) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth().clickable(enabled = hidden, role = Role.Button) { revealed = revealed + ref },
                         )
+                    }
+                }
+                // المتشابهات تُعرض بعد إظهار النص فقط، كي لا تكشف المحفوظ أثناء التسميع.
+                if (loaded != null && !hidden) {
+                    var showMuta by remember(refs) { mutableStateOf(false) }
+                    TextButton(onClick = { showMuta = !showMuta }) { Text(stringResource(Res.string.muta_portion)) }
+                    if (showMuta) {
+                        refs.forEach { r ->
+                            val ref = com.mahyay.core.content.AyahRef(r.surah, r.ayah)
+                            MutashabihatSection(loaded, ref, names, font, compact = true)
+                        }
                     }
                 }
                 Text(stringResource(Res.string.hifz_rate_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

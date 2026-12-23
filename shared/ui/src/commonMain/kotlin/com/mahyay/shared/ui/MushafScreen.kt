@@ -115,6 +115,10 @@ import com.mahyay.shared.ui.res.mushaf_tap_hint
 import com.mahyay.shared.ui.res.mushaf_title
 import com.mahyay.shared.ui.res.tafsir_loading
 import com.mahyay.shared.ui.res.tafsir_source
+import com.mahyay.shared.ui.res.tafsir_mukhtasar
+import com.mahyay.shared.ui.res.tafsir_wajiz
+import com.mahyay.shared.ui.res.tafsir_wajiz_none
+import com.mahyay.shared.ui.res.tafsir_wajiz_source
 import com.mahyay.shared.ui.res.tafsir_title
 import com.mahyay.shared.ui.res.surah_names
 import com.mahyay.shared.ui.res.surah_number_name
@@ -131,10 +135,14 @@ import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
+/** التفسير المختار في الجلسة. */
+internal object TafsirChoice { var wajiz = false }
+
 /** نص المصحف يُقرأ مرة واحدة من الموارد ويبقى في الذاكرة. */
 internal object MushafText {
     var text: QuranText? = null
     var tafsir: QuranTafsir? = null
+    var wajiz: QuranTafsir? = null
     var surahInfo: SurahInfo? = null
     var madani: MadaniLayout? = null
 }
@@ -527,11 +535,16 @@ private fun TafsirDialog(
     onClose: () -> Unit,
 ) {
     var draft by remember(ref) { mutableStateOf(note.orEmpty()) }
-    var tafsir by remember { mutableStateOf(MushafText.tafsir) }
-    LaunchedEffect(Unit) {
+    // اختيار التفسير يبقى للجلسة: المختصر (الافتراضي) أو الوجيز.
+    var useWajiz by remember { mutableStateOf(TafsirChoice.wajiz) }
+    var tafsir by remember(useWajiz) { mutableStateOf(if (useWajiz) MushafText.wajiz else MushafText.tafsir) }
+    LaunchedEffect(useWajiz) {
         if (tafsir == null) {
-            val loaded = QuranTafsir.parse(Res.readBytes("files/tafsir/mukhtasar-ar.jsonl").decodeToString())
-            MushafText.tafsir = loaded
+            val loaded = if (useWajiz) {
+                QuranTafsir.parse(Res.readBytes("files/tafsir/wajiz-ar.jsonl").decodeToString(), QuranTafsir.WAJIZ_SOURCE_ID).also { MushafText.wajiz = it }
+            } else {
+                QuranTafsir.parse(Res.readBytes("files/tafsir/mukhtasar-ar.jsonl").decodeToString()).also { MushafText.tafsir = it }
+            }
             tafsir = loaded
         }
     }
@@ -545,12 +558,18 @@ private fun TafsirDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(ayah, style = TextStyle(fontFamily = font, fontSize = 22.sp, lineHeight = 40.sp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(selected = !useWajiz, onClick = { useWajiz = false; TafsirChoice.wajiz = false }, label = { Text(stringResource(Res.string.tafsir_mukhtasar)) })
+                    androidx.compose.material3.FilterChip(selected = useWajiz, onClick = { useWajiz = true; TafsirChoice.wajiz = true }, label = { Text(stringResource(Res.string.tafsir_wajiz)) })
+                }
                 val t = tafsir
                 if (t == null) {
                     Text(stringResource(Res.string.tafsir_loading), style = MaterialTheme.typography.bodyMedium)
+                } else if (t.ofOrNull(ref) == null) {
+                    Text(stringResource(Res.string.tafsir_wajiz_none), style = MaterialTheme.typography.bodyMedium)
                 } else {
                     val quoted = MaterialTheme.colorScheme.primary
-                    val body = remember(ref, quoted) {
+                    val body = remember(ref, quoted, t) {
                         buildAnnotatedString {
                             TafsirMarkup.segments(t.of(ref).text).forEach { seg ->
                                 if (seg.quoted) withStyle(SpanStyle(color = quoted)) { append(seg.text) } else append(seg.text)
@@ -560,10 +579,11 @@ private fun TafsirDialog(
                     Text(body, style = MaterialTheme.typography.bodyLarge)
                 }
                 Text(
-                    stringResource(Res.string.tafsir_source),
+                    stringResource(if (useWajiz) Res.string.tafsir_wajiz_source else Res.string.tafsir_source),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                MushafText.text?.let { MutashabihatSection(it, ref, names, font) }
                 HorizontalDivider()
                 if (note == null) {
                     TextButton(onClick = { onMark("") }) { Text(stringResource(Res.string.marks_add)) }
