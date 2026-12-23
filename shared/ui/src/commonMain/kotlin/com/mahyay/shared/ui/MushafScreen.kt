@@ -120,6 +120,7 @@ import com.mahyay.shared.ui.res.mushaf_bookmark_set
 import com.mahyay.shared.ui.res.mushaf_bookmark_remove
 import com.mahyay.shared.ui.res.mushaf_bookmark_go
 import com.mahyay.shared.ui.res.mushaf_bookmark_here
+import com.mahyay.shared.ui.res.index_bookmark_at
 import com.mahyay.shared.ui.res.mushaf_prev_page
 import com.mahyay.shared.ui.res.mushaf_next_page
 import com.mahyay.shared.ui.res.mushaf_source
@@ -472,6 +473,11 @@ private fun MushafIndex(
     marks: Map<AyahRef, String>,
     onInfo: (Int) -> Unit,
 ) {
+    // علامة الوقوف تظهر في الفهرسين معاً: على السور التي في صفحتها، وعلى جزئها.
+    val bookmarkSurahs = remember(bookmark) {
+        bookmark?.let { b -> QuranIndex.pageRange(b).let { r -> (r.first.surah..r.last.surah).toSet() } } ?: emptySet()
+    }
+    val bookmarkJuz = remember(bookmark) { bookmark?.let { b -> (1..30).last { juzStartPage(it) <= b } } }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pageInput by rememberSaveable { mutableStateOf("") }
     val uri = LocalUriHandler.current
@@ -521,7 +527,7 @@ private fun MushafIndex(
             if (tab == 0) {
                 items((1..QuranIndex.surahCount).toList(), key = { it }) { s ->
                     val page = QuranIndex.page(AyahRef(s, 1))
-                    IndexRow(names.getOrElse(s - 1) { "" }, page, number = s, onInfo = { onInfo(s) }) { onOpen(page) }
+                    IndexRow(names.getOrElse(s - 1) { "" }, page, number = s, marked = bookmark != null && s in bookmarkSurahs, markPage = bookmark, onInfo = { onInfo(s) }) { onOpen(page) }
                 }
             } else if (tab == 2) {
                 if (marks.isEmpty()) item {
@@ -543,7 +549,7 @@ private fun MushafIndex(
             } else {
                 items((1..30).toList(), key = { it }) { j ->
                     val page = juzStartPage(j)
-                    IndexRow(stringResource(Res.string.mushaf_juz, j), page, number = j) { onOpen(page) }
+                    IndexRow(stringResource(Res.string.mushaf_juz, j), page, number = j, marked = bookmarkJuz == j, markPage = bookmark) { onOpen(page) }
                 }
             }
             item {
@@ -566,7 +572,7 @@ private fun juzStartPage(juz: Int): Int =
     (1..QuranIndex.pageCount).first { QuranIndex.juz(QuranIndex.pageRange(it).last) >= juz }
 
 @Composable
-private fun IndexRow(label: String, page: Int, number: Int? = null, onInfo: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun IndexRow(label: String, page: Int, number: Int? = null, marked: Boolean = false, markPage: Int? = null, onInfo: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -581,7 +587,10 @@ private fun IndexRow(label: String, page: Int, number: Int? = null, onInfo: (() 
                 )
             }
         }
-        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+            if (marked && markPage != null) Text(stringResource(Res.string.index_bookmark_at, markPage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+        }
         if (onInfo != null) TextButton(onClick = onInfo) { Text(stringResource(Res.string.surah_info_title)) }
         Text(stringResource(Res.string.index_page_short, page), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
