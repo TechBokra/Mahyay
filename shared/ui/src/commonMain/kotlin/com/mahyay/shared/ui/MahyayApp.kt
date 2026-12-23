@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_beads
+import com.mahyay.shared.ui.res.nav_adhkar
 import com.mahyay.shared.ui.res.ic_book
 import com.mahyay.shared.ui.res.ic_heart
 import com.mahyay.shared.ui.res.ic_home
