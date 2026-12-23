@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.AdhkarReminderTime
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.prayer_settings_title
+import com.mahyay.shared.ui.res.prayer_settings_open
 import com.mahyay.shared.ui.res.adhkar_remind_toggle
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.settings_account_open
@@ -69,7 +71,7 @@ internal const val PREF_ADHKAR_EVENING = "adhkar.evening"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenAccount: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun SettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenAccount: () -> Unit = {}, modifier: Modifier = Modifier, onOpenPrayerSettings: () -> Unit = {}) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -89,6 +91,10 @@ fun SettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenAccount: 
                     androidx.compose.material3.OutlinedButton(onClick = onOpenAccount, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(Res.string.settings_account_open))
                     }
+                }
+                Text(stringResource(Res.string.prayer_settings_title), style = MaterialTheme.typography.titleLarge)
+                androidx.compose.material3.OutlinedButton(onClick = onOpenPrayerSettings, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(Res.string.prayer_settings_open))
                 }
                 Text(stringResource(Res.string.settings_adhkar_section), style = MaterialTheme.typography.titleLarge)
                 if (platform.isWeb) {

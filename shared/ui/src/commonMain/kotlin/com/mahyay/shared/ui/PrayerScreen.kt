@@ -49,6 +49,9 @@ import com.mahyay.core.model.AdhanMode
 import com.mahyay.core.model.AsrSchool
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.adhan_card_bad
+import com.mahyay.shared.ui.res.adhan_card_warn
+import com.mahyay.shared.ui.res.ic_settings
 import com.mahyay.shared.ui.res.adhan_title
 import com.mahyay.shared.ui.res.asr_hanafi
 import com.mahyay.shared.ui.res.asr_shafi
@@ -105,7 +108,7 @@ import kotlin.time.Clock
 /** شاشة الصلاة: المواقيت، والموقع، وصوت كل صلاة، والإعدادات، وقسم المنصة (صحة الأذان في أندرويد). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: () -> Unit, modifier: Modifier = Modifier) {
+fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: () -> Unit, modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}) {
     val tick = platform.rememberResumeTick()
     var local by remember { mutableIntStateOf(0) }
     val refresh = tick + local
@@ -138,7 +141,40 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
                 TodayTimes(platform, refresh, onOpenQibla)
                 PrayerTrackingCard(platform, refresh)
                 FadlCard(platform)
-                Heading(stringResource(Res.string.prayer_settings_title))
+                PrayerSettingsEntry(platform, refresh, onOpenSettings)
+                Spacer(Modifier.padding(8.dp))
+            }
+        }
+    }
+}
+
+/**
+ * إعدادات الصلاة والأذان في صفحة مستقلة (قرار صاحب المنتج 2026-12-23: صفحة الصلاة كانت مزدحمة):
+ * الموقع، وطريقة الحساب، وحالة الأذان، وصوت كل صلاة.
+ */
+@Composable
+fun PrayerSettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val tick = platform.rememberResumeTick()
+    var local by remember { mutableIntStateOf(0) }
+    val refresh = tick + local
+    val changed: (String) -> Unit = { reason ->
+        platform.settingsChanged(reason)
+        local++
+    }
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(Res.string.prayer_settings_title), modifier = Modifier.semantics { heading() }) },
+                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 LocationSection(platform) { changed("location") }
 
                 platform.AdhanControls(refresh) { local++ }
@@ -163,6 +199,37 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
                 }
                 Spacer(Modifier.padding(8.dp))
             }
+        }
+    }
+}
+
+/** بطاقة صغيرة في صفحة الصلاة تفتح الإعدادات، وتنبّه إن كان شيء يمنع الأذان. */
+@Composable
+private fun PrayerSettingsEntry(platform: MahyayPlatform, refresh: Int, onOpen: () -> Unit) {
+    val level = remember(refresh) { platform.adhanStatus() }
+    val city = remember(platform.cityId, platform.location) {
+        com.mahyay.core.domain.Cities.byId(platform.cityId) ?: platform.location?.let { com.mahyay.core.domain.Cities.nearest(it) }
+    }
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(onClick = onOpen, shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = scheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Res.drawable.ic_settings)
+            Spacer(Modifier.padding(6.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.prayer_settings_title), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text(
+                    listOfNotNull(city?.nameAr, methodName(remember(refresh) { platform.calcMethod ?: CountryMethodTable.methodFor(platform.calcSettings().countryCode) })).joinToString(" — "),
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                )
+                if (!platform.isWeb && level != StatusLevel.OK) {
+                    Text(
+                        stringResource(if (level == StatusLevel.WARN) Res.string.adhan_card_warn else Res.string.adhan_card_bad),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (level == StatusLevel.WARN) scheme.tertiary else scheme.error,
+                    )
+                }
+            }
+            Text("‹", style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant)
         }
     }
 }

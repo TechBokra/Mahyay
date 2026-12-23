@@ -82,7 +82,8 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "adhkar" -> AdhkarScreen(platform, onBack = ::back)
                 "hifz" -> HifzScreen(platform, onBack = ::back)
                 "khatma" -> KhatmaScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
-                "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") })
+                "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") }, onOpenPrayerSettings = { openFrom("prayer-settings") })
+                "prayer-settings" -> PrayerSettingsScreen(platform, onBack = ::back)
                 "goals" -> GoalsScreen(platform, onBack = ::back)
                 "stats" -> StatisticsScreen(platform, onBack = ::back)
                 "account" -> AccountScreen(platform, onBack = ::back)
@@ -109,7 +110,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenHifz = { open("hifz") },
                         onOpenKhatma = { open("khatma") },
                     )
-                    Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") })
+                    Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") })
                     Tab.WORSHIP.route -> WorshipHub(
                         platform,
                         onOpenAdhkar = { open("adhkar") },
