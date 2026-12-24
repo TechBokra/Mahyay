@@ -35,11 +35,22 @@ object AdhanNotifications {
     const val PLAYING_NOTIFICATION_ID = 7001
     private const val PRAYER_NOTIFICATION_BASE = 7100
 
-    fun channelFor(mode: AdhanMode): String = when (mode) {
-        AdhanMode.FULL -> CHANNEL_FULL
+    /**
+     * قناة الأذان الكامل لكل صوت: صوت القناة ثابت في أندرويد بعد إنشائها، فلو كانت قناة واحدة
+     * لسُمع أذان بيروت دائماً حين تتعذّر الخدمة الأمامية، مهما اختار المستخدم.
+     * أذان بيروت يبقى على المعرّف القديم حتى لا تضيع إعدادات القناة عند المستخدمين.
+     */
+    fun fullChannel(voice: String): String =
+        if (voice == AdhanStore.FULL_VOICES.first()) CHANNEL_FULL else "${voice}_v1"
+
+    fun channelFor(mode: AdhanMode, voice: String = AdhanStore.FULL_VOICES.first()): String = when (mode) {
+        AdhanMode.FULL -> fullChannel(voice)
         AdhanMode.TAKBIR -> CHANNEL_TAKBIR
         AdhanMode.SILENT, AdhanMode.OFF -> CHANNEL_SILENT
     }
+
+    private fun voiceLabel(context: Context, voice: String): String =
+        if (voice == "adhan_full_cairo") context.getString(R.string.voice_cairo_short) else voice
 
     private fun rawUri(context: Context, name: String): Uri? {
         @Suppress("DiscouragedApi")
@@ -56,7 +67,7 @@ object AdhanNotifications {
             .build()
         val fallbackTone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         nm.createNotificationChannels(
-            listOf(
+            listOf<NotificationChannel>(
                 NotificationChannel(CHANNEL_TAKBIR, context.getString(R.string.channel_adhan_takbir), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = context.getString(R.string.channel_adhan_takbir_desc)
                     setSound(rawUri(context, "takbir") ?: fallbackTone, alarmAttrs)
@@ -65,6 +76,12 @@ object AdhanNotifications {
                     description = context.getString(R.string.channel_adhan_full_desc)
                     setSound(rawUri(context, "adhan_full") ?: fallbackTone, alarmAttrs)
                 },
+                *AdhanStore.FULL_VOICES.drop(1).map { voice ->
+                    NotificationChannel(fullChannel(voice), context.getString(R.string.channel_adhan_full_voice, voiceLabel(context, voice)), NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = context.getString(R.string.channel_adhan_full_desc)
+                        setSound(rawUri(context, voice) ?: fallbackTone, alarmAttrs)
+                    }
+                }.toTypedArray(),
                 NotificationChannel(CHANNEL_SILENT, context.getString(R.string.channel_adhan_silent), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = context.getString(R.string.channel_adhan_silent_desc)
                     setSound(null, null)
@@ -87,7 +104,7 @@ object AdhanNotifications {
         val stop = PendingIntent.getService(
             context, 2, AdhanService.stopIntent(context), PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(context, channelFor(mode))
+        return NotificationCompat.Builder(context, channelFor(mode, AdhanStore(context).fullAdhanVoice))
             .setSilent(true)
             .setSmallIcon(R.drawable.ic_stat_adhan)
             .setContentTitle(context.getString(R.string.adhan_now_title, prayer.arabicName))
@@ -106,7 +123,7 @@ object AdhanNotifications {
     fun showPrayerNotification(context: Context, prayer: AdhanPrayer, mode: AdhanMode) {
         if (!canPost(context)) return
         val withSound = mode == AdhanMode.TAKBIR || mode == AdhanMode.FULL
-        val n = NotificationCompat.Builder(context, channelFor(mode))
+        val n = NotificationCompat.Builder(context, channelFor(mode, AdhanStore(context).fullAdhanVoice))
             .setSmallIcon(R.drawable.ic_stat_adhan)
             .setContentTitle(context.getString(R.string.adhan_now_title, prayer.arabicName))
             .setContentText(context.getString(R.string.adhan_now_text))

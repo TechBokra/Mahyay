@@ -140,6 +140,10 @@ class AndroidPlatform(
     /** تفضيلات الواجهة في ملف منفصل عن AdhanStore، فلا تمسّ مفاتيح 1.3.1. */
     private val uiPrefs by lazy { context.getSharedPreferences("mahyay_ui", android.content.Context.MODE_PRIVATE) }
     override fun readPref(key: String): String? = uiPrefs.getString(key, null)
+
+    override val appVersion: String by lazy {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
     override fun writePref(key: String, value: String) { uiPrefs.edit().putString(key, value).apply() }
 
     override fun adhanStatus(): StatusLevel = AdhanHealth.overall(AdhanHealth.checks(context)).toStatus()

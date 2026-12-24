@@ -628,6 +628,13 @@ private fun TafsirDialog(
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.close)) } },
+        dismissButton = {
+            ReportErrorButton(
+                stringResource(Res.string.tafsir_title) + " — " + names.getOrElse(ref.surah - 1) { "" } + " " + ref.ayah,
+                stringResource(if (useWajiz) Res.string.tafsir_wajiz else Res.string.tafsir_mukhtasar),
+                ayah,
+            )
+        },
         title = {
             Text(stringResource(Res.string.tafsir_title) + " — " + names.getOrElse(ref.surah - 1) { "" } + " " + ref.ayah)
         },

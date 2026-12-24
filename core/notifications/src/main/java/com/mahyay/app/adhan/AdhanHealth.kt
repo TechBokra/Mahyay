@@ -35,7 +35,7 @@ object AdhanHealth {
         val nm = context.getSystemService(NotificationManager::class.java)
         val store = AdhanStore(context)
         val usedChannels = AdhanPrayer.entries.map { store.mode(it) }.filter { it != AdhanMode.OFF }
-            .map { AdhanNotifications.channelFor(it) }.distinct()
+            .map { AdhanNotifications.channelFor(it, AdhanStore(context).fullAdhanVoice) }.distinct()
         val channelOn = usedChannels.all { id ->
             nm.getNotificationChannel(id)?.importance != NotificationManager.IMPORTANCE_NONE
         }

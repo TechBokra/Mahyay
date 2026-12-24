@@ -71,6 +71,17 @@
     <string name="quran_tafsir_hint">التفسير والمتشابهات: المس أي آية في المصحف لترى تفسيرها في «المختصر في التفسير» و«الوجيز» للواحدي، وما يشبهها من الآيات.</string>
     <string name="dev_sources_title">المراجع والمصادر</string>
     <string name="dev_sources_body">• نص المصحف: مشروع تنزيل (الرسم العثماني).\n• صفحات مصحف المدينة وخطّه: طبعة مجمع الملك فهد ١٤٢١هـ عبر مكتبة QUL، وخط Digital Khatt.\n• التفسير: «المختصر في التفسير» من مركز تفسير للدراسات القرآنية، و«الوجيز» للواحدي.\n• المتشابهات والموضوعات وبيانات السور: مكتبة QUL ومركز تفسير.\n• الأحاديث وتخريجها: موسوعة الأحاديث النبوية (HadeethEnc)، والدرر السنية.\n• الأذكار والسنن والنوافل: محتوى مَحيّاي بتخريجه.\n• حساب مواقيت الصلاة: مكتبة Adhan.\n• صوت الأذان: تسجيلات من Freesound.\n• الخطوط: Amiri Quran، وNoto Sans Arabic.\n\nتفاصيل التراخيص كاملة في ملف LICENSES.md في مستودع المشروع.</string>
+    <string name="report_error">أبلغ عن خطأ</string>
+    <string name="report_subject">مَحيّاي — بلاغ خطأ: %1$s</string>
+    <string name="report_body">الموضع: %1$s\nالمصدر: %2$s\n\nالنص كما يظهر في التطبيق:\n%3$s\n\nملاحظتي:\n</string>
+    <string name="notif_daily_title">تذكيرات يومية</string>
+    <string name="notif_fasting">صيام الغد المسنون (مساءً)</string>
+    <string name="notif_fasting_body">الاثنين والخميس، والأيام البيض، وعرفة، وتاسوعاء وعاشوراء، والست من شوال.</string>
+    <string name="notif_occasions">المناسبات القادمة (مساءً)</string>
+    <string name="notif_occasions_body">قبل المناسبة بالأيام التي حددتها لوحة التحكم.</string>
+    <string name="notif_khatma">ورد الختمة (صباحاً)</string>
+    <string name="notif_khatma_body">ما بقي من ورد اليوم وأول صفحة فيه.</string>
+    <string name="about_version">الإصدار %1$s</string>
     <string name="today_my_location">موقعي</string>
     <string name="today_open_settings">الإعدادات</string>
     <string name="hijri_date">%1$d %2$s %3$d هـ</string>

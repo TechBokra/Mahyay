@@ -39,6 +39,7 @@ object AdhanScheduler {
             schedule(context, prayer, at.toEpochMilli(), store)
         }
         runCatching { AdhkarReminders.scheduleAll(context, now) }.onFailure { Log.w(TAG, "adhkar reminders", it) }
+        runCatching { DailyReminders.scheduleAll(context, now) }.onFailure { Log.w(TAG, "daily reminders", it) }
         store.lastScheduleReason = reason
         store.lastScheduleAtMillis = now.toEpochMilli()
         Log.i(TAG, "scheduleAll reason=$reason exact=${canScheduleExact(context)}")

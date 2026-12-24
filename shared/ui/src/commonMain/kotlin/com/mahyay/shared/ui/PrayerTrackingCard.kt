@@ -222,6 +222,7 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp),
                                 )
+                                ReportErrorButton(prayerName(prayer) + " — " + stringResource(Res.string.sunnah_evidence), null, s.description)
                             }
                         }
                     }

@@ -29,6 +29,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.notif_khatma_body
+import com.mahyay.shared.ui.res.notif_khatma
+import com.mahyay.shared.ui.res.notif_occasions_body
+import com.mahyay.shared.ui.res.notif_occasions
+import com.mahyay.shared.ui.res.notif_fasting_body
+import com.mahyay.shared.ui.res.notif_fasting
+import com.mahyay.shared.ui.res.notif_daily_title
 import com.mahyay.shared.ui.res.adhan_card_bad
 import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.adhkar_remind_toggle
@@ -117,7 +124,34 @@ fun NotificationsScreen(
                         TextButton(onClick = onOpenReminderTimes) { Text(stringResource(Res.string.notif_open_reminder_times)) }
                     }
                 }
+                SectionCard {
+                    CardTitle(stringResource(Res.string.notif_daily_title))
+                    DailyToggle(platform, PREF_REMIND_FASTING, stringResource(Res.string.notif_fasting), stringResource(Res.string.notif_fasting_body))
+                    DailyToggle(platform, PREF_REMIND_OCCASIONS, stringResource(Res.string.notif_occasions), stringResource(Res.string.notif_occasions_body))
+                    DailyToggle(platform, PREF_REMIND_KHATMA, stringResource(Res.string.notif_khatma), stringResource(Res.string.notif_khatma_body))
+                }
             }
         }
+    }
+}
+
+/** مفاتيح التذكيرات اليومية؛ تقرؤها DailyReminders في أندرويد من التفضيلات نفسها. */
+internal const val PREF_REMIND_FASTING = "remind.fasting"
+internal const val PREF_REMIND_OCCASIONS = "remind.occasions"
+internal const val PREF_REMIND_KHATMA = "remind.khatma"
+
+@Composable
+private fun DailyToggle(platform: MahyayPlatform, key: String, title: String, body: String) {
+    var on by remember { mutableStateOf(platform.readPref(key) == "1") }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = on, onCheckedChange = {
+            on = it
+            platform.writePref(key, if (it) "1" else "0")
+            platform.settingsChanged("daily-reminders")
+        })
     }
 }

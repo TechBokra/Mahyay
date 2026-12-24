@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.about_version
 import com.mahyay.shared.ui.res.quran_tafsir_hint
 import com.mahyay.shared.ui.res.notif_title
 import com.mahyay.shared.ui.res.notif_row_body
@@ -284,6 +285,13 @@ fun MoreHub(
             MoreRow(Res.drawable.ic_heart, stringResource(Res.string.dev_message_title), stringResource(Res.string.dev_message_waqf), gold = true, onClick = onOpenDevMessage)
             MoreRow(Res.drawable.ic_info, stringResource(Res.string.privacy_policy), null, onClick = { onOpenLegal(false) })
             MoreRow(Res.drawable.ic_info, stringResource(Res.string.terms_of_use), null, onClick = { onOpenLegal(true) })
+        }
+        if (platform.appVersion.isNotBlank()) {
+            Text(
+                stringResource(Res.string.about_version, platform.appVersion),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }
