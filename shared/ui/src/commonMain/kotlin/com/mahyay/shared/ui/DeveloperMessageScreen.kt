@@ -41,6 +41,8 @@ import com.mahyay.shared.ui.res.dev_message_main
 import com.mahyay.shared.ui.res.dev_message_opening
 import com.mahyay.shared.ui.res.dev_message_title
 import com.mahyay.shared.ui.res.dev_message_waqf
+import com.mahyay.shared.ui.res.dev_sources_body
+import com.mahyay.shared.ui.res.dev_sources_title
 import com.mahyay.shared.ui.res.logo_description
 import com.mahyay.shared.ui.res.mahyay_logo
 import org.jetbrains.compose.resources.Font
@@ -86,6 +88,10 @@ fun DeveloperMessageScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(stringResource(Res.string.dev_message_dua), fontFamily = amiri, fontSize = 22.sp, lineHeight = 40.sp, color = Color.White, textAlign = TextAlign.Center)
+                }
+                SectionCard {
+                    CardTitle(stringResource(Res.string.dev_sources_title))
+                    Text(stringResource(Res.string.dev_sources_body), style = MaterialTheme.typography.bodyMedium, lineHeight = 26.sp)
                 }
             }
         }

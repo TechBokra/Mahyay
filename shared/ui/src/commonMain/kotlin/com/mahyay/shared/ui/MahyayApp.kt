@@ -100,6 +100,12 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "privacy" -> LegalScreen(terms = false, onBack = ::back)
                 "terms" -> LegalScreen(terms = true, onBack = ::back)
                 "dev-message" -> DeveloperMessageScreen(onBack = ::back)
+                "notifications" -> NotificationsScreen(
+                    platform, onBack = ::back,
+                    onOpenPrayerSettings = { openFrom("prayer-settings") },
+                    onOpenReminderTimes = { openFrom("settings") },
+                    onOpenAdhkar = { screen = null; parent = null; tab = Tab.ADHKAR.route },
+                )
                 else -> LaunchedEffect(current) { screen = null }
             }
             return@MahyayTheme
@@ -133,6 +139,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenNawafil = { open("nawafil") },
                         onOpenGoals = { open("goals") },
                         onOpenStats = { open("stats") },
+                        onOpenNotifications = { open("notifications") },
                     )
                     else -> TodayScreen(
                         platform,

@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.quran_tafsir_hint
+import com.mahyay.shared.ui.res.notif_title
+import com.mahyay.shared.ui.res.notif_row_body
 import com.mahyay.shared.ui.res.dev_message_title
 import com.mahyay.shared.ui.res.admin_title
 import com.mahyay.shared.ui.res.admin_tile_body
@@ -155,6 +158,16 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
             }
         }
         item {
+            // إظهار أن في المصحف تفسيراً (ملاحظة صاحب المنتج 2026-12-24).
+            Surface(onClick = onOpenMushaf, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f), modifier = w) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(Res.drawable.ic_info, true)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(Res.string.quran_tafsir_hint), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        item {
             Column(w.padding(top = 6.dp)) {
                 CardTitle(stringResource(Res.string.quran_tab_index))
                 androidx.compose.material3.TabRow(selectedTabIndex = juzTab) {
@@ -235,6 +248,7 @@ fun MoreHub(
     onOpenNawafil: () -> Unit = {},
     onOpenGoals: () -> Unit = {},
     onOpenStats: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
     var isAdmin by remember { mutableStateOf(false) }
@@ -251,6 +265,7 @@ fun MoreHub(
             }
         }
         MoreSection(stringResource(Res.string.more_section_settings)) {
+            MoreRow(Res.drawable.ic_clock, stringResource(Res.string.notif_title), stringResource(Res.string.notif_row_body), gold = true, onClick = onOpenNotifications)
             MoreRow(Res.drawable.ic_mosque, stringResource(Res.string.prayer_settings_title), stringResource(Res.string.more_prayer_body), onClick = onOpenPrayerSettings)
             MoreRow(Res.drawable.ic_settings, stringResource(Res.string.more_reminders), stringResource(Res.string.more_reminders_body), gold = true, onClick = onOpenSettings)
         }
