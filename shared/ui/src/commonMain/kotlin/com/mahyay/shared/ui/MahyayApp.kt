@@ -154,6 +154,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenNawafil = { open("nawafil") },
                         onOpenHifz = { open("hifz") },
                         onOpenListen = { open("listen") },
+                        onOpenGoals = { open("goals") },
                     )
                 }
             }
