@@ -35,6 +35,14 @@ android {
     }
 
     signingConfigs {
+        // مفتاح ثابت لنسخة التجربة فقط (com.mahyay.app.dev) حتى تبقى بصمته مسجّلة في Firebase
+        // ويعمل دخول Google. ليس سراً، ولا علاقة له بمفتاح الرفع إلى Play.
+        getByName("debug") {
+            storeFile = rootProject.file("keys/mahyay-dev.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (uploadKeystorePath != null) {
             create("upload") {
                 storeFile = file(uploadKeystorePath)
