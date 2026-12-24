@@ -333,7 +333,7 @@ private fun FadlCard(platform: MahyayPlatform) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PrayerModeRow(prayer: Prayer, current: AdhanMode, onSelect: (AdhanMode) -> Unit) {
+internal fun PrayerModeRow(prayer: Prayer, current: AdhanMode, onSelect: (AdhanMode) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text(prayerName(prayer), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
