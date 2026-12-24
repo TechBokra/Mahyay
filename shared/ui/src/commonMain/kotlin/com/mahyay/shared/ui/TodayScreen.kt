@@ -3,6 +3,9 @@ package com.mahyay.shared.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
@@ -62,6 +65,7 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.tile_goals
 import com.mahyay.shared.ui.res.quick_calendar
 import com.mahyay.shared.ui.res.tile_listen
 import com.mahyay.shared.ui.res.tile_hifz
@@ -174,6 +178,7 @@ fun TodayScreen(
     onOpenNawafil: () -> Unit = {},
     onOpenHifz: () -> Unit = {},
     onOpenListen: () -> Unit = {},
+    onOpenGoals: () -> Unit = {},
 ) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -220,6 +225,7 @@ fun TodayScreen(
         ContinueReading(platform, date, tick, onOpenMushaf, onOpenKhatma)
         TodayPrayers(platform, date, tick, now, onOpenPrayer)
         AdhkarTodayCard(platform, now, onOpenAdhkar)
+        GoalsTodayCard(platform, date, tick, onOpenGoals)
         PointsStrip(platform, onOpenStats)
         UpcomingOccasionsCard(platform, date, tick, onOpenCalendar)
         Spacer(Modifier.height(8.dp))
@@ -639,4 +645,47 @@ private fun UpcomingOccasionsCard(platform: MahyayPlatform, today: LocalDate, ti
         TextButton(onClick = onOpenCalendar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.occasions_open_calendar)) }
     }
     open?.let { OccasionDialog(it) { open = null } }
+}
+
+/**
+ * أهداف اليوم في الرئيسية (للمسجّل فقط، فالأهداف في حسابه ومتزامنة مع 1.3.1):
+ * اليومي بعلامة إنجاز تُسجَّل مباشرة، وهدف الكمية بشريط تقدّم. لمسة على العنوان تفتح «أهدافي».
+ */
+@Composable
+private fun GoalsTodayCard(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpen: () -> Unit) {
+    if (!platform.account.available) return
+    val user by platform.account.user.collectAsState()
+    if (user == null) return
+    var goals by remember { mutableStateOf<List<com.mahyay.core.domain.tracking.Goal>?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(user?.uid, tick, reload) { goals = platform.account.loadGoals() }
+    val visible = goals.orEmpty().filter { !it.isHidden && it.status == "active" }.take(4)
+    if (visible.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    SectionCard {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { CardTitle(stringResource(Res.string.tile_goals)) }
+            Text("‹", style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant)
+        }
+        visible.forEach { g ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(g.icon, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(g.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    if (!g.isDaily) {
+                        ProgressBar(g.currentProgress.toFloat() / g.targetAmount.coerceAtLeast(1))
+                    }
+                }
+                if (g.isDaily) {
+                    androidx.compose.material3.Checkbox(checked = g.doneOn(date), onCheckedChange = { done ->
+                        scope.launch { platform.account.setGoalDone(g.id, date, done); reload++ }
+                    })
+                } else {
+                    Text(ar(g.currentProgress) + "/" + ar(g.targetAmount), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
 }
