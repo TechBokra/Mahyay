@@ -197,7 +197,7 @@ jobs:
         env:
           MAHYAY_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
           MAHYAY_UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
-          MAHYAY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          MAHYAY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS || 'upload' }}
           MAHYAY_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
           MAHYAY_FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
           MAHYAY_FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
