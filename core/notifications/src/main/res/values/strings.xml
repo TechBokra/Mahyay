@@ -7,6 +7,8 @@
     <string name="channel_adhan_takbir">الأذان: تكبير</string>
     <string name="channel_adhan_takbir_desc">للصلوات المضبوطة على التكبير. إشعار الأذان وزر الإيقاف.</string>
     <string name="channel_adhan_full">الأذان: أذان كامل</string>
+    <string name="channel_adhan_full_voice">الأذان: أذان كامل (%1$s)</string>
+    <string name="voice_cairo_short">القاهرة</string>
     <string name="channel_adhan_full_desc">للصلوات المضبوطة على الأذان الكامل. إشعار الأذان وزر الإيقاف.</string>
     <string name="channel_adhan_silent">الأذان: إشعار صامت</string>
     <string name="channel_adhan_silent_desc">للصلوات المضبوطة على إشعار بلا صوت.</string>
@@ -46,6 +48,34 @@
     <string name="health_volume_level">مستوى %1$d من %2$d.</string>
     <string name="health_sched_missing">%1$d من الصلوات غير مجدولة. اضغط «أعد الجدولة الآن».</string>
     <string name="health_late_min">، متأخر %1$d دقيقة</string>
+    <string name="channel_daily">تذكيرات يومية</string>
+    <string name="channel_daily_desc">صيام الغد المسنون، والمناسبات القادمة، وورد الختمة.</string>
+    <string name="fast_tomorrow_title">غداً يوم صيام مسنون</string>
+    <string name="fast_monday">صيام الاثنين</string>
+    <string name="fast_thursday">صيام الخميس</string>
+    <string name="fast_white_days">الأيام البيض</string>
+    <string name="fast_arafah">يوم عرفة</string>
+    <string name="fast_tasua">تاسوعاء</string>
+    <string name="fast_ashura">عاشوراء</string>
+    <string name="fast_six_shawwal">الست من شوال</string>
+    <string name="occasion_tomorrow">غداً: %1$s</string>
+    <plurals name="occasion_in_days">
+        <item quantity="zero">اليوم: %2$s</item>
+        <item quantity="one">غداً: %2$s</item>
+        <item quantity="two">بعد يومين: %2$s</item>
+        <item quantity="few">بعد %1$d أيام: %2$s</item>
+        <item quantity="many">بعد %1$d يوماً: %2$s</item>
+        <item quantity="other">بعد %1$d يوم: %2$s</item>
+    </plurals>
+    <string name="khatma_remind_title">ورد الختمة</string>
+    <plurals name="khatma_remind_body">
+        <item quantity="zero">ورد اليوم مكتمل.</item>
+        <item quantity="one">بقي من وردك اليوم صفحة واحدة، هي الصفحة %2$d.</item>
+        <item quantity="two">بقي من وردك اليوم صفحتان، تبدأ من الصفحة %2$d.</item>
+        <item quantity="few">بقي من وردك اليوم %1$d صفحات، تبدأ من الصفحة %2$d.</item>
+        <item quantity="many">بقي من وردك اليوم %1$d صفحة، تبدأ من الصفحة %2$d.</item>
+        <item quantity="other">بقي من وردك اليوم %1$d صفحة، تبدأ من الصفحة %2$d.</item>
+    </plurals>
     <string name="channel_adhkar">تذكير الأذكار</string>
     <string name="channel_adhkar_desc">تذكير بأذكار الصباح بعد الفجر وأذكار المساء بعد العصر.</string>
     <string name="adhkar_remind_morning">أذكار الصباح</string>

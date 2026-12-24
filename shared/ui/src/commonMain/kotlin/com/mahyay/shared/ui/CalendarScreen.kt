@@ -213,6 +213,7 @@ internal fun OccasionDialog(u: com.mahyay.core.domain.occasions.UpcomingOccasion
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } },
+        dismissButton = { ReportErrorButton(u.occasion.name, u.occasion.evidenceSource, listOfNotNull(u.occasion.description, u.occasion.evidence).joinToString("\n\n")) },
         title = { Text(u.occasion.name) },
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

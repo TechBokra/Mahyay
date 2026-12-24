@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.report_error
+import com.mahyay.shared.ui.res.report_subject
+import com.mahyay.shared.ui.res.report_body
 import com.mahyay.shared.ui.res.count_and
 import com.mahyay.shared.ui.res.less_than_minute
 import com.mahyay.shared.ui.res.day_one
@@ -215,5 +218,34 @@ internal fun HubTitle(title: String, subtitle: String) {
         )
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OrnamentDivider(Modifier.padding(top = 2.dp))
+    }
+}
+
+/** ترميز نسبة مئوية لـ UTF-8 (لرابط mailto) بلا مكتبات منصّة. */
+private fun percentEncode(s: String): String = buildString {
+    s.encodeToByteArray().forEach { b ->
+        val c = b.toInt() and 0xFF
+        if (c in 0x30..0x39 || c in 0x41..0x5A || c in 0x61..0x7A || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) append(c.toChar())
+        else append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
+    }
+}
+
+/** البريد الرسمي للمشروع لبلاغات أخطاء المحتوى الشرعي. */
+internal const val REPORT_EMAIL = "mahyay@tech-bokra.com"
+
+/**
+ * «أبلغ عن خطأ» تحت كل نص شرعي (خطة العمل: sourceId إلزامي ومراجعة بشرية وزر بلاغ).
+ * يفتح رسالة بريد جاهزة فيها الموضع والمصدر والنص كما يظهر، ولا يرسل شيئاً بنفسه.
+ */
+@Composable
+internal fun ReportErrorButton(place: String, source: String?, text: String, modifier: Modifier = Modifier) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val subject = stringResource(Res.string.report_subject, place)
+    val body = stringResource(Res.string.report_body, place, source ?: "—", text.take(1500))
+    androidx.compose.material3.TextButton(
+        onClick = { runCatching { uri.openUri("mailto:$REPORT_EMAIL?subject=${percentEncode(subject)}&body=${percentEncode(body)}") } },
+        modifier = modifier,
+    ) {
+        androidx.compose.material3.Text(stringResource(Res.string.report_error), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

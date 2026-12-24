@@ -51,6 +51,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".adhan.DailyReminderReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".adhan.AdhanSystemReceiver"
             android:directBootAware="true"
             android:exported="false">
