@@ -84,7 +84,8 @@ data class UserProfile(
 }
 
 /** مستخدم مسجّل الدخول. */
-data class AccountUser(val uid: String, val email: String?, val displayName: String?)
+/** [passwordSignIn]: الحساب له كلمة مرور (دخول بالبريد)، فيمكن تغييرها من التطبيق. حساب Google وحده لا يملكها. */
+data class AccountUser(val uid: String, val email: String?, val displayName: String?, val passwordSignIn: Boolean = false)
 
 /** نتيجة عملية حساب. الرسالة تُختار في الواجهة من [error]. */
 sealed interface AccountResult {

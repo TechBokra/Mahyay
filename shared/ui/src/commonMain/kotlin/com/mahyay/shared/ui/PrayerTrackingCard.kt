@@ -13,6 +13,10 @@ import androidx.compose.runtime.Composable
 import com.mahyay.shared.ui.res.sunnah_section
 import com.mahyay.shared.ui.res.ic_book
 import com.mahyay.shared.ui.res.ic_star
+import com.mahyay.shared.ui.res.ic_check
+import com.mahyay.shared.ui.res.ic_clock
+import com.mahyay.shared.ui.res.ic_cross
+import com.mahyay.shared.ui.res.fadl_short
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
@@ -137,10 +141,33 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
             Prayer.adhanPrayers.forEachIndexed { index, prayer ->
                 val key = prayer.trackingKey ?: return@forEachIndexed
                 val due = times[prayer] <= now
+                var showFadl by remember(key) { mutableStateOf(false) }
                 if (index > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.surfaceVariant))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(prayerName(prayer), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    statuses[key]?.let { Text(statusLabel(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                    statuses[key]?.let {
+                        Icon(painterResource(statusIcon(it)), null, tint = statusColor(it), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(statusLabel(it), style = MaterialTheme.typography.labelMedium, color = statusColor(it))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    val fadlText = sunan?.fadl(key)?.trim()
+                    if (fadlText != null) {
+                        TextButton(onClick = { showFadl = !showFadl }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+                            Icon(painterResource(Res.drawable.ic_book), null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(Res.string.fadl_short), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                sunan?.fadl(key)?.trim()?.takeIf { showFadl }?.let { text ->
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)).padding(12.dp),
+                    )
                 }
                 if (!due) {
                     Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -151,6 +178,7 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
                             val label = statusLabel(status)
                             val description = "${prayerName(prayer)}: $label"
                             StatusChip(
+                                status = status,
                                 label = label,
                                 selected = statuses[key] == status,
                                 modifier = Modifier.weight(1f).semantics { contentDescription = description },
@@ -240,20 +268,46 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
 /** ترتيب الأداء ثابت كما في 1.3.1: في أول الوقت، في وقتها، قضاء، فاتتني (القيم المخزّنة early/on_time/late/missed لا تتغير). */
 internal val STATUS_ORDER = listOf(PrayerStatus.EARLY, PrayerStatus.ON_TIME, PrayerStatus.LATE, PrayerStatus.MISSED)
 
-/** زر حالة مضغوط: حشوة أفقية صغيرة ليتسع «في أول الوقت» في ربع الصف. */
+/** لون ورمز كل حالة: أول الوقت نجمة خضراء، وفي وقتها علامة صح، والقضاء ساعة كهرمانية، والفوات علامة خطأ حمراء. */
 @Composable
-private fun StatusChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+internal fun statusColor(status: PrayerStatus): androidx.compose.ui.graphics.Color {
+    val dark = LocalDarkTheme.current
+    return when (status) {
+        PrayerStatus.EARLY -> if (dark) androidx.compose.ui.graphics.Color(0xFF5FD39A) else androidx.compose.ui.graphics.Color(0xFF1E7A4C)
+        PrayerStatus.ON_TIME -> if (dark) androidx.compose.ui.graphics.Color(0xFF7FB8F0) else androidx.compose.ui.graphics.Color(0xFF1F5FA8)
+        PrayerStatus.LATE -> if (dark) androidx.compose.ui.graphics.Color(0xFFF2B85C) else androidx.compose.ui.graphics.Color(0xFFA86400)
+        PrayerStatus.MISSED -> if (dark) androidx.compose.ui.graphics.Color(0xFFF08A8A) else androidx.compose.ui.graphics.Color(0xFFB3261E)
+    }
+}
+
+internal fun statusIcon(status: PrayerStatus) = when (status) {
+    PrayerStatus.EARLY -> Res.drawable.ic_star
+    PrayerStatus.ON_TIME -> Res.drawable.ic_check
+    PrayerStatus.LATE -> Res.drawable.ic_clock
+    PrayerStatus.MISSED -> Res.drawable.ic_cross
+}
+
+/** زر حالة: رمز ملوّن فوق الاسم، ويمتلئ بلون الحالة عند اختيارها، حتى يُفهم الفرق بنظرة. */
+@Composable
+private fun StatusChip(status: PrayerStatus, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val color = statusColor(status)
+    val onColor = if (LocalDarkTheme.current) androidx.compose.ui.graphics.Color(0xFF10201A) else androidx.compose.ui.graphics.Color.White
     androidx.compose.material3.Surface(
         onClick = onClick,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        color = if (selected) scheme.primary else androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = if (selected) scheme.onPrimary else scheme.onSurface,
-        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
-        modifier = modifier.heightIn(min = 40.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = if (selected) color else color.copy(alpha = 0.08f),
+        contentColor = if (selected) onColor else color,
+        border = androidx.compose.foundation.BorderStroke(if (selected) 0.dp else 1.dp, color.copy(alpha = if (selected) 0f else 0.45f)),
+        modifier = modifier.heightIn(min = 58.dp),
     ) {
-        androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp),
+        ) {
+            Icon(painterResource(statusIcon(status)), null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(3.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

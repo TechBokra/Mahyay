@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.theme_dark
+import com.mahyay.shared.ui.res.theme_light
+import com.mahyay.shared.ui.res.theme_system
+import com.mahyay.shared.ui.res.theme_title
 import com.mahyay.shared.ui.res.about_version
 import com.mahyay.shared.ui.res.quran_tafsir_hint
 import com.mahyay.shared.ui.res.notif_title
@@ -235,6 +239,31 @@ private fun MoreSection(title: String, content: @Composable ColumnScope.() -> Un
     SectionCard(padding = 8.dp, content = content)
 }
 
+/** «المظهر»: تلقائي حسب الجهاز، أو فاتح، أو داكن. يتغيّر فوراً ويُحفظ. */
+@Composable
+private fun ThemeRow(platform: MahyayPlatform) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconTile(Res.drawable.ic_moon, false)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.theme_title), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    "system" to stringResource(Res.string.theme_system),
+                    "light" to stringResource(Res.string.theme_light),
+                    "dark" to stringResource(Res.string.theme_dark),
+                ).forEach { (mode, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = (ThemeMode.mode ?: "system") == mode,
+                        onClick = { ThemeMode.mode = mode; platform.writePref(ThemeMode.PREF_THEME, mode) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** قسم «المزيد»: قائمة مقسّمة — حسابي، وإعدادات التطبيق، والعبادات، والإدارة، وعن التطبيق. */
 @Composable
 fun MoreHub(
@@ -269,6 +298,7 @@ fun MoreHub(
             MoreRow(Res.drawable.ic_clock, stringResource(Res.string.notif_title), stringResource(Res.string.notif_row_body), gold = true, onClick = onOpenNotifications)
             MoreRow(Res.drawable.ic_mosque, stringResource(Res.string.prayer_settings_title), stringResource(Res.string.more_prayer_body), onClick = onOpenPrayerSettings)
             MoreRow(Res.drawable.ic_settings, stringResource(Res.string.more_reminders), stringResource(Res.string.more_reminders_body), gold = true, onClick = onOpenSettings)
+            ThemeRow(platform)
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
             MoreRow(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), stringResource(Res.string.tile_nawafil_body), onClick = onOpenNawafil)
