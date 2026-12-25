@@ -4,6 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,6 +44,11 @@ import com.mahyay.core.content.AdhkarEntry
 import com.mahyay.core.domain.AdhkarCounter
 import com.mahyay.core.domain.AdhkarDay
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_beads
+import com.mahyay.shared.ui.res.ic_mosque
+import com.mahyay.shared.ui.res.ic_sun
+import com.mahyay.shared.ui.res.adhkar_mark_done
+import com.mahyay.shared.ui.res.adhkar_say_times
 import com.mahyay.shared.ui.res.ic_moon
 import com.mahyay.shared.ui.res.adhkar_card_body
 import com.mahyay.shared.ui.res.adhkar_chapter_done
@@ -104,7 +112,8 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
     LaunchedEffect(Unit) { if (catalog == null) catalog = AdhkarData.load() }
     val zone = platform.displayZone()
     var day by remember { mutableStateOf(AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))) }
-    var chapter by rememberSaveable { mutableStateOf(platform.readPref(PREF_ADHKAR_CHAPTER)?.toIntOrNull() ?: defaultChapter(platform)) }
+    // null = شبكة الأبواب. يُفتح الباب المختار، والرجوع منه يعيد إلى الشبكة.
+    var chapter by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val font = FontFamily(Font(Res.font.amiri_quran))
@@ -113,8 +122,13 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
         modifier = modifier,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(Res.string.adhkar_title)) },
-                navigationIcon = { if (onBack != null) TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                title = { Text(catalog?.chapters?.firstOrNull { it.number == chapter }?.title ?: stringResource(Res.string.adhkar_title)) },
+                navigationIcon = {
+                    when {
+                        chapter != null -> TextButton(onClick = { chapter = null }) { Text(stringResource(Res.string.back)) }
+                        onBack != null -> TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) }
+                    }
+                },
             )
         },
     ) { padding ->
@@ -133,21 +147,14 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
         }
 
         Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            ) {
-                items(loaded.chapters) { c ->
-                    FilterChip(
-                        selected = c.number == chapter,
-                        onClick = {
-                            chapter = c.number
-                            platform.writePref(PREF_ADHKAR_CHAPTER, c.number.toString())
-                            scope.launch { listState.scrollToItem(0) }
-                        },
-                        label = { Text(c.title) },
-                    )
+            val current = chapter
+            if (current == null) {
+                ChapterGrid(platform, loaded, counter, day, zone) { n ->
+                    chapter = n
+                    platform.writePref(PREF_ADHKAR_CHAPTER, n.toString())
+                    scope.launch { listState.scrollToItem(0) }
                 }
+                return@Column
             }
             val done = entries.count { counter.count(day, it.id, now(), zone) >= it.repetitions }
             Row(
@@ -166,20 +173,6 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
                     save(next)
                 }) { Text(stringResource(Res.string.adhkar_restart)) }
             }
-            if (!platform.isWeb) {
-                var remind by remember { mutableStateOf(platform.readPref(PREF_ADHKAR_REMIND) == "1") }
-                Row(
-                    Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(Res.string.adhkar_remind_toggle), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Switch(checked = remind, onCheckedChange = {
-                        remind = it
-                        platform.writePref(PREF_ADHKAR_REMIND, if (it) "1" else "0")
-                        platform.settingsChanged("adhkar-reminders")
-                    })
-                }
-            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
@@ -196,7 +189,10 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
                 items(entries, key = { it.id }) { entry ->
                     val count = counter.count(day, entry.id, now(), zone)
                     AdhkarCard(entry, count, font) {
-                        save(counter.increment(day, entry.id, now(), zone))
+                        // ما يُكرَّر أكثر من ٣ مرات لا يُعدّ لمسة لمسة: يقوله المستخدم ثم يعلن إتمامه بلمسة واحدة.
+                        var next = counter.increment(day, entry.id, now(), zone)
+                        if (entry.repetitions > LARGE_REPEAT) repeat(entry.repetitions - count - 1) { next = counter.increment(next, entry.id, now(), zone) }
+                        save(next)
                         // مثل 1.3.1: أول لمسة تسجّل الذكر في الحساب وتمنح نقاطه مرة في اليوم.
                         if (count == 0 && platform.account.user.value != null) {
                             val chapterId = loaded.chapters.firstOrNull { it.number == entry.chapterNumber }?.id ?: "general"
@@ -219,6 +215,82 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
     }
 }
 
+/** فوق هذا العدد يُعلن الإتمام بلمسة واحدة بدل العدّ. */
+private const val LARGE_REPEAT = 3
+
+/** أبواب الأذكار صناديق في عمودين: الأيقونة، والعنوان، وما أُنجز اليوم. */
+@Composable
+private fun ChapterGrid(
+    platform: MahyayPlatform,
+    catalog: AdhkarCatalog,
+    counter: AdhkarCounter,
+    day: AdhkarDay?,
+    zone: kotlinx.datetime.TimeZone,
+    onOpen: (Int) -> Unit,
+) {
+    val now = Clock.System.now()
+    val suggested = defaultChapter(platform)
+    Column(
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        catalog.chapters.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                pair.forEach { c ->
+                    val entries = catalog.entries.filter { it.chapterNumber == c.number }
+                    val done = entries.count { counter.count(day, it.id, now, zone) >= it.repetitions }
+                    val highlight = c.number == suggested
+                    Card(
+                        onClick = { onOpen(c.number) },
+                        modifier = Modifier.weight(1f).heightIn(min = 118.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (highlight) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            IconTile(chapterIcon(c.id), gold = c.number % 2 == 0)
+                            Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text(
+                                stringResource(Res.string.adhkar_chapter_done, done, entries.size),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            ProgressBar(if (entries.isEmpty()) 0f else done.toFloat() / entries.size)
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+            if (!platform.isWeb) {
+                var remind by remember { mutableStateOf(platform.readPref(PREF_ADHKAR_REMIND) == "1") }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.adhkar_remind_toggle), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = remind, onCheckedChange = {
+                        remind = it
+                        platform.writePref(PREF_ADHKAR_REMIND, if (it) "1" else "0")
+                        platform.settingsChanged("adhkar-reminders")
+                    })
+                }
+            }
+        Text(
+            stringResource(Res.string.adhkar_source_app) + " — " + stringResource(Res.string.adhkar_source_quran),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun chapterIcon(id: String) = when (id) {
+    "morning", "wakeUp" -> Res.drawable.ic_sun
+    "evening", "sleep" -> Res.drawable.ic_moon
+    "afterPrayer" -> Res.drawable.ic_mosque
+    else -> Res.drawable.ic_beads
+}
+
 private fun defaultChapter(platform: MahyayPlatform): Int {
     val hour = Clock.System.now().toLocalDateTime(platform.displayZone()).hour
     return if (hour in 3..11) 1 else 2
@@ -229,7 +301,7 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, on
     val complete = count >= entry.repetitions
     var showNote by remember(entry.id) { mutableStateOf(false) }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = !complete, role = Role.Button, onClick = onTap),
+        modifier = Modifier.fillMaxWidth().clickable(enabled = !complete && entry.repetitions <= LARGE_REPEAT, role = Role.Button, onClick = onTap),
         colors = if (complete) {
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
         } else {
@@ -247,11 +319,18 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, on
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (complete) stringResource(Res.string.adhkar_done) else stringResource(Res.string.adhkar_count, count, entry.repetitions),
+                    when {
+                        complete -> stringResource(Res.string.adhkar_done)
+                        entry.repetitions > LARGE_REPEAT -> stringResource(Res.string.adhkar_say_times, ar(entry.repetitions))
+                        else -> stringResource(Res.string.adhkar_count, count, entry.repetitions)
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
+                if (!complete && entry.repetitions > LARGE_REPEAT) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onTap) { Text(stringResource(Res.string.adhkar_mark_done)) }
+                }
                 if (entry.note != null) {
                     TextButton(onClick = { showNote = !showNote }) {
                         Text(stringResource(if (showNote) Res.string.adhkar_note_hide else Res.string.adhkar_note_show))

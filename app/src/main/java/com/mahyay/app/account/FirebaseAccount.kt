@@ -74,6 +74,21 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
 
     override suspend fun resetPassword(email: String) = guarded { auth!!.sendPasswordResetEmail(email).await() }
 
+    override suspend fun changePassword(current: String, new: String) = guarded {
+        val user = auth!!.currentUser ?: error("no user")
+        val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(user.email ?: error("no email"), current)
+        user.reauthenticate(credential).await()
+        user.updatePassword(new).await()
+    }
+
+    override suspend fun updateDisplayName(name: String) = guarded {
+        val user = auth!!.currentUser ?: error("no user")
+        user.updateProfile(userProfileChangeRequest { displayName = name }).await()
+        db!!.collection("users").document(user.uid)
+            .set(mapOf("displayName" to name, "updatedAt" to FieldValue.serverTimestamp()), com.google.firebase.firestore.SetOptions.merge()).await()
+        state.value = user.toAccount()
+    }
+
     override suspend fun signInWithGoogle() = guarded {
         val option = GetGoogleIdOption.Builder()
             .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
@@ -415,7 +430,7 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
     }
 }
 
-private fun FirebaseUser.toAccount() = AccountUser(uid, email, displayName)
+private fun FirebaseUser.toAccount() = AccountUser(uid, email, displayName, providerData.any { it.providerId == "password" })
 
 /** قيم Firestore إلى JSON لتحليلها في الكود المشترك. Timestamp يصبح نص ISO. */
 internal fun Any?.toJsonElement(): JsonElement = when (this) {

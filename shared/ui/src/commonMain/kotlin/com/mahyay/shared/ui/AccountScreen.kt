@@ -2,6 +2,7 @@ package com.mahyay.shared.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,8 +40,27 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.account.AccountError
 import com.mahyay.core.domain.account.AccountResult
+import com.mahyay.core.domain.account.AccountUser
 import com.mahyay.core.domain.account.UserProfile
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.acct_device_body
+import com.mahyay.shared.ui.res.acct_device_title
+import com.mahyay.shared.ui.res.acct_forgot_current
+import com.mahyay.shared.ui.res.acct_password_changed
+import com.mahyay.shared.ui.res.acct_password_short
+import com.mahyay.shared.ui.res.acct_password_mismatch
+import com.mahyay.shared.ui.res.acct_confirm_password
+import com.mahyay.shared.ui.res.acct_new_password
+import com.mahyay.shared.ui.res.acct_current_password
+import com.mahyay.shared.ui.res.acct_change_password
+import com.mahyay.shared.ui.res.acct_saved
+import com.mahyay.shared.ui.res.acct_save
+import com.mahyay.shared.ui.res.acct_change_name
+import com.mahyay.shared.ui.res.acct_google_password_note
+import com.mahyay.shared.ui.res.acct_method_google
+import com.mahyay.shared.ui.res.acct_method_email
+import com.mahyay.shared.ui.res.acct_email_label
+import com.mahyay.shared.ui.res.acct_settings_title
 import com.mahyay.shared.ui.res.account_delete_sent
 import com.mahyay.shared.ui.res.account_delete_failed
 import com.mahyay.shared.ui.res.account_delete_confirm_text
@@ -110,7 +131,10 @@ fun AccountScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
                 when {
                     !account.available -> Text(stringResource(Res.string.account_unavailable))
                     user == null -> SignInForm(account)
-                    else -> ProfileView(account, user!!.displayName ?: user!!.email.orEmpty())
+                    else -> {
+                        ProfileView(account, user!!.displayName ?: user!!.email.orEmpty())
+                        AccountSettings(account, user!!)
+                    }
                 }
             }
         }
@@ -206,8 +230,112 @@ private fun ProfileView(account: AccountService, name: String) {
         }
         else -> CircularProgressIndicator()
     }
-    OutlinedButton(onClick = { scope.launch { account.signOut() } }) { Text(stringResource(Res.string.account_sign_out)) }
-    DeletionRequest(account)
+}
+
+/** إعدادات الحساب: البريد وطريقة الدخول، والاسم، وكلمة المرور، والخروج من هذا الجهاز، وطلب الحذف. */
+@Composable
+private fun AccountSettings(account: AccountService, user: AccountUser) {
+    val scope = rememberCoroutineScope()
+    Text(stringResource(Res.string.acct_settings_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            user.email?.let { Text(stringResource(Res.string.acct_email_label, it), style = MaterialTheme.typography.bodyMedium) }
+            Text(
+                stringResource(if (user.passwordSignIn) Res.string.acct_method_email else Res.string.acct_method_google),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            HorizontalDivider()
+            NameEditor(account, user.displayName.orEmpty())
+            HorizontalDivider()
+            if (user.passwordSignIn) PasswordEditor(account, user.email)
+            else Text(stringResource(Res.string.acct_google_password_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(Res.string.acct_device_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.acct_device_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = { scope.launch { account.signOut() } }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.account_sign_out))
+            }
+            DeletionRequest(account)
+        }
+    }
+}
+
+@Composable
+private fun NameEditor(account: AccountService, current: String) {
+    val scope = rememberCoroutineScope()
+    var editing by remember { mutableStateOf(false) }
+    var name by remember(current) { mutableStateOf(current) }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<AccountResult?>(null) }
+    if (!editing) {
+        TextButton(onClick = { editing = true; result = null }) { Text(stringResource(Res.string.acct_change_name)) }
+        if (result is AccountResult.Ok) Text(stringResource(Res.string.acct_saved), color = MaterialTheme.colorScheme.primary)
+        return
+    }
+    OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.account_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    (result as? AccountResult.Failed)?.let { Text(stringResource(it.error.message()), color = MaterialTheme.colorScheme.error) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = name.isNotBlank() && !busy, onClick = {
+            busy = true
+            scope.launch {
+                result = account.updateDisplayName(name.trim())
+                busy = false
+                if (result is AccountResult.Ok) editing = false
+            }
+        }) { Text(stringResource(Res.string.acct_save)) }
+        TextButton(onClick = { editing = false; name = current; result = null }) { Text(stringResource(Res.string.account_delete_cancel)) }
+    }
+}
+
+@Composable
+private fun PasswordEditor(account: AccountService, email: String?) {
+    val scope = rememberCoroutineScope()
+    var editing by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<AccountResult?>(null) }
+    var resetSent by remember { mutableStateOf(false) }
+    if (!editing) {
+        TextButton(onClick = { editing = true; result = null }) { Text(stringResource(Res.string.acct_change_password)) }
+        if (result is AccountResult.Ok) Text(stringResource(Res.string.acct_password_changed), color = MaterialTheme.colorScheme.primary)
+        return
+    }
+    @Composable
+    fun field(value: String, label: String, onChange: (String) -> Unit) = OutlinedTextField(
+        value, onChange, label = { Text(label) }, singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
+    )
+    field(current, stringResource(Res.string.acct_current_password)) { current = it }
+    field(next, stringResource(Res.string.acct_new_password)) { next = it }
+    field(confirm, stringResource(Res.string.acct_confirm_password)) { confirm = it }
+    val mismatch = confirm.isNotEmpty() && confirm != next
+    if (mismatch) Text(stringResource(Res.string.acct_password_mismatch), color = MaterialTheme.colorScheme.error)
+    if (next.isNotEmpty() && next.length < 6) Text(stringResource(Res.string.acct_password_short), color = MaterialTheme.colorScheme.error)
+    (result as? AccountResult.Failed)?.let { Text(stringResource(it.error.message()), color = MaterialTheme.colorScheme.error) }
+    if (busy) CircularProgressIndicator()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = !busy && current.isNotEmpty() && next.length >= 6 && next == confirm, onClick = {
+            busy = true; result = null
+            scope.launch {
+                result = account.changePassword(current, next)
+                busy = false
+                if (result is AccountResult.Ok) { editing = false; current = ""; next = ""; confirm = "" }
+            }
+        }) { Text(stringResource(Res.string.acct_save)) }
+        TextButton(onClick = { editing = false; result = null }) { Text(stringResource(Res.string.account_delete_cancel)) }
+    }
+    if (email != null) {
+        TextButton(enabled = !busy, onClick = {
+            scope.launch { resetSent = account.resetPassword(email) is AccountResult.Ok }
+        }) { Text(stringResource(Res.string.acct_forgot_current)) }
+        if (resetSent) Text(stringResource(Res.string.account_reset_sent), color = MaterialTheme.colorScheme.primary)
+    }
 }
 
 /** طلب حذف الحساب (سياسة Play): تأكيد، ثم مستند طلب تنفّذه الإدارة خلال 30 يوماً. */

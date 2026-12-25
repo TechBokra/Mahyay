@@ -26,7 +26,6 @@ import com.mahyay.shared.ui.res.sunnah_recommended
 import com.mahyay.shared.ui.res.sunnah_chip_post
 import com.mahyay.shared.ui.res.sunnah_chip_pre
 import com.mahyay.shared.ui.res.prayer_settings_title
-import com.mahyay.shared.ui.res.fadl_title
 import com.mahyay.shared.ui.res.ic_compass
 import com.mahyay.core.domain.tracking.trackingKey
 import androidx.compose.ui.text.font.FontWeight
@@ -140,7 +139,6 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
             ) {
                 TodayTimes(platform, refresh, onOpenQibla)
                 PrayerTrackingCard(platform, refresh)
-                FadlCard(platform)
                 PrayerSettingsEntry(platform, refresh, onOpenSettings)
                 Spacer(Modifier.padding(8.dp))
             }
@@ -303,31 +301,6 @@ private fun TodayTimes(platform: MahyayPlatform, refresh: Int, onOpenQibla: () -
                 )
             }
         }
-    }
-}
-
-/** فضل كل صلاة: نص لوحة إدارة 1.3.1 (fadlAlSalah) كما هو، بمصدره المذكور فيه. */
-@Composable
-private fun FadlCard(platform: MahyayPlatform) {
-    var sunan by remember { mutableStateOf(SunanCache.content) }
-    LaunchedEffect(Unit) { if (sunan == null) sunan = SunanCache.load(platform) }
-    val content = sunan ?: return
-    val initial = remember { platform.nextPrayer(Clock.System.now())?.first?.takeIf { it != Prayer.SUNRISE } ?: Prayer.FAJR }
-    var selected by remember { mutableStateOf(initial) }
-    SectionCard {
-        CardTitle(stringResource(Res.string.fadl_title))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Prayer.adhanPrayers.forEach { p ->
-                FilterChip(
-                    selected = selected == p,
-                    onClick = { selected = p },
-                    label = { Text(prayerName(p), style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        val text = selected.trackingKey?.let { content.fadl(it) }
-        if (text != null) Text(text.trim(), style = MaterialTheme.typography.bodyMedium, lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp))
     }
 }
 

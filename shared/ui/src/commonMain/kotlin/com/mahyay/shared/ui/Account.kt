@@ -28,6 +28,12 @@ interface AccountService {
     suspend fun signInWithGoogle(): AccountResult
     suspend fun signOut()
 
+    /** تغيير كلمة المرور بعد التحقق من الحالية (لحسابات البريد فقط). */
+    suspend fun changePassword(current: String, new: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+
+    /** تغيير الاسم الظاهر في الحساب ومستند المستخدم. */
+    suspend fun updateDisplayName(name: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+
     /** طلب حذف الحساب بطريقة 1.3.1: مستند في account_deletion_requests بحالة pending، وتنفّذه الإدارة. */
     suspend fun requestDeletion(): AccountResult
 

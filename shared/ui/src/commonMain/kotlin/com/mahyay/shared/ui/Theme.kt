@@ -1,6 +1,8 @@
 package com.mahyay.shared.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -76,9 +78,25 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF2E3A3D),
 )
 
+/** هل الواجهة الآن داكنة (حسب اختيار المستخدم في «المظهر» أو النظام). */
+internal val LocalDarkTheme = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** اختيار المظهر: system (تلقائي حسب الجهاز) أو light أو dark. يُحفظ في PREF_THEME. */
+internal object ThemeMode {
+    const val PREF_THEME = "ui.theme"
+    var mode by androidx.compose.runtime.mutableStateOf<String?>(null)
+}
+
+@Composable
+internal fun resolveDark(mode: String?): Boolean = when (mode) {
+    "light" -> false
+    "dark" -> true
+    else -> isSystemInDarkTheme()
+}
+
 /** لون بطاقة «الصلاة القادمة» البارزة. */
 @Composable
-internal fun heroColor(): Color = if (isSystemInDarkTheme()) Color(0xFF17483A) else MahyayGreen
+internal fun heroColor(): Color = if (LocalDarkTheme.current) Color(0xFF17483A) else MahyayGreen
 
 @Composable
 private fun arabicFamily(): FontFamily = FontFamily(
@@ -116,7 +134,7 @@ fun MahyayTheme(
     content: @Composable () -> Unit,
 ) {
     val typography = if (bundledFont) Typography().withFamily(arabicFamily()) else Typography()
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDarkTheme provides darkTheme) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = typography,

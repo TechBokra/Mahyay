@@ -55,7 +55,8 @@ private enum class Tab(val route: String, val label: StringResource, val icon: D
  */
 @Composable
 fun MahyayApp(platform: MahyayPlatform) {
-    MahyayTheme(bundledFont = platform.isWeb) {
+    if (ThemeMode.mode == null) ThemeMode.mode = platform.readPref(ThemeMode.PREF_THEME) ?: "system"
+    MahyayTheme(bundledFont = platform.isWeb, darkTheme = resolveDark(ThemeMode.mode)) {
         var tab by rememberSaveable { mutableStateOf(Tab.TODAY.route) }
         var screen by rememberSaveable { mutableStateOf<String?>(null) }
         // شاشة فرعية تُفتح من شاشة فرعية أخرى (الحساب من الإعدادات، القبلة من الصلاة) ترجع إليها.
