@@ -27,10 +27,10 @@ object AdhanNotifications {
     const val CHANNEL_SILENT = "adhan_silent_v3"
 
     /** إعلانات مَحيّاي العامة (FCM). مستقلة حتى يُسكتها المستخدم دون الأذان. */
-    const val CHANNEL_ANNOUNCEMENTS = "announcements"
+    const val CHANNEL_ANNOUNCEMENTS = "announcements_v2"
 
     /** قنوات PR #3 السابقة، تُحذف عند الترقية. */
-    private val OLD_CHANNELS = listOf("adhan_playing_v2", "adhan_fallback_v2", "adhan_silent_v2")
+    private val OLD_CHANNELS = listOf("adhan_playing_v2", "adhan_fallback_v2", "adhan_silent_v2", "announcements")
 
     const val PLAYING_NOTIFICATION_ID = 7001
     private const val PRAYER_NOTIFICATION_BASE = 7100
@@ -86,7 +86,8 @@ object AdhanNotifications {
                     description = context.getString(R.string.channel_adhan_silent_desc)
                     setSound(null, null)
                 },
-                NotificationChannel(CHANNEL_ANNOUNCEMENTS, context.getString(R.string.channel_announcements), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                // عالية الأهمية: صوت وتنبيه منبثق، لأن الإعلانات قليلة ومقصودة (القناة الأولى كانت بلا تنبيه ظاهر).
+                NotificationChannel(CHANNEL_ANNOUNCEMENTS, context.getString(R.string.channel_announcements), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = context.getString(R.string.channel_announcements_desc)
                 },
             ),

@@ -822,7 +822,7 @@
     <string name="hizb_half">نصف الحزب %1$s</string>
     <string name="hizb_three_quarters">ثلاثة أرباع الحزب %1$s</string>
     <string name="push_title">الإشعارات المجدولة</string>
-    <string name="push_intro">تصل لكل من ثبّت مَحيّاي 2.0. يُفحص الجدول كل ربع ساعة تقريباً، والموعد بتوقيت جهازك. الموعد الذي فات بأكثر من ست ساعات لا يُرسل متأخراً.</string>
+    <string name="push_intro">تصل لكل من ثبّت مَحيّاي 2.0، بصوت وتنبيه ظاهر. الموعد بتوقيت جهازك، وقد يتأخر الإرسال عنه حتى ساعة تقريباً لأن المجدول يعمل على خوادم GitHub. الموعد الذي فات بأكثر من ست ساعات لا يُرسل متأخراً.</string>
     <string name="push_add">إشعار جديد</string>
     <string name="push_edit">تعديل</string>
     <string name="push_delete">حذف</string>

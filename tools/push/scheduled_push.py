@@ -19,7 +19,7 @@ from google.oauth2 import service_account
 PROJECT = "mahyay-445fd"
 COLLECTION = "admin_push_schedule"
 TOPIC = "all_users"
-CHANNEL = "announcements"
+CHANNEL = "announcements_v2"
 MAX_LATE = dt.timedelta(hours=6)
 PERIOD = {"daily": dt.timedelta(days=1), "weekly": dt.timedelta(days=7)}
 SCOPES = ["https://www.googleapis.com/auth/datastore", "https://www.googleapis.com/auth/firebase.messaging"]
@@ -56,7 +56,7 @@ def send(s, title, text):
     msg = {"message": {
         "topic": TOPIC,
         "notification": {"title": title, "body": text},
-        "android": {"priority": "high", "notification": {"channel_id": CHANNEL}},
+        "android": {"priority": "high", "notification": {"channel_id": CHANNEL, "default_sound": True}},
     }}
     r = s.post(f"https://fcm.googleapis.com/v1/projects/{PROJECT}/messages:send", json=msg, timeout=30)
     r.raise_for_status()
