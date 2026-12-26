@@ -21,6 +21,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // لوحة التحكم خارج التطبيق: لا تُحفظ ولا تُعرض بلا إنترنت.
+  if (new URL(req.url).pathname.startsWith('/admin')) return;
   // ما ليس .wasm أسماؤه ثابتة بين النسخ (index، mahyay.js، ملفات النصوص والخطوط)،
   // فيُراجَع مع الخادم دائماً حتى لو حفظ المتصفح نسخة قديمة.
   const fresh = new URL(req.url).pathname.endsWith('.wasm') ? req : new Request(req, { cache: 'no-cache' });

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>لوحة تحكم مَحيّاي</title>
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img src="../favicon.svg" alt=""> <span>لوحة تحكم مَحيّاي</span></div>
+    <div id="who" class="who"></div>
+  </header>
+
+  <main id="login" class="card narrow" hidden>
+    <h1>تسجيل الدخول</h1>
+    <p class="muted">للمسؤولين فقط. ادخل بحساب مَحيّاي الذي له صلاحية الإدارة.</p>
+    <button id="google" class="btn primary">الدخول بحساب Google</button>
+    <div class="or">أو</div>
+    <form id="emailForm" class="stack">
+      <input id="email" type="email" placeholder="البريد" autocomplete="username" required>
+      <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+      <button class="btn">الدخول بالبريد</button>
+    </form>
+    <p id="loginError" class="error"></p>
+  </main>
+
+  <main id="denied" class="card narrow" hidden>
+    <h1>لا صلاحية</h1>
+    <p>هذا الحساب ليس مسؤولاً في مَحيّاي.</p>
+    <button class="btn" data-action="signout">خروج</button>
+  </main>
+
+  <div id="app" hidden>
+    <nav class="tabs" id="tabs">
+      <button data-tab="stats" class="active">نظرة عامة</button>
+      <button data-tab="push">الإشعارات</button>
+      <button data-tab="occasions">المناسبات</button>
+      <button data-tab="users">المستخدمون</button>
+      <button data-tab="deletions">طلبات الحذف</button>
+      <button data-tab="feedback">الملاحظات</button>
+    </nav>
+    <main class="content">
+      <section id="tab-stats"></section>
+      <section id="tab-push" hidden></section>
+      <section id="tab-occasions" hidden></section>
+      <section id="tab-users" hidden></section>
+      <section id="tab-deletions" hidden></section>
+      <section id="tab-feedback" hidden></section>
+    </main>
+  </div>
+
+  <dialog id="dlg"><form method="dialog" id="dlgForm" class="stack"></form></dialog>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
