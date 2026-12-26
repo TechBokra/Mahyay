@@ -21,10 +21,13 @@ def main(out):
     creds.refresh(google.auth.transport.requests.Request())
     h = {"Authorization": f"Bearer {creds.token}"}
     base = f"https://apikeys.googleapis.com/v2/projects/{PROJECT}/locations/global/keys"
-    keys = requests.get(base, headers=h, timeout=30).json().get("keys", [])
+    resp = requests.get(base, headers=h, timeout=30)
+    keys = resp.json().get("keys", []) if resp.ok else []
+    if not resp.ok:
+        print(f"list keys: HTTP {resp.status_code} {resp.text[:300]}", file=sys.stderr)
     browser = next((k for k in keys if "Browser key" in k.get("displayName", "")), None)
     if not browser:
-        sys.exit("browser key not found")
+        sys.exit("browser key not found among: " + ", ".join(k.get("displayName", "?") for k in keys))
     key = requests.get(f"https://apikeys.googleapis.com/v2/{browser['name']}/keyString", headers=h, timeout=30).json()["keyString"]
     cfg = {"apiKey": key, "authDomain": f"{PROJECT}.firebaseapp.com", "projectId": PROJECT}
     with open(out, "w", encoding="utf-8") as f:
