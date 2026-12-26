@@ -58,6 +58,11 @@ android {
             // com.mahyay.app.dev — يتثبت بجانب التطبيق المنشور ولا يستبدله.
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-debug"
+            // تطبيق Firebase المسجّل لـ com.mahyay.app.dev (معرّف التطبيق ليس سراً). بدونه تسجّل نسخة التجربة
+            // في FCM بمعرّف التطبيق المنشور مع اسم حزمة مختلف، فلا تصلها إعلانات الإدارة.
+            if (!secret("MAHYAY_FCM_APP_ID").isNullOrBlank()) {
+                buildConfigField("String", "FCM_APP_ID", "\"1:219652706812:android:8a4bafe8969d5a285d6279\"")
+            }
         }
         release {
             isMinifyEnabled = false

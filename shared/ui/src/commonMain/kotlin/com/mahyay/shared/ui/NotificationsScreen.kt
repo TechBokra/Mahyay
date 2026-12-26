@@ -29,6 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.push_status_fail
+import com.mahyay.shared.ui.res.push_status_ok
+import com.mahyay.shared.ui.res.push_status_title
 import com.mahyay.shared.ui.res.notif_khatma_body
 import com.mahyay.shared.ui.res.notif_khatma
 import com.mahyay.shared.ui.res.notif_occasions_body
@@ -107,6 +110,17 @@ fun NotificationsScreen(
                         }
                     }
                     TextButton(onClick = onOpenPrayerSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.notif_open_prayer_settings)) }
+                }
+                // إعلانات الإدارة: هل اشترك الجهاز في موضوع الإعلانات؟ (يحفظه Announcements عند التشغيل)
+                platform.readPref("push.status")?.let { st ->
+                    SectionCard {
+                        CardTitle(stringResource(Res.string.push_status_title))
+                        Text(
+                            if (st == "ok") stringResource(Res.string.push_status_ok) else stringResource(Res.string.push_status_fail, st.removePrefix("fail:")),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (st == "ok") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
                 SectionCard {
                     CardTitle(stringResource(Res.string.notif_adhkar_title))
