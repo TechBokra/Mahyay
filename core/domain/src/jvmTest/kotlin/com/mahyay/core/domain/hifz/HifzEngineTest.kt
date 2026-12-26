@@ -235,4 +235,16 @@ class HifzEngineTest {
         assertThrows(IllegalArgumentException::class.java) { HifzScope(31) }
         assertThrows(IllegalArgumentException::class.java) { start().on(-1) }
     }
+
+    @Test
+    fun scopeWithSeveralJuzOrSurahs() {
+        val juzOf: (AyahRef) -> Int = { if (it.surah >= 78) 30 else if (it.surah >= 67) 29 else 1 }
+        val two = HifzScope(juzs = setOf(1, 30))
+        org.junit.Assert.assertTrue(two.contains(AyahRef(114, 1), juzOf))
+        org.junit.Assert.assertFalse(two.contains(AyahRef(67, 1), juzOf))
+        val kahf = HifzScope(surahs = setOf(18))
+        org.junit.Assert.assertTrue(kahf.contains(AyahRef(18, 5), juzOf))
+        org.junit.Assert.assertFalse(kahf.contains(AyahRef(19, 1), juzOf))
+        org.junit.Assert.assertTrue(HifzScope().contains(AyahRef(2, 255), juzOf))
+    }
 }

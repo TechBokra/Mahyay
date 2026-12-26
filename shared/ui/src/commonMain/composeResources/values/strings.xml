@@ -413,7 +413,7 @@
     <string name="hifz_scope">ماذا تحفظ؟</string>
     <string name="hifz_scope_amma">جزء عمّ</string>
     <string name="hifz_scope_tabarak">جزء تبارك</string>
-    <string name="hifz_scope_juz">جزء محدد</string>
+    <string name="hifz_scope_juz">أجزاء محددة</string>
     <string name="hifz_scope_whole">المصحف كاملاً</string>
     <string name="hifz_juz_word">الجزء</string>
     <string name="hifz_unit">بالوحدة</string>
@@ -870,4 +870,7 @@
     <string name="nawafil_is_goal">ضمن أهدافك</string>
     <string name="worship_hub_title">عباداتي</string>
     <string name="worship_hub_body">الأهداف، والنوافل، والإحصائيات في مكان واحد</string>
+    <string name="hifz_scope_surah">سور</string>
+    <string name="hifz_juz_pick">اختر جزءاً أو أكثر (متتالية أو متفرقة)</string>
+    <string name="hifz_surah_pick">اختر سورة أو أكثر</string>
 </resources>

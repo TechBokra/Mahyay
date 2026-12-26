@@ -21,7 +21,7 @@ class HifzEngine(private val index: QuranIndex, private val calendar: HijriCalen
     }
 
     private fun scoped(plan: HifzPlan) =
-        refs.filter { plan.scope.juz == null || index.juz(it) == plan.scope.juz }
+        refs.filter { plan.scope.contains(it, index::juz) }
 
     private fun groups(plan: HifzPlan, items: List<AyahRef>): List<List<AyahRef>> =
         when (plan.unit) {
