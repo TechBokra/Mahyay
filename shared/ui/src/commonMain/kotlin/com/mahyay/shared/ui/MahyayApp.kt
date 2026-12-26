@@ -27,6 +27,7 @@ import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.exit_press_again
 import com.mahyay.shared.ui.res.ic_beads
 import com.mahyay.shared.ui.res.nav_adhkar
+import com.mahyay.shared.ui.res.ic_target
 import com.mahyay.shared.ui.res.ic_book
 import com.mahyay.shared.ui.res.ic_heart
 import com.mahyay.shared.ui.res.ic_home
@@ -50,6 +51,7 @@ private enum class Tab(val route: String, val label: StringResource, val icon: D
     QURAN("quran", Res.string.nav_quran, Res.drawable.ic_book),
     PRAYER("prayer", Res.string.nav_prayer, Res.drawable.ic_mosque),
     ADHKAR("adhkar", Res.string.nav_adhkar, Res.drawable.ic_beads),
+    WORSHIP("worship", Res.string.nav_worship, Res.drawable.ic_target),
     MORE("more", Res.string.nav_more, Res.drawable.ic_more),
 }
 
@@ -81,7 +83,17 @@ fun MahyayApp(platform: MahyayPlatform) {
             }
             if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")
         }
-        fun open(target: String) { parent = ""; screen = target }
+        // «عباداتي» قسم في الشريط: الأهداف والنوافل والإحصائيات تفتحه على القسم المطلوب.
+        var worshipTab by rememberSaveable { mutableStateOf(0) }
+        fun open(target: String) {
+            when (target) {
+                "goals", "nawafil", "stats" -> {
+                    worshipTab = when (target) { "goals" -> 0; "nawafil" -> 1; else -> 2 }
+                    parent = ""; screen = null; tab = Tab.WORSHIP.route
+                }
+                else -> { parent = ""; screen = target }
+            }
+        }
         fun openFrom(target: String) { screen?.let { parent = if (parent.isEmpty()) it else "$parent,$it" }; screen = target }
         fun back() {
             val stack = parent.split(',').filter { it.isNotEmpty() }
@@ -120,10 +132,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
                     onOpenReminders = { openFrom("settings") },
                 )
-                "goals" -> WorshipHubScreen(platform, onBack = ::back, initialTab = 0)
-                "stats" -> WorshipHubScreen(platform, onBack = ::back, initialTab = 2)
                 "account" -> AccountScreen(platform, onBack = ::back)
-                "nawafil" -> WorshipHubScreen(platform, onBack = ::back, initialTab = 1)
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
                 "admin" -> AdminScreen(platform, onBack = ::back)
@@ -170,6 +179,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     )
                     Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") })
                     Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null)
+                    Tab.WORSHIP.route -> androidx.compose.runtime.key(worshipTab) { WorshipHubScreen(platform, onBack = null, initialTab = worshipTab) }
                     Tab.MORE.route -> MoreHub(
                         platform,
                         onOpenAccount = { open("account") },
