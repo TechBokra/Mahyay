@@ -15,7 +15,7 @@ async def run(scheme):
         page = await b.new_page(viewport={"width": W, "height": H}, device_scale_factor=2, color_scheme=scheme, locale="ar-EG", timezone_id="Africa/Cairo")
         await page.add_init_script("""
             localStorage.setItem('mahyay.lat','30.0444'); localStorage.setItem('mahyay.lng','31.2357');
-            localStorage.setItem('mahyay.city','eg-cairo'); localStorage.setItem('mahyay.mushaf.page','5'); localStorage.setItem('mahyay.mushaf.tafsir_opens','9'); localStorage.setItem('mahyay.country','EG');
+            localStorage.setItem('mahyay.city','eg-cairo'); localStorage.setItem('mahyay.ui.mushaf.page','5'); localStorage.setItem('mahyay.ui.mushaf.tafsirOpens','9'); localStorage.setItem('mahyay.country','EG');
         """)
         await page.goto(URL)
         await page.wait_for_timeout(9000)
