@@ -71,7 +71,7 @@ private fun merged(platform: MahyayPlatform, profile: UserProfile?): Pair<Map<Lo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier, embedded: Boolean = false) {
     val user by platform.account.user.collectAsState()
     var profile by remember { mutableStateOf<UserProfile?>(null) }
     LaunchedEffect(user?.uid) { profile = if (user != null) platform.account.loadProfile() else null }
@@ -84,8 +84,9 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = if (embedded) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         topBar = {
-            CenterAlignedTopAppBar(
+            if (!embedded) CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.stats_title), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { BackPill(onClick = onBack) },
             )

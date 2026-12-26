@@ -851,4 +851,23 @@
     <string name="push_status_title">إعلانات الإدارة</string>
     <string name="push_status_ok">الجهاز مشترك ويستقبل الإعلانات.</string>
     <string name="push_status_fail">لم يكتمل الاشتراك: %1$s</string>
+    <string name="goals_linked_khatma">مرتبط بورد القراءة — يُحسب تلقائياً</string>
+    <string name="goals_linked_nawafil">مرتبط بالنافلة — يُحسب حين تسجّلها</string>
+    <string name="goals_week_line">%1$d من %2$d هذا الأسبوع</string>
+    <string name="goals_month_line">%1$d من %2$d هذا الشهر</string>
+    <string name="goals_expired">انتهت مدة الهدف</string>
+    <string name="goals_until">حتى %1$s</string>
+    <string name="goals_type_repeat">متكرر</string>
+    <string name="goals_period_day">يومي</string>
+    <string name="goals_period_week">أسبوعي</string>
+    <string name="goals_period_month">شهري</string>
+    <string name="goals_period_custom">لمدة محددة</string>
+    <string name="goals_times_week">كم مرة في الأسبوع</string>
+    <string name="goals_times_month">كم مرة في الشهر</string>
+    <string name="goals_custom_days">المدة بالأيام</string>
+    <string name="goals_link_khatma_option">اربطه بورد القراءة (يُنجز حين تقرأ ورد اليوم)</string>
+    <string name="nawafil_add_goal">أضفها إلى أهدافي</string>
+    <string name="nawafil_is_goal">ضمن أهدافك</string>
+    <string name="worship_hub_title">عباداتي</string>
+    <string name="worship_hub_body">الأهداف، والنوافل، والإحصائيات في مكان واحد</string>
 </resources>
