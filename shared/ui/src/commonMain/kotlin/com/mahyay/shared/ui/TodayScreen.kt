@@ -65,6 +65,9 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.greeting_named
+import com.mahyay.shared.ui.res.greeting_evening
+import com.mahyay.shared.ui.res.greeting_morning
 import com.mahyay.shared.ui.res.occasion_passed
 import com.mahyay.shared.ui.res.occasion_this_month
 import com.mahyay.shared.ui.res.occasions_month_none
@@ -208,6 +211,7 @@ fun TodayScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Greeting(platform, now.toLocalDateTime(zone).hour)
         NameAyah()
         DateCard(platform, date, tick, onOpenCalendar)
         var located by remember { mutableStateOf(platform.location != null) }
@@ -303,6 +307,21 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
 }
 
 @OptIn(ExperimentalResourceApi::class)
+/** تحية بحسب وقت اليوم، وباسم المستخدم الأول إن سجّل الدخول. */
+@Composable
+private fun Greeting(platform: MahyayPlatform, hour: Int) {
+    val user by platform.account.user.collectAsState()
+    val first = user?.displayName?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }
+    val base = stringResource(if (hour in 4..11) Res.string.greeting_morning else Res.string.greeting_evening)
+    Text(
+        if (first != null) stringResource(Res.string.greeting_named, base, first) else base,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 @Composable
 private fun NameAyah() {
     var text by remember { mutableStateOf(MushafText.text) }
