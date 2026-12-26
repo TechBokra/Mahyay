@@ -363,19 +363,6 @@ private fun AdhanSettings(platform: MahyayPlatform, onChanged: () -> Unit) {
             }, label = { Text(label) })
         }
     }
-
-    Heading(stringResource(Res.string.hijri_title))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(
-            -1 to stringResource(Res.string.hijri_minus),
-            0 to stringResource(Res.string.hijri_zero),
-            1 to stringResource(Res.string.hijri_plus),
-        ).forEach { (offset, label) ->
-            FilterChip(selected = hijri == offset, onClick = {
-                platform.hijriOffset = offset; hijri = offset; onChanged()
-            }, label = { Text(label) })
-        }
-    }
 }
 
 /** بطاقة نسخة الويب مكان فحص صحة الأذان في أندرويد. */
