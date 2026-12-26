@@ -131,6 +131,11 @@ object DailyReminders {
                         if (names.isNotEmpty()) {
                             notify(context, 1311, context.getString(R.string.fast_tomorrow_title), names.joinToString("، "), "calendar")
                         }
+                        // قضاء رمضان: إن كان الغد من المواعيد المقترحة في خطة المستخدم.
+                        com.mahyay.core.domain.fasting.QadaPlan.decode(prefs(context).getString("qada.state", null))?.takeIf { it.remaining > 0 }?.let { plan ->
+                            val s = plan.schedule({ d -> FastingScheduler(AndroidHijriCalendar, store.hijriOffset, com.mahyay.core.domain.fasting.FastingSettings(automaticDays = d)) }, tomorrow)
+                            if (s.dates.firstOrNull() == tomorrow) notify(context, 1312, context.getString(R.string.qada_tomorrow_title), context.getString(R.string.qada_tomorrow_body, plan.remaining), "qada")
+                        }
                     }
                     if (on(context, PREF_OCCASIONS)) {
                         val list = Occasions.parse(prefs(context).getString("content.occasions", null).orEmpty())

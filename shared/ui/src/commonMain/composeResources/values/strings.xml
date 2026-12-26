@@ -879,4 +879,32 @@
     <string name="quran_search_result">%1$d آية</string>
     <string name="quran_search_none">لا نتائج. جرّب كلمة أخرى أو جزءاً من الكلمة.</string>
     <string name="quran_search_more">تُعرض أول %1$d نتيجة. زد كلمة لتضييق البحث.</string>
+    <string name="qada_title">قضاء رمضان</string>
+    <string name="qada_intro">سجّل عدد الأيام التي عليك، واختر الأيام التي يناسبك الصيام فيها، فنقترح لك مواعيدها حتى رمضان القادم دون رمضان والعيدين وأيام التشريق. الخطة على جهازك فقط.</string>
+    <string name="qada_how_many">كم يوماً عليك؟</string>
+    <string name="qada_weekdays">الأيام التي تفضّل الصيام فيها</string>
+    <string name="qada_save">احفظ الخطة</string>
+    <string name="qada_remaining">بقي %1$s من %2$s</string>
+    <string name="qada_deadline">رمضان القادم: %1$s (بعد %2$s)</string>
+    <string name="qada_warn_insufficient">الأيام المختارة لا تكفي قبل رمضان؛ يبقى %1$s بلا موعد. أضف أياماً أخرى.</string>
+    <string name="qada_warn_tight">الأيام المختارة تكفي بالكاد قبل رمضان.</string>
+    <string name="qada_done_today">صمت اليوم قضاءً</string>
+    <string name="qada_done">سُجّل صيام اليوم</string>
+    <string name="qada_finished">أتممت القضاء، تقبّل الله</string>
+    <string name="qada_next_days">المواعيد المقترحة</string>
+    <string name="qada_reminder_note">يصلك تذكير مساء اليوم السابق مع تذكيرات الصيام إن كانت مفعّلة في الإشعارات.</string>
+    <string name="qada_done_list">أيام صمتها</string>
+    <string name="qada_undo">تراجع</string>
+    <string name="qada_delete">احذف الخطة</string>
+    <string name="more_qada">قضاء رمضان</string>
+    <string name="more_qada_body">جدولة الأيام حتى رمضان القادم</string>
+    <string-array name="weekday_names">
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+        <item>الأحد</item>
+    </string-array>
 </resources>

@@ -81,4 +81,6 @@
     <string name="adhkar_remind_morning">أذكار الصباح</string>
     <string name="adhkar_remind_evening">أذكار المساء</string>
     <string name="adhkar_remind_body">اضغط لفتح الأذكار</string>
+    <string name="qada_tomorrow_title">غداً من أيام قضائك</string>
+    <string name="qada_tomorrow_body">بقي عليك %1$d من أيام القضاء.</string>
 </resources>
