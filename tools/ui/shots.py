@@ -38,7 +38,7 @@ async def run(scheme):
                 await shoot(page, "mushaf-page")
                 await page.mouse.click(W * 0.5, H * 0.45)
                 await shoot(page, "mushaf-selected")
-                await page.mouse.click(60, 40)
+                await page.mouse.click(W - 50, 40)
                 await shoot(page, "mushaf-back")
             if name == "prayer":
                 for k in range(2, 6):
