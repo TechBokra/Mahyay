@@ -125,6 +125,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "khatma" -> KhatmaScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
                 "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") }, onOpenPrayerSettings = { openFrom("prayer-settings") })
                 "prayer-settings" -> PrayerSettingsScreen(platform, onBack = ::back)
+                "quran-search" -> QuranSearchScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
                 "settings-hub" -> SettingsHubScreen(
                     platform, onBack = ::back,
                     onOpenAccount = { openFrom("account") },
@@ -176,6 +177,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenListen = { open("listen") },
                         onOpenHifz = { open("hifz") },
                         onOpenKhatma = { open("khatma") },
+                        onOpenSearch = { open("quran-search") },
                     )
                     Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") })
                     Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null)

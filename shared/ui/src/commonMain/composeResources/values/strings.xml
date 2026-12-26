@@ -873,4 +873,10 @@
     <string name="hifz_scope_surah">سور</string>
     <string name="hifz_juz_pick">اختر جزءاً أو أكثر (متتالية أو متفرقة)</string>
     <string name="hifz_surah_pick">اختر سورة أو أكثر</string>
+    <string name="quran_search_title">البحث في المصحف</string>
+    <string name="quran_search_hint">ابحث بكلمة أو باسم سورة</string>
+    <string name="quran_search_surahs">السور</string>
+    <string name="quran_search_result">%1$d آية</string>
+    <string name="quran_search_none">لا نتائج. جرّب كلمة أخرى أو جزءاً من الكلمة.</string>
+    <string name="quran_search_more">تُعرض أول %1$d نتيجة. زد كلمة لتضييق البحث.</string>
 </resources>
