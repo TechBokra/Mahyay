@@ -821,4 +821,25 @@
     <string name="hizb_quarter">ربع الحزب %1$s</string>
     <string name="hizb_half">نصف الحزب %1$s</string>
     <string name="hizb_three_quarters">ثلاثة أرباع الحزب %1$s</string>
+    <string name="push_title">الإشعارات المجدولة</string>
+    <string name="push_intro">تصل لكل من ثبّت مَحيّاي 2.0. يُفحص الجدول كل ربع ساعة تقريباً، والموعد بتوقيت جهازك. الموعد الذي فات بأكثر من ست ساعات لا يُرسل متأخراً.</string>
+    <string name="push_add">إشعار جديد</string>
+    <string name="push_edit">تعديل</string>
+    <string name="push_delete">حذف</string>
+    <string name="push_delete_confirm">حذف «%1$s» من الجدول؟</string>
+    <string name="push_empty">لا إشعارات مجدولة بعد.</string>
+    <string name="push_next">الموعد القادم: %1$s</string>
+    <string name="push_paused">متوقف</string>
+    <string name="push_last_sent">آخر إرسال: %1$s</string>
+    <string name="push_title_field">العنوان</string>
+    <string name="push_body">النص</string>
+    <string name="push_date">التاريخ</string>
+    <string name="push_time">الوقت</string>
+    <string name="push_repeat_none">مرة واحدة</string>
+    <string name="push_repeat_daily">يومياً</string>
+    <string name="push_repeat_weekly">أسبوعياً</string>
+    <string name="push_active">مُفعّل</string>
+    <string name="push_save">حفظ</string>
+    <string name="admin_push_entry">الإشعارات المجدولة</string>
+    <string name="admin_push_entry_body">تذكيرات دورية تُرسل لكل المستخدمين</string>
 </resources>

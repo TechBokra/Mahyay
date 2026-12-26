@@ -15,6 +15,20 @@ import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.StateFlow
 
 /**
+ * إشعار مجدول من الإدارة: يرسله سير عمل GitHub (tools/push/scheduled_push.py) لموضوع all_users من مجموعة admin_push_schedule عند حلول [sendAtMs].
+ * [repeat]: none أو daily أو weekly. بعد الإرسال يتقدم الموعد للتكرار، أو يصير [active] = false.
+ */
+data class ScheduledNotice(
+    val id: String,
+    val title: String,
+    val body: String,
+    val sendAtMs: Long,
+    val repeat: String = "none",
+    val active: Boolean = true,
+    val lastSentAtMs: Long? = null,
+)
+
+/**
  * الحساب (اختياري): Google والبريد فقط. الحساب نفسه مستند users/{uid} الذي تستخدمه 1.3.1.
  * منصة بلا Firebase مضبوط (الويب الآن، أو بناء بلا أسرار) تعطي [available] = false فتختفي الشاشة.
  */
@@ -66,6 +80,11 @@ interface AccountService {
     suspend fun saveOccasion(occasion: Occasion, isNew: Boolean): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
 
     suspend fun deleteOccasion(id: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+
+    /** الإشعارات المجدولة (للمسؤول فقط). */
+    suspend fun loadScheduled(): List<ScheduledNotice>? = null
+    suspend fun saveScheduled(notice: ScheduledNotice, isNew: Boolean): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+    suspend fun deleteScheduled(id: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
 
     suspend fun loadGoals(): List<Goal>?
     suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean): AccountResult

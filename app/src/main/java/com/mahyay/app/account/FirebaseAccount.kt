@@ -305,6 +305,46 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         db!!.collection("occasions").document(id).delete().await()
     }
 
+    override suspend fun loadScheduled(): List<com.mahyay.shared.ui.ScheduledNotice>? {
+        if (auth?.currentUser == null) return null
+        return try {
+            db!!.collection(SCHEDULED).get(Source.SERVER).await().documents.mapNotNull { d ->
+                val at = d.getTimestamp("sendAt") ?: return@mapNotNull null
+                com.mahyay.shared.ui.ScheduledNotice(
+                    id = d.id,
+                    title = d.getString("title").orEmpty(),
+                    body = d.getString("body").orEmpty(),
+                    sendAtMs = at.toDate().time,
+                    repeat = d.getString("repeat") ?: "none",
+                    active = d.getBoolean("active") ?: false,
+                    lastSentAtMs = d.getTimestamp("lastSentAt")?.toDate()?.time,
+                )
+            }
+        } catch (e: Exception) {
+            Log.w("FirebaseAccount", "loadScheduled failed", e)
+            null
+        }
+    }
+
+    override suspend fun saveScheduled(notice: com.mahyay.shared.ui.ScheduledNotice, isNew: Boolean) = guarded {
+        val fields = mapOf(
+            "title" to notice.title,
+            "body" to notice.body,
+            "sendAt" to Timestamp(java.util.Date(notice.sendAtMs)),
+            "repeat" to notice.repeat,
+            "active" to notice.active,
+            "updatedAt" to FieldValue.serverTimestamp(),
+            "updatedBy" to auth!!.currentUser!!.uid,
+        )
+        val col = db!!.collection(SCHEDULED)
+        if (isNew) col.add(fields + ("createdAt" to FieldValue.serverTimestamp())).await()
+        else col.document(notice.id).set(fields, SetOptions.merge()).await()
+    }
+
+    override suspend fun deleteScheduled(id: String) = guarded {
+        db!!.collection(SCHEDULED).document(id).delete().await()
+    }
+
     override suspend fun loadGoals(): List<com.mahyay.core.domain.tracking.Goal>? {
         if (auth?.currentUser == null) return null
         return try {
@@ -429,6 +469,8 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         const val ADHKAR_POINTS = 5L
     }
 }
+
+private const val SCHEDULED = "admin_push_schedule"
 
 private fun FirebaseUser.toAccount() = AccountUser(uid, email, displayName, providerData.any { it.providerId == "password" })
 
