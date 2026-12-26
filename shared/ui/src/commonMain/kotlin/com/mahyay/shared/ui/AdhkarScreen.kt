@@ -49,6 +49,15 @@ import com.mahyay.core.content.AdhkarEntry
 import com.mahyay.core.domain.AdhkarCounter
 import com.mahyay.core.domain.AdhkarDay
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_star
+import com.mahyay.shared.ui.res.ic_search
+import com.mahyay.shared.ui.res.adhkar_unfavorite
+import com.mahyay.shared.ui.res.adhkar_favorite
+import com.mahyay.shared.ui.res.adhkar_search
+import com.mahyay.shared.ui.res.adhkar_search_empty
+import com.mahyay.shared.ui.res.adhkar_favorites_empty
+import com.mahyay.shared.ui.res.adhkar_search_results
+import com.mahyay.shared.ui.res.adhkar_favorites
 import com.mahyay.shared.ui.res.adhkar_chapter_short
 import com.mahyay.shared.ui.res.adhkar_all_chapters
 import com.mahyay.shared.ui.res.adhkar_now_label
@@ -125,12 +134,26 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val font = FontFamily(Font(Res.font.amiri_quran))
+    var favs by remember { mutableStateOf(platform.readPref(PREF_ADHKAR_FAVS).orEmpty().split(',').filter { it.isNotBlank() }.toSet()) }
+    fun toggleFav(id: String) {
+        favs = if (id in favs) favs - id else favs + id
+        platform.writePref(PREF_ADHKAR_FAVS, favs.joinToString(","))
+    }
+    var query by rememberSaveable { mutableStateOf("") }
 
     Scaffold(
         modifier = modifier,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(catalog?.chapters?.firstOrNull { it.number == chapter }?.title ?: stringResource(Res.string.adhkar_title)) },
+                title = {
+                    Text(
+                        when (chapter) {
+                            CHAPTER_FAVS -> stringResource(Res.string.adhkar_favorites)
+                            CHAPTER_SEARCH -> stringResource(Res.string.adhkar_search_results, query.trim())
+                            else -> catalog?.chapters?.firstOrNull { it.number == chapter }?.title ?: stringResource(Res.string.adhkar_title)
+                        },
+                    )
+                },
                 navigationIcon = {
                     when {
                         chapter != null -> BackPill(onClick = { chapter = null })
@@ -146,7 +169,16 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
             return@Scaffold
         }
         val counter = remember(loaded) { AdhkarCounter(loaded.entries) }
-        val entries = loaded.entries.filter { it.chapterNumber == chapter }
+        val entries = when (chapter) {
+            CHAPTER_FAVS -> loaded.entries.filter { it.id in favs }
+            CHAPTER_SEARCH -> {
+                val q = com.mahyay.core.content.QuranSearch.normalize(query).trim()
+                if (q.isEmpty()) emptyList() else loaded.entries.filter { e ->
+                    com.mahyay.core.content.QuranSearch.normalize(e.text.text + " " + e.note.orEmpty()).contains(q)
+                }
+            }
+            else -> loaded.entries.filter { it.chapterNumber == chapter }
+        }
 
         fun now(): Instant = Clock.System.now()
         fun save(next: AdhkarDay) {
@@ -157,7 +189,14 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
         Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
             val current = chapter
             if (current == null) {
-                ChapterGrid(platform, loaded, counter, day, zone) { n ->
+                ChapterGrid(
+                    platform, loaded, counter, day, zone,
+                    favCount = loaded.entries.count { it.id in favs },
+                    query = query,
+                    onQuery = { query = it },
+                    onSearch = { if (query.isNotBlank()) { chapter = CHAPTER_SEARCH; scope.launch { listState.scrollToItem(0) } } },
+                    onOpenFavs = { chapter = CHAPTER_FAVS; scope.launch { listState.scrollToItem(0) } },
+                ) { n ->
                     chapter = n
                     platform.writePref(PREF_ADHKAR_CHAPTER, n.toString())
                     scope.launch { listState.scrollToItem(0) }
@@ -187,6 +226,12 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             ) {
+                if (entries.isEmpty()) item {
+                    Text(
+                        stringResource(if (current == CHAPTER_FAVS) Res.string.adhkar_favorites_empty else Res.string.adhkar_search_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 item {
                     Text(
                         stringResource(Res.string.adhkar_tap_hint),
@@ -196,7 +241,7 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
                 }
                 items(entries, key = { it.id }) { entry ->
                     val count = counter.count(day, entry.id, now(), zone)
-                    AdhkarCard(entry, count, font) {
+                    AdhkarCard(entry, count, font, favorite = entry.id in favs, onFavorite = { toggleFav(entry.id) }) {
                         // ما يُكرَّر أكثر من ٣ مرات لا يُعدّ لمسة لمسة: يقوله المستخدم ثم يعلن إتمامه بلمسة واحدة.
                         var next = counter.increment(day, entry.id, now(), zone)
                         if (entry.repetitions > LARGE_REPEAT) repeat(entry.repetitions - count - 1) { next = counter.increment(next, entry.id, now(), zone) }
@@ -225,6 +270,9 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
 
 /** فوق هذا العدد يُعلن الإتمام بلمسة واحدة بدل العدّ. */
 private const val LARGE_REPEAT = 3
+private const val CHAPTER_FAVS = -1
+private const val CHAPTER_SEARCH = -2
+internal const val PREF_ADHKAR_FAVS = "adhkar.favorites"
 
 /** أبواب الأذكار صناديق في عمودين: الأيقونة، والعنوان، وما أُنجز اليوم. */
 @Composable
@@ -234,6 +282,11 @@ private fun ChapterGrid(
     counter: AdhkarCounter,
     day: AdhkarDay?,
     zone: kotlinx.datetime.TimeZone,
+    favCount: Int,
+    query: String,
+    onQuery: (String) -> Unit,
+    onSearch: () -> Unit,
+    onOpenFavs: () -> Unit,
     onOpen: (Int) -> Unit,
 ) {
     val now = Clock.System.now()
@@ -245,6 +298,28 @@ private fun ChapterGrid(
         fun progress(n: Int): Pair<Int, Int> {
             val entries = catalog.entries.filter { it.chapterNumber == n }
             return entries.count { counter.count(day, it.id, now, zone) >= it.repetitions } to entries.size
+        }
+        androidx.compose.material3.OutlinedTextField(
+            query, onQuery, singleLine = true,
+            label = { Text(stringResource(Res.string.adhkar_search)) },
+            trailingIcon = {
+                androidx.compose.material3.IconButton(onClick = onSearch, enabled = query.isNotBlank()) {
+                    Icon(painterResource(Res.drawable.ic_search), stringResource(Res.string.adhkar_search))
+                }
+            },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearch() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (favCount > 0) {
+            Card(onClick = onOpenFavs, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(Res.drawable.ic_star), null, tint = MahyayGoldLight, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.size(12.dp))
+                    Text(stringResource(Res.string.adhkar_favorites), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(ar(favCount), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
         // «الوقت المناسب الآن»: الباب المقترح بحسب الوقت، بحلقة تقدّم.
         catalog.chapters.firstOrNull { it.number == suggested }?.let { c ->
@@ -362,7 +437,7 @@ private fun defaultChapter(platform: MahyayPlatform): Int {
 }
 
 @Composable
-private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, onTap: () -> Unit) {
+private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, favorite: Boolean, onFavorite: () -> Unit, onTap: () -> Unit) {
     val complete = count >= entry.repetitions
     var showNote by remember(entry.id) { mutableStateOf(false) }
     Card(
@@ -395,6 +470,13 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, on
                 )
                 if (!complete && entry.repetitions > LARGE_REPEAT) {
                     androidx.compose.material3.FilledTonalButton(onClick = onTap) { Text(stringResource(Res.string.adhkar_mark_done)) }
+                }
+                androidx.compose.material3.IconButton(onClick = onFavorite) {
+                    Icon(
+                        painterResource(Res.drawable.ic_star),
+                        stringResource(if (favorite) Res.string.adhkar_unfavorite else Res.string.adhkar_favorite),
+                        tint = if (favorite) MahyayGoldLight else MaterialTheme.colorScheme.outline,
+                    )
                 }
                 if (entry.note != null) {
                     TextButton(onClick = { showNote = !showNote }) {
