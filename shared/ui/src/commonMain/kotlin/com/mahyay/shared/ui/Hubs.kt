@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.settings_hub_body_guest
+import com.mahyay.shared.ui.res.settings_hub_title
 import com.mahyay.shared.ui.res.admin_push_entry_body
 import com.mahyay.shared.ui.res.admin_push_entry
 import com.mahyay.shared.ui.res.ic_theme
@@ -228,7 +230,7 @@ private fun IndexLine(modifier: Modifier, number: String, label: String, page: I
 
 /** صف في قائمة «المزيد»: أيقونة صغيرة، وعنوان، وسطر وصف، وسهم. */
 @Composable
-private fun MoreRow(icon: DrawableResource, title: String, body: String?, gold: Boolean = false, onClick: () -> Unit) {
+internal fun MoreRow(icon: DrawableResource, title: String, body: String?, gold: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
@@ -245,14 +247,14 @@ private fun MoreRow(icon: DrawableResource, title: String, body: String?, gold: 
 }
 
 @Composable
-private fun MoreSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun MoreSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
     SectionCard(padding = 8.dp, content = content)
 }
 
 /** «المظهر»: تلقائي حسب الجهاز، أو فاتح، أو داكن. يتغيّر فوراً ويُحفظ. */
 @Composable
-private fun ThemeRow(platform: MahyayPlatform) {
+internal fun ThemeRow(platform: MahyayPlatform) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         IconTile(Res.drawable.ic_theme, true)
         Spacer(Modifier.width(12.dp))
@@ -291,26 +293,20 @@ fun MoreHub(
     onOpenGoals: () -> Unit = {},
     onOpenStats: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenSettingsHub: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
     var isAdmin by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(user?.uid) { isAdmin = user != null && platform.account.loadProfile()?.isAdmin == true }
     PageColumn {
         HubTitle(stringResource(Res.string.hub_more_title), stringResource(Res.string.hub_more_subtitle))
-        if (platform.account.available) {
-            MoreSection(stringResource(Res.string.more_section_account)) {
-                MoreRow(
-                    Res.drawable.ic_person, stringResource(Res.string.tile_account),
-                    user?.let { stringResource(Res.string.tile_account_signed, it.email ?: it.displayName ?: "") } ?: stringResource(Res.string.more_account_guest),
-                    onClick = onOpenAccount,
-                )
-            }
-        }
+        // الحساب وإعدادات التطبيق في صف واحد، وتفاصيلها في شاشة «حسابي والإعدادات».
         MoreSection(stringResource(Res.string.more_section_settings)) {
-            MoreRow(Res.drawable.ic_clock, stringResource(Res.string.notif_title), stringResource(Res.string.notif_row_body), gold = true, onClick = onOpenNotifications)
-            MoreRow(Res.drawable.ic_mosque, stringResource(Res.string.prayer_settings_title), stringResource(Res.string.more_prayer_body), onClick = onOpenPrayerSettings)
-            MoreRow(Res.drawable.ic_settings, stringResource(Res.string.more_reminders), stringResource(Res.string.more_reminders_body), gold = true, onClick = onOpenSettings)
-            ThemeRow(platform)
+            MoreRow(
+                Res.drawable.ic_person, stringResource(Res.string.settings_hub_title),
+                user?.let { stringResource(Res.string.tile_account_signed, it.email ?: it.displayName ?: "") } ?: stringResource(Res.string.settings_hub_body_guest),
+                gold = true, onClick = onOpenSettingsHub,
+            )
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
             MoreRow(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), stringResource(Res.string.tile_nawafil_body), onClick = onOpenNawafil)
