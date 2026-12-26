@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -149,11 +151,11 @@ fun PrayerScreen(
             ) {
                 TodayTimes(platform, refresh, onOpenQibla)
                 // صفحة الصلاة محور: اختصارات لما يتصل بالصلاة والصيام.
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f), onOpenQibla)
-                    QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f), onOpenNawafil)
-                    QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f), onOpenQada)
-                    QuickAction(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), true, Modifier.weight(1f), onOpenHadith)
+                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f).fillMaxHeight(), onOpenQibla)
+                    QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f).fillMaxHeight(), onOpenNawafil)
+                    QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f).fillMaxHeight(), onOpenQada)
+                    QuickAction(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), true, Modifier.weight(1f).fillMaxHeight(), onOpenHadith)
                 }
                 PrayerTrackingCard(platform, refresh)
                 PrayerSettingsEntry(platform, refresh, onOpenSettings)
