@@ -311,7 +311,6 @@ fun MoreHub(
             )
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
-            MoreRow(Res.drawable.ic_target, stringResource(Res.string.worship_hub_title), stringResource(Res.string.worship_hub_body), onClick = if (platform.account.available) onOpenGoals else onOpenNawafil)
             MoreRow(Res.drawable.ic_calendar, stringResource(Res.string.tile_calendar), stringResource(Res.string.tile_calendar_body), gold = true, onClick = onOpenCalendar)
         }
         if (isAdmin) {

@@ -27,11 +27,12 @@ import com.mahyay.shared.ui.res.worship_hub_title
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorshipHubScreen(platform: MahyayPlatform, onBack: () -> Unit, initialTab: Int = 0, modifier: Modifier = Modifier) {
+fun WorshipHubScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, initialTab: Int = 0, modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(Res.string.worship_hub_title)) }, navigationIcon = { BackPill(onClick = onBack) }) },
+        contentWindowInsets = if (onBack == null) androidx.compose.foundation.layout.WindowInsets.statusBars else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
+        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(Res.string.worship_hub_title)) }, navigationIcon = { if (onBack != null) BackPill(onClick = onBack) }) },
     ) { inner ->
         Column(Modifier.padding(inner).fillMaxSize()) {
             val tabs = buildList {
@@ -44,9 +45,9 @@ fun WorshipHubScreen(platform: MahyayPlatform, onBack: () -> Unit, initialTab: I
                 tabs.forEachIndexed { i, (id, label) -> Tab(selected = i == selected, onClick = { tab = id }, text = { Text(label) }) }
             }
             when (tabs[selected].first) {
-                0 -> GoalsScreen(platform, onBack = onBack, embedded = true)
-                1 -> NawafilScreen(platform, onBack = onBack, embedded = true)
-                else -> StatisticsScreen(platform, onBack = onBack, embedded = true)
+                0 -> GoalsScreen(platform, onBack = {}, embedded = true)
+                1 -> NawafilScreen(platform, onBack = {}, embedded = true)
+                else -> StatisticsScreen(platform, onBack = {}, embedded = true)
             }
         }
     }
