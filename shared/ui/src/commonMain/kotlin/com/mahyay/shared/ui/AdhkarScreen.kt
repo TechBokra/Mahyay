@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
@@ -314,7 +316,6 @@ private fun ChapterGrid(
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
-        }
         }
             if (!platform.isWeb) {
                 var remind by remember { mutableStateOf(platform.readPref(PREF_ADHKAR_REMIND) == "1") }
