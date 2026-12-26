@@ -848,4 +848,7 @@
     <string name="occasion_passed">مضت</string>
     <string name="settings_hub_title">حسابي والإعدادات</string>
     <string name="settings_hub_body_guest">الحساب، والإشعارات، والصلاة، والمظهر</string>
+    <string name="push_status_title">إعلانات الإدارة</string>
+    <string name="push_status_ok">الجهاز مشترك ويستقبل الإعلانات.</string>
+    <string name="push_status_fail">لم يكتمل الاشتراك: %1$s</string>
 </resources>

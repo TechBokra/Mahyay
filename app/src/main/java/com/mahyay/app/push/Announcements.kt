@@ -17,6 +17,7 @@ import com.mahyay.app.adhan.AdhanNotifications
  */
 object Announcements {
     const val TOPIC = "all_users"
+    const val PREF_STATUS = "push.status"
     private const val TAG = "Announcements"
 
     val isConfigured: Boolean get() = com.mahyay.app.account.FirebaseSetup.isConfigured
@@ -26,8 +27,13 @@ object Announcements {
             Log.i(TAG, "FCM not configured for this build; announcements disabled")
             return
         }
+        // نتيجة الاشتراك تُحفظ لتظهر في شاشة الإشعارات («إعلانات الإدارة»)، فيُعرف سبب عدم الوصول دون أدوات.
+        val prefs = context.getSharedPreferences("mahyay_ui", Context.MODE_PRIVATE)
         FirebaseMessaging.getInstance().subscribeToTopic(TOPIC)
-            .addOnCompleteListener { Log.i(TAG, "subscribe $TOPIC ok=${it.isSuccessful}") }
+            .addOnCompleteListener {
+                Log.i(TAG, "subscribe $TOPIC ok=${it.isSuccessful}", it.exception)
+                prefs.edit().putString(PREF_STATUS, if (it.isSuccessful) "ok" else "fail:" + (it.exception?.message ?: "?").take(120)).apply()
+            }
     }
 }
 
