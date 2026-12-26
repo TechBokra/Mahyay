@@ -123,7 +123,7 @@ internal fun MadaniPage(
                             border = BorderStroke(1.dp, accent),
                             modifier = Modifier.layoutId(Slot(i, block = true)).clickable(role = Role.Button) { onSurah(line.surah) },
                         ) {
-                            Text(names.getOrElse(line.surah - 1) { "" }, style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 2.dp))
+                            Text(names.getOrElse(line.surah - 1) { "" }, style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
                         }
                         MadaniLayout.Line.Basmala -> Text(basmala, style = style, maxLines = 1, softWrap = false, modifier = Modifier.layoutId(Slot(i, block = false)))
                         is MadaniLayout.Line.Words -> tokens[i].forEach { t ->

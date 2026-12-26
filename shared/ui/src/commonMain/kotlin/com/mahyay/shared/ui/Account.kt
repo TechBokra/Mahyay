@@ -14,19 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * إشعار مجدول من الإدارة: يرسله سير عمل GitHub (tools/push/scheduled_push.py) لموضوع all_users من مجموعة admin_push_schedule عند حلول [sendAtMs].
- * [repeat]: none أو daily أو weekly. بعد الإرسال يتقدم الموعد للتكرار، أو يصير [active] = false.
- */
-data class ScheduledNotice(
-    val id: String,
-    val title: String,
-    val body: String,
-    val sendAtMs: Long,
-    val repeat: String = "none",
-    val active: Boolean = true,
-    val lastSentAtMs: Long? = null,
-)
+/** بلاغ خطأ: موضعه في التطبيق، ووصفه، والتصحيح المقترح، وصورة JPEG بصيغة data URL. */
+data class ErrorReport(val place: String, val problem: String, val correction: String, val imageDataUrl: String?, val appVersion: String)
 
 /**
  * الحساب (اختياري): Google والبريد فقط. الحساب نفسه مستند users/{uid} الذي تستخدمه 1.3.1.
@@ -76,15 +65,11 @@ interface AccountService {
     /** المناسبات بقراءة الحساب (قبل أن تصبح القراءة عامة في قواعد r3). null إن لم تتوفر. */
     suspend fun loadOccasions(): List<Occasion>? = null
 
-    /** لوحة التحكم (للمدير فقط، والقواعد تمنع غيره): إضافة مناسبة أو تعديلها بالدمج، فلا تُمسح حقول لا يعرفها. */
-    suspend fun saveOccasion(occasion: Occasion, isNew: Boolean): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+    /** تراجع عن نافلة اليوم: يحذف مكافأتها ونقاطها إن مُنحت، ثم يعيد حساب السلسلة. */
+    suspend fun undoNawafil(date: LocalDate, rewardIds: Set<String>, hijriMonthKey: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
 
-    suspend fun deleteOccasion(id: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
-
-    /** الإشعارات المجدولة (للمسؤول فقط). */
-    suspend fun loadScheduled(): List<ScheduledNotice>? = null
-    suspend fun saveScheduled(notice: ScheduledNotice, isNew: Boolean): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
-    suspend fun deleteScheduled(id: String): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+    /** بلاغ خطأ من المستخدم إلى مجموعة feedbacks (تقرؤها الإدارة وحدها)، ومعه صورة مصغّرة اختيارية. */
+    suspend fun sendReport(report: ErrorReport): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
 
     suspend fun loadGoals(): List<Goal>?
     suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean): AccountResult

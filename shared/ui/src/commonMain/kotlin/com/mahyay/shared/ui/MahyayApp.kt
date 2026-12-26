@@ -137,12 +137,11 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "account" -> AccountScreen(platform, onBack = ::back)
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
-                "admin" -> AdminScreen(platform, onBack = ::back)
-                "admin-push" -> AdminPushScreen(platform, onBack = ::back)
                 "privacy" -> LegalScreen(terms = false, onBack = ::back)
                 "terms" -> LegalScreen(terms = true, onBack = ::back)
                 "dev-message" -> DeveloperMessageScreen(onBack = ::back, onOpenHadith = { openFrom("hadith") })
                 "hadith" -> HadithCollectionScreen(onBack = ::back)
+                "report" -> ReportScreen(platform, onBack = ::back)
                 "notifications" -> NotificationsScreen(
                     platform, onBack = ::back,
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
@@ -189,8 +188,6 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenAccount = { open("account") },
                         onOpenSettings = { open("settings") },
                         onOpenCalendar = { open("calendar") },
-                        onOpenAdmin = { open("admin") },
-                        onOpenAdminPush = { open("admin-push") },
                         onOpenLegal = { terms -> open(if (terms) "terms" else "privacy") },
                         onOpenDevMessage = { open("dev-message") },
                         onOpenPrayerSettings = { open("prayer-settings") },
@@ -201,6 +198,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenSettingsHub = { open("settings-hub") },
                         onOpenQada = { open("qada") },
                         onOpenHadith = { open("hadith") },
+                        onOpenReport = { open("report") },
                     )
                     else -> TodayScreen(
                         platform,
@@ -232,7 +230,7 @@ private fun MahyayNavBar(selected: String, onSelect: (String) -> Unit) {
                 selected = selected == t.route,
                 onClick = { onSelect(t.route) },
                 icon = { Icon(painterResource(t.icon), contentDescription = null, modifier = Modifier.size(22.dp)) },
-                label = { Text(stringResource(t.label)) },
+                label = { Text(stringResource(t.label), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = scheme.primary,
                     selectedTextColor = scheme.primary,

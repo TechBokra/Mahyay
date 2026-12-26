@@ -92,7 +92,6 @@ fun HadithCollectionScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Text(place, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
                     Text(h.text, style = MaterialTheme.typography.bodyLarge, lineHeight = 30.sp)
                     h.source?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    ReportErrorButton(place = place, source = h.source, text = h.text)
                 }
             }
         }
@@ -122,3 +121,6 @@ private fun contextLabel(h: HadithCollection.Item): String {
         else -> h.context
     }
 }
+
+/** قائمة المناسبات المعتمدة بأدلتها، مصدر أحاديث المناسبات في هذه الصفحة. */
+private const val APPROVED_OCCASIONS = "files/occasions/occasions-approved.json"

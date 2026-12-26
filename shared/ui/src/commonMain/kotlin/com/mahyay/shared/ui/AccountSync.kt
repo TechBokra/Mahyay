@@ -37,7 +37,10 @@ internal suspend fun syncLocalToAccount(platform: MahyayPlatform) {
         }
     }
 
-    KhatmaStore.decode(platform.readPref(PREF_KHATMA))?.log?.forEach { (date, pages) ->
+    val khatmaLog = KhatmaStore.decode(platform.readPref(PREF_KHATMA))?.log.orEmpty()
+    val quranLog = com.mahyay.core.domain.tracking.LocalQuranLog.decode(platform.readPref(PREF_QURAN_LOG)).days
+    (khatmaLog.keys + quranLog.keys).sorted().forEach { date ->
+        val pages = (khatmaLog[date].orEmpty() + quranLog[date].orEmpty()).distinct()
         val fresh = pages.filter { it !in profile.dailyQuran[date].orEmpty() }
         if (fresh.isNotEmpty()) {
             ok = ok && account.recordQuranPages(date, fresh, platform.hijriKeyOf(date)) is com.mahyay.core.domain.account.AccountResult.Ok

@@ -99,6 +99,7 @@ class NawafilContent(val items: List<NawafilItem>) {
 data class LocalNawafilLog(val days: Map<LocalDate, Set<String>> = emptyMap()) {
     fun done(date: LocalDate): Set<String> = days[date].orEmpty()
     fun with(date: LocalDate, rewardId: String): LocalNawafilLog = copy(days = days + (date to (done(date) + rewardId)))
+    fun without(date: LocalDate, rewardIds: Set<String>): LocalNawafilLog = copy(days = days + (date to (done(date) - rewardIds)))
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

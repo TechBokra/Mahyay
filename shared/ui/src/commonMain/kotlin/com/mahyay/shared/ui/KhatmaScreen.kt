@@ -117,9 +117,7 @@ fun KhatmaScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf: () 
         // صفحات جديدة اليوم تُسجَّل في الحساب أيضاً (dailyQuran بطريقة 1.3.1) إن سُجّل الدخول.
         val added = next?.log?.get(today).orEmpty() - state?.log?.get(today).orEmpty().toSet()
         state = next; saveKhatma(platform, next)
-        if (added.isNotEmpty() && platform.account.user.value != null) {
-            scope.launch { platform.account.recordQuranPages(today, added, platform.hijriKeyOf(today)) }
-        }
+        if (added.isNotEmpty()) scope.launch { logQuranPages(platform, today, added) }
     }
 
     Scaffold(

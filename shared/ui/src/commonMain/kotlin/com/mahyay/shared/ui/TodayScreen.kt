@@ -69,6 +69,7 @@ import com.mahyay.shared.ui.res.greeting_named
 import com.mahyay.shared.ui.res.greeting_evening
 import com.mahyay.shared.ui.res.greeting_morning
 import com.mahyay.shared.ui.res.occasion_passed
+import com.mahyay.shared.ui.res.goals_quran_today
 import com.mahyay.shared.ui.res.occasion_this_month
 import com.mahyay.shared.ui.res.occasions_month_none
 import com.mahyay.shared.ui.res.occasions_month_title
@@ -267,6 +268,7 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
                     stringResource(Res.string.app_name),
                     fontFamily = FontFamily(Font(Res.font.amiri_quran)),
                     fontSize = 24.sp,
+                    lineHeight = 38.sp,
                     color = scheme.primary,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -632,8 +634,7 @@ private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
 }
 
 /**
- * المناسبات القادمة أسفل الرئيسية كما في 1.3.1: أقرب أربع، لكل منها موعدها الهجري والمدة المتبقية،
- * وتفتح تفاصيلها (الوصف والدليل والمصدر) بلمسة.
+ * مناسبات الشهر الهجري أسفل الرئيسية: كلها معروضة مفتوحة (الموعد والوصف والدليل ومصدره) بلا لمسة.
  */
 @Composable
 private fun MonthOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick: Int, onOpenCalendar: () -> Unit) {
@@ -649,7 +650,6 @@ private fun MonthOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick:
     if (items.isEmpty() && next == null) return
     val hMonths = org.jetbrains.compose.resources.stringArrayResource(Res.array.hijri_months)
     val scheme = MaterialTheme.colorScheme
-    var expanded by remember { mutableStateOf<String?>(null) }
     var dialog by remember { mutableStateOf<com.mahyay.core.domain.occasions.UpcomingOccasion?>(null) }
     SectionCard {
         CardTitle(stringResource(Res.string.occasions_month_title, hMonths.getOrElse(hMonth - 1) { "" }))
@@ -660,9 +660,8 @@ private fun MonthOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick:
             }
         }
         items.forEach { (o, diff) ->
-            val isOpen = expanded == o.id
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { expanded = if (isOpen) null else o.id }.padding(vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(vertical = 6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
@@ -691,19 +690,16 @@ private fun MonthOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick:
                         color = if (diff in 0..7) scheme.tertiary else scheme.onSurfaceVariant,
                     )
                 }
-                if (isOpen) {
-                    if (o.description.isNotBlank()) {
-                        Text(o.description.trim(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-                    }
-                    o.evidence?.let { ev ->
-                        Text(
-                            ev.trim() + (o.evidenceSource?.let { "\n— $it" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                .background(scheme.secondaryContainer.copy(alpha = 0.5f)).padding(10.dp),
-                        )
-                    }
-                    ReportErrorButton(o.name, o.evidenceSource ?: "", o.description)
+                if (o.description.isNotBlank()) {
+                    Text(arabicNumerals(o.description.trim()), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                }
+                o.evidence?.let { ev ->
+                    Text(
+                        arabicNumerals(ev.trim() + (o.evidenceSource?.let { "\n— $it" } ?: "")),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .background(scheme.secondaryContainer.copy(alpha = 0.5f)).padding(10.dp),
+                    )
                 }
             }
         }
@@ -734,18 +730,24 @@ private fun GoalsTodayCard(platform: MahyayPlatform, date: LocalDate, tick: Int,
             Text("‹", style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant)
         }
         visible.forEach { g ->
+            val quran = if (g.linkedToQuran) quranGoalProgress(platform, g, date) else null
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(g.icon, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(g.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    if (quran != null) {
+                        Text(stringResource(Res.string.goals_quran_today, quran.first, quran.second), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                        ProgressBar(quran.first.toFloat() / quran.second)
+                    }
                     if (!g.isDaily) {
                         ProgressBar(g.currentProgress.toFloat() / g.targetAmount.coerceAtLeast(1))
                     }
                 }
                 if (g.isDaily) {
-                    androidx.compose.material3.Checkbox(checked = g.doneOn(date), onCheckedChange = { done ->
-                        scope.launch { platform.account.setGoalDone(g.id, date, done); reload++ }
+                    androidx.compose.material3.Checkbox(checked = g.doneOn(date), enabled = !(g.doneOn(date) && quran != null && quran.first >= quran.second), onCheckedChange = { done ->
+                        goals = goals?.map { if (it.id == g.id) it.copy(completedDays = if (done) it.completedDays + date else it.completedDays - date) else it }
+                        scope.launch { setGoalDoneLinked(platform, g, date, done); reload++ }
                     })
                 } else {
                     Text(ar(g.currentProgress) + "/" + ar(g.targetAmount), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))

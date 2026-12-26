@@ -250,14 +250,18 @@ async function loadDeletions(sec) {
 }
 
 // ---------- الملاحظات ----------
+// الصورة يكتبها المستخدم، فلا يُعرض إلا JPEG بترميز base64 خالص.
+function reportImage(v) {
+  return typeof v === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? `<img class="shot" alt="صورة البلاغ" src="${v}">` : "";
+}
 async function loadFeedback(sec) {
   let snap;
   try { snap = await getDocs(query(collection(db, "feedbacks"), orderBy("createdAt", "desc"), limit(200))); }
   catch (_) { snap = await getDocs(collection(db, "feedbacks")); }
   const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  sec.innerHTML = `<h2>ملاحظات المستخدمين</h2>
+  sec.innerHTML = `<h2>ملاحظات المستخدمين وبلاغات الأخطاء</h2>
     <table><tr><th>الملاحظة</th><th>المرسل</th><th>التاريخ</th><th></th></tr>
-    ${rows.map((r) => `<tr><td class="pre">${esc(r.message || r.text || "")}</td><td>${esc(r.email || r.userEmail || r.userId || "")}</td><td>${fmt(r.createdAt)}</td>
+    ${rows.map((r) => `<tr><td class="pre">${r.type === "error_report" ? '<span class="pill admin">بلاغ خطأ</span>\n' : ""}${esc(r.message || r.text || "")}${reportImage(r.image)}</td><td>${esc(r.email || r.userEmail || r.userId || "")}</td><td>${fmt(r.createdAt)}</td>
       <td><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">لا ملاحظات.</td></tr>`}
     </table>`;
   sec.onclick = (e) => {

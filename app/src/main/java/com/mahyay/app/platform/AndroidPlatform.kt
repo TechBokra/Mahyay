@@ -45,6 +45,7 @@ import com.mahyay.app.R
 import com.mahyay.app.listen.AndroidQuranAudio
 import com.mahyay.shared.ui.QuranAudio
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -169,6 +170,15 @@ class AndroidPlatform(
             if (LocationFetcher.hasPermission(context)) fetch()
             else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
+    }
+
+    @Composable
+    override fun rememberImagePicker(onPicked: (String?) -> Unit): () -> Unit {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) scope.launch { onPicked(withContext(Dispatchers.IO) { ReportImage.encode(context, uri) }) }
+        }
+        return { launcher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     }
 
     @Composable

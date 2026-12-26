@@ -37,6 +37,27 @@ data class Goal(
     /** هدف القراءة اليومي من أهداف النظام مربوط بـ«ورد القراءة» وإن لم يُكتب له ربط. */
     val effectiveLink: String? get() = link ?: if (type == "quran_reading") LINK_KHATMA else null
 
+    /** قسم النافلة (subType) الذي يقابله هدف النظام: الضحى والوتر مرتبطان بنافلتيهما وإن لم يُكتب ربط. */
+    private val systemNafilah: String? get() = when (type) {
+        "duha_prayer" -> "صلاة الضحى"
+        "witr_prayer" -> "صلاة الوتر"
+        else -> null
+    }
+    val linkedToQuran: Boolean get() = effectiveLink == LINK_KHATMA
+    val linkedToNawafil: Boolean get() = if (link != null) link.startsWith(LINK_NAWAFIL_PREFIX) else systemNafilah != null
+
+    fun linksTo(item: NawafilItem): Boolean =
+        if (link != null) link == LINK_NAWAFIL_PREFIX + item.id else systemNafilah != null && systemNafilah == item.subType
+
+    /**
+     * صفحات اليوم التي يكتمل بها هدف القراءة. الهدف المكتوب بالصفحات يكتمل بعددها، أو بإتمام ورد الخطة إن كان أقل؛
+     * وغيره يكتمل بورد الخطة، فإن لم توجد خطة فبكمية الهدف. [wirdPages]: ورد اليوم في الخطة، أو null بلا خطة.
+     */
+    fun quranPagesNeeded(wirdPages: Int?): Int {
+        val wird = wirdPages?.takeIf { it > 0 }
+        return if ("صفح" in unit) minOf(targetAmount, wird ?: targetAmount) else wird ?: targetAmount
+    }
+
     /** أيام الدورة الحالية التي فيها [today]: يوم، أو أسبوع يبدأ السبت، أو شهر ميلادي. */
     fun periodRange(today: LocalDate): ClosedRange<LocalDate> = when (period) {
         PERIOD_WEEK -> {

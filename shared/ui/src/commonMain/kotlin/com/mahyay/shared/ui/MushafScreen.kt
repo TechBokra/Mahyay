@@ -127,6 +127,7 @@ import com.mahyay.shared.ui.res.mushaf_bookmark_set
 import com.mahyay.shared.ui.res.mushaf_bookmark_remove
 import com.mahyay.shared.ui.res.mushaf_bookmark_go
 import com.mahyay.shared.ui.res.mushaf_bookmark_here
+import com.mahyay.shared.ui.res.mushaf_read_today
 import com.mahyay.shared.ui.res.index_bookmark_at
 import com.mahyay.shared.ui.res.mushaf_prev_page
 import com.mahyay.shared.ui.res.mushaf_next_page
@@ -246,6 +247,17 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
         snapshotFlow { pager.currentPage }.collect { platform.writePref(PREF_PAGE, (it + 1).toString()) }
     }
 
+    // الصفحة التي تبقى مفتوحة نصف دقيقة تُحسب مقروءة: في سجل اليوم وورد الخطة وهدف القراءة والحساب.
+    var readToday by remember { mutableIntStateOf(quranPagesToday(platform, khatmaDate(platform)).size) }
+    val reading = !showIndex && text != null
+    LaunchedEffect(pager.settledPage, reading) {
+        if (!reading) return@LaunchedEffect
+        val page = pager.settledPage + 1
+        delay(READ_PAGE_MS)
+        // التسجيل لا يُقطع إن قلّب القارئ الصفحة أثناءه.
+        scope.launch { readToday = recordMushafPage(platform, khatmaDate(platform), page) }
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -254,6 +266,8 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     Text(
                         if (showIndex) stringResource(Res.string.mushaf_title)
                         else stringResource(Res.string.mushaf_page_word) + " " + arabicDigits(pager.currentPage + 1),
+                        style = if (showIndex) androidx.compose.material3.LocalTextStyle.current else MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
                     )
                 },
                 navigationIcon = {
@@ -337,6 +351,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                   PageNav(
                       page = pager.currentPage + 1,
                       bookmarked = bookmark == pager.currentPage + 1,
+                      readToday = readToday,
                       onPrev = { go(-1) },
                       onNext = { go(1) },
                   )
@@ -656,13 +671,6 @@ private fun TafsirDialog(
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.close)) } },
-        dismissButton = {
-            ReportErrorButton(
-                stringResource(Res.string.tafsir_title) + " — " + names.getOrElse(ref.surah - 1) { "" } + " " + ref.ayah,
-                stringResource(if (useWajiz) Res.string.tafsir_wajiz else Res.string.tafsir_mukhtasar),
-                ayah,
-            )
-        },
         title = {
             Text(stringResource(Res.string.tafsir_title) + " — " + names.getOrElse(ref.surah - 1) { "" } + " " + ref.ayah)
         },
@@ -826,14 +834,17 @@ private fun AyahBar(label: String, marked: Boolean, onTafsir: () -> Unit, onMark
 }
 
 @Composable
-private fun PageNav(page: Int, bookmarked: Boolean, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun PageNav(page: Int, bookmarked: Boolean, readToday: Int, onPrev: () -> Unit, onNext: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = onPrev, enabled = page > 1) { Text(stringResource(Res.string.mushaf_prev_page)) }
         Text(
-            if (bookmarked) stringResource(Res.string.mushaf_bookmark_here) else "",
+            listOfNotNull(
+                if (bookmarked) stringResource(Res.string.mushaf_bookmark_here) else null,
+                if (readToday > 0) stringResource(Res.string.mushaf_read_today, readToday) else null,
+            ).joinToString("\n"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.tertiary,
             textAlign = TextAlign.Center,
