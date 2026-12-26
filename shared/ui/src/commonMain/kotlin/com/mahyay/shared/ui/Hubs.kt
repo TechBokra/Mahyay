@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.more_hadith_body
+import com.mahyay.shared.ui.res.more_hadith
 import com.mahyay.shared.ui.res.more_qada_body
 import com.mahyay.shared.ui.res.more_qada
 import com.mahyay.shared.ui.res.ic_search
@@ -316,6 +318,7 @@ fun MoreHub(
     onOpenNotifications: () -> Unit = {},
     onOpenSettingsHub: () -> Unit = {},
     onOpenQada: () -> Unit = {},
+    onOpenHadith: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
     var isAdmin by remember { mutableStateOf(false) }
@@ -333,6 +336,7 @@ fun MoreHub(
         MoreSection(stringResource(Res.string.more_section_worship)) {
             MoreRow(Res.drawable.ic_calendar, stringResource(Res.string.tile_calendar), stringResource(Res.string.tile_calendar_body), gold = true, onClick = onOpenCalendar)
             MoreRow(Res.drawable.ic_moon, stringResource(Res.string.more_qada), stringResource(Res.string.more_qada_body), onClick = onOpenQada)
+            MoreRow(Res.drawable.ic_book, stringResource(Res.string.more_hadith), stringResource(Res.string.more_hadith_body), onClick = onOpenHadith)
         }
         if (isAdmin) {
             MoreSection(stringResource(Res.string.more_section_admin)) {

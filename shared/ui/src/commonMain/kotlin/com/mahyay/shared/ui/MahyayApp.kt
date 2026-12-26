@@ -141,7 +141,8 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "admin-push" -> AdminPushScreen(platform, onBack = ::back)
                 "privacy" -> LegalScreen(terms = false, onBack = ::back)
                 "terms" -> LegalScreen(terms = true, onBack = ::back)
-                "dev-message" -> DeveloperMessageScreen(onBack = ::back)
+                "dev-message" -> DeveloperMessageScreen(onBack = ::back, onOpenHadith = { openFrom("hadith") })
+                "hadith" -> HadithCollectionScreen(onBack = ::back)
                 "notifications" -> NotificationsScreen(
                     platform, onBack = ::back,
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
@@ -199,6 +200,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenNotifications = { open("notifications") },
                         onOpenSettingsHub = { open("settings-hub") },
                         onOpenQada = { open("qada") },
+                        onOpenHadith = { open("hadith") },
                     )
                     else -> TodayScreen(
                         platform,

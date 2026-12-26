@@ -907,4 +907,17 @@
         <item>السبت</item>
         <item>الأحد</item>
     </string-array>
+    <string name="hadith_title">الأحاديث الواردة في التطبيق</string>
+    <string name="hadith_intro">كل حديث يظهر في التطبيق مجمّعاً هنا كما هو في موضعه، بتخريجه المسجّل معه. إن رأيت خطأً في نص أو تخريج فأبلغنا من زر البلاغ تحته.</string>
+    <string name="hadith_search">ابحث في الأحاديث</string>
+    <string name="hadith_all">الكل</string>
+    <string name="hadith_count">%1$s نصاً</string>
+    <string name="hadith_origin_fadl">فضل الصلوات</string>
+    <string name="hadith_origin_sunan">السنن الرواتب</string>
+    <string name="hadith_origin_nawafil">النوافل</string>
+    <string name="hadith_origin_occasions">المناسبات</string>
+    <string name="hadith_origin_adhkar">الأذكار</string>
+    <string name="more_hadith">الأحاديث الواردة في التطبيق</string>
+    <string name="more_hadith_body">كل النصوص بتخريجها في مكان واحد</string>
+    <string name="dev_hadith_link">تصفّح الأحاديث الواردة في التطبيق</string>
 </resources>

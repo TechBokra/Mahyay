@@ -43,6 +43,7 @@ import com.mahyay.shared.ui.res.dev_message_title
 import com.mahyay.shared.ui.res.dev_message_waqf
 import com.mahyay.shared.ui.res.dev_sources_body
 import com.mahyay.shared.ui.res.dev_sources_title
+import com.mahyay.shared.ui.res.dev_hadith_link
 import com.mahyay.shared.ui.res.logo_description
 import com.mahyay.shared.ui.res.mahyay_logo
 import org.jetbrains.compose.resources.Font
@@ -51,7 +52,7 @@ import org.jetbrains.compose.resources.painterResource
 /** رسالة المطور كما في 1.3.1: وقف لله تعالى وصدقة جارية، بالنص نفسه. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeveloperMessageScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun DeveloperMessageScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHadith: (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     val amiri = FontFamily(Font(Res.font.amiri_quran))
     Scaffold(
@@ -92,6 +93,7 @@ fun DeveloperMessageScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 SectionCard {
                     CardTitle(stringResource(Res.string.dev_sources_title))
                     Text(stringResource(Res.string.dev_sources_body), style = MaterialTheme.typography.bodyMedium, lineHeight = 26.sp)
+                    if (onOpenHadith != null) androidx.compose.material3.TextButton(onClick = onOpenHadith) { Text(stringResource(Res.string.dev_hadith_link)) }
                 }
             }
         }
