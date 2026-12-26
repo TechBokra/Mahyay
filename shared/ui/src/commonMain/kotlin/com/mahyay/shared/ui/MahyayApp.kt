@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 
 private const val PREF_NAV_OPEN = "nav.open"
-private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings")
+private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings", "calendar", "qada")
 
 /** أقسام الشريط السفلي الخمسة. */
 private enum class Tab(val route: String, val label: StringResource, val icon: DrawableResource) {
@@ -125,6 +125,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "khatma" -> KhatmaScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
                 "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") }, onOpenPrayerSettings = { openFrom("prayer-settings") })
                 "prayer-settings" -> PrayerSettingsScreen(platform, onBack = ::back)
+                "qada" -> QadaScreen(platform, onBack = ::back)
                 "quran-search" -> QuranSearchScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
                 "settings-hub" -> SettingsHubScreen(
                     platform, onBack = ::back,
@@ -197,6 +198,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenStats = { open("stats") },
                         onOpenNotifications = { open("notifications") },
                         onOpenSettingsHub = { open("settings-hub") },
+                        onOpenQada = { open("qada") },
                     )
                     else -> TodayScreen(
                         platform,
