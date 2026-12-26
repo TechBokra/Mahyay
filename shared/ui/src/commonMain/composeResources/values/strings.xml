@@ -70,7 +70,7 @@
     <string name="notif_open_adhkar">فتح الأذكار</string>
     <string name="quran_tafsir_hint">التفسير والمتشابهات: المس أي آية في المصحف لترى تفسيرها في «المختصر في التفسير» و«الوجيز» للواحدي، وما يشبهها من الآيات.</string>
     <string name="dev_sources_title">المراجع والمصادر</string>
-    <string name="dev_sources_body">• نص المصحف: مشروع تنزيل (الرسم العثماني).\n• صفحات مصحف المدينة وخطّه: طبعة مجمع الملك فهد ١٤٢١هـ عبر مكتبة QUL، وخط Digital Khatt.\n• التفسير: «المختصر في التفسير» من مركز تفسير للدراسات القرآنية، و«الوجيز» للواحدي.\n• المتشابهات والموضوعات وبيانات السور: مكتبة QUL ومركز تفسير.\n• الأحاديث وتخريجها: موسوعة الأحاديث النبوية (HadeethEnc)، والدرر السنية.\n• الأذكار والسنن والنوافل: محتوى مَحيّاي بتخريجه.\n• حساب مواقيت الصلاة: مكتبة Adhan.\n• صوت الأذان: تسجيلات من Freesound.\n• الخطوط: Amiri Quran، وNoto Sans Arabic.\n\nتفاصيل التراخيص كاملة في ملف LICENSES.md في مستودع المشروع.</string>
+    <string name="dev_sources_body">• نص المصحف: مشروع تنزيل (الرسم العثماني).\n• صفحات مصحف المدينة وخطّه: طبعة مجمع الملك فهد ١٤٢١هـ عبر مكتبة QUL، وخط Digital Khatt.\n• التفسير: «المختصر في التفسير» من مركز تفسير للدراسات القرآنية، و«الوجيز» للواحدي.\n• المتشابهات والموضوعات وبيانات السور: مكتبة QUL ومركز تفسير.\n• الأحاديث وتخريجها: موسوعة الأحاديث النبوية (HadeethEnc)، والدرر السنية.\n• الأذكار والسنن والنوافل: محتوى مَحيّاي بتخريجه.\n• حساب مواقيت الصلاة: مكتبة Adhan.\n• صوت الأذان: تسجيلات من Freesound.\n• الخطوط: Amiri Quran، وNoto Sans Arabic.</string>
     <string name="report_error">أبلغ عن خطأ</string>
     <string name="report_subject">مَحيّاي — بلاغ خطأ: %1$s</string>
     <string name="report_body">الموضع: %1$s\nالمصدر: %2$s\n\nالنص كما يظهر في التطبيق:\n%3$s\n\nملاحظتي:\n</string>
@@ -79,7 +79,7 @@
     <string name="notif_fasting_body">الاثنين والخميس، والأيام البيض، وعرفة، وتاسوعاء وعاشوراء، والست من شوال.</string>
     <string name="notif_occasions">المناسبات القادمة (مساءً)</string>
     <string name="notif_occasions_body">قبل المناسبة بالأيام التي حددتها لوحة التحكم.</string>
-    <string name="notif_khatma">ورد الختمة (صباحاً)</string>
+    <string name="notif_khatma">ورد القراءة (صباحاً)</string>
     <string name="notif_khatma_body">ما بقي من ورد اليوم وأول صفحة فيه.</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="today_my_location">موقعي</string>
@@ -482,7 +482,7 @@
     <string name="ramadan_first_night">الليلة أول ليالي رمضان</string>
     <string name="ramadan_countdown">بقي %1$d يوماً على رمضان تقديراً</string>
     <string name="ramadan_countdown_note">بحسب التقويم المحسوب، وبداية الشهر تثبت بإعلان الجهة الرسمية في بلدك.</string>
-    <string name="khatma_title">ختمتي</string>
+    <string name="khatma_title">ورد القراءة</string>
     <string name="khatma_card_none">خطة لختم القرآن بورد يومي يتكيّف مع تأخرك</string>
     <string name="khatma_card_left">بقي من ورد اليوم %1$d صفحة</string>
     <string name="khatma_card_done">أتممت ورد اليوم</string>
@@ -658,7 +658,7 @@
     <string name="quick_mushaf">المصحف</string>
     <string name="quick_qibla">القبلة</string>
     <string name="quick_adhkar">الأذكار</string>
-    <string name="quick_khatma">ختمتي</string>
+    <string name="quick_khatma">ورد القراءة</string>
     <string name="today_white_days">اليوم من الأيام البيض</string>
     <string name="today_monday_thursday">اليوم من أيام صيام الاثنين والخميس</string>
     <string name="today_voluntary_fast">صيام تطوع</string>
@@ -693,7 +693,7 @@
     <string name="tile_listen_body">تلاوات القرّاء</string>
     <string name="tile_hifz">الحفظ</string>
     <string name="tile_hifz_body">الخطة والتسميع</string>
-    <string name="tile_khatma">ختمتي</string>
+    <string name="tile_khatma">ورد القراءة</string>
     <string name="tile_khatma_body">وردك على الصلوات</string>
     <string name="tile_adhkar">الأذكار</string>
     <string name="tile_adhkar_body">الصباح والمساء وبعد الصلاة</string>
@@ -842,4 +842,10 @@
     <string name="push_save">حفظ</string>
     <string name="admin_push_entry">الإشعارات المجدولة</string>
     <string name="admin_push_entry_body">تذكيرات دورية تُرسل لكل المستخدمين</string>
+    <string name="occasions_month_title">مناسبات شهر %1$s</string>
+    <string name="occasions_month_none">لا مناسبات مسجّلة في هذا الشهر. أقرب مناسبة:</string>
+    <string name="occasion_this_month">طوال الشهر</string>
+    <string name="occasion_passed">مضت</string>
+    <string name="settings_hub_title">حسابي والإعدادات</string>
+    <string name="settings_hub_body_guest">الحساب، والإشعارات، والصلاة، والمظهر</string>
 </resources>

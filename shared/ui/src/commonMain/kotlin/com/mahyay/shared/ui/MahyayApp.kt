@@ -64,7 +64,8 @@ fun MahyayApp(platform: MahyayPlatform) {
         var tab by rememberSaveable { mutableStateOf(Tab.TODAY.route) }
         var screen by rememberSaveable { mutableStateOf<String?>(null) }
         // شاشة فرعية تُفتح من شاشة فرعية أخرى (الحساب من الإعدادات، القبلة من الصلاة) ترجع إليها.
-        var parent by rememberSaveable { mutableStateOf<String?>(null) }
+        // مكدس الرجوع بين الشاشات الفرعية (مفصول بفاصلة ليُحفظ مع rememberSaveable).
+        var parent by rememberSaveable { mutableStateOf("") }
         val tick = platform.rememberResumeTick()
         LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform); refreshOccasions(platform) }
         val accountUser by platform.account.user.collectAsState()
@@ -75,14 +76,18 @@ fun MahyayApp(platform: MahyayPlatform) {
                 when (target) {
                     "prayer" -> { tab = Tab.PRAYER.route; screen = null }
                     "adhkar" -> { tab = Tab.ADHKAR.route; screen = null }
-                    else -> { screen = target; parent = null }
+                    else -> { screen = target; parent = "" }
                 }
             }
             if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")
         }
-        fun open(target: String) { parent = null; screen = target }
-        fun openFrom(target: String) { parent = screen; screen = target }
-        fun back() { screen = parent; parent = null }
+        fun open(target: String) { parent = ""; screen = target }
+        fun openFrom(target: String) { screen?.let { parent = if (parent.isEmpty()) it else "$parent,$it" }; screen = target }
+        fun back() {
+            val stack = parent.split(',').filter { it.isNotEmpty() }
+            screen = stack.lastOrNull()
+            parent = stack.dropLast(1).joinToString(",")
+        }
 
         val current = screen
         // الخروج بضغطتين متتاليتين على «رجوع» من «اليوم»؛ الأولى تُظهر تنبيهاً قصيراً.
@@ -90,7 +95,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         val exitHint = stringResource(Res.string.exit_press_again)
         var exitArmed by remember { mutableStateOf(false) }
         val navScope = androidx.compose.runtime.rememberCoroutineScope()
-        fun selectTab(route: String) { screen = null; parent = null; tab = route }
+        fun selectTab(route: String) { screen = null; parent = ""; tab = route }
         if (current != null) {
             platform.BackHandler(true) { back() }
             // الشاشات الفرعية تُبقي الشريط السفلي ظاهراً: «اليوم» وبقية الأقسام بلمسة من أي مكان. المصحف وحده بملء الشاشة.
@@ -108,6 +113,13 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "khatma" -> KhatmaScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
                 "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") }, onOpenPrayerSettings = { openFrom("prayer-settings") })
                 "prayer-settings" -> PrayerSettingsScreen(platform, onBack = ::back)
+                "settings-hub" -> SettingsHubScreen(
+                    platform, onBack = ::back,
+                    onOpenAccount = { openFrom("account") },
+                    onOpenNotifications = { openFrom("notifications") },
+                    onOpenPrayerSettings = { openFrom("prayer-settings") },
+                    onOpenReminders = { openFrom("settings") },
+                )
                 "goals" -> GoalsScreen(platform, onBack = ::back)
                 "stats" -> StatisticsScreen(platform, onBack = ::back)
                 "account" -> AccountScreen(platform, onBack = ::back)
@@ -123,7 +135,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     platform, onBack = ::back,
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
                     onOpenReminderTimes = { openFrom("settings") },
-                    onOpenAdhkar = { screen = null; parent = null; tab = Tab.ADHKAR.route },
+                    onOpenAdhkar = { screen = null; parent = ""; tab = Tab.ADHKAR.route },
                 )
                 else -> LaunchedEffect(current) { screen = null }
             }
@@ -172,6 +184,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenGoals = { open("goals") },
                         onOpenStats = { open("stats") },
                         onOpenNotifications = { open("notifications") },
+                        onOpenSettingsHub = { open("settings-hub") },
                     )
                     else -> TodayScreen(
                         platform,

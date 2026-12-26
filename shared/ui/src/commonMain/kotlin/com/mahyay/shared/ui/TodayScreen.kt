@@ -65,6 +65,10 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.occasion_passed
+import com.mahyay.shared.ui.res.occasion_this_month
+import com.mahyay.shared.ui.res.occasions_month_none
+import com.mahyay.shared.ui.res.occasions_month_title
 import com.mahyay.shared.ui.res.ic_theme
 import com.mahyay.shared.ui.res.theme_to_dark
 import com.mahyay.shared.ui.res.theme_to_light
@@ -229,9 +233,9 @@ fun TodayScreen(
         ContinueReading(platform, date, tick, onOpenMushaf, onOpenKhatma)
         TodayPrayers(platform, date, tick, now, onOpenPrayer)
         AdhkarTodayCard(platform, now, onOpenAdhkar)
-        GoalsTodayCard(platform, date, tick, onOpenGoals)
         PointsStrip(platform, onOpenStats)
-        UpcomingOccasionsCard(platform, date, tick, onOpenCalendar)
+        MonthOccasionsCard(platform, date, tick, onOpenCalendar)
+        GoalsTodayCard(platform, date, tick, onOpenGoals)
         Spacer(Modifier.height(8.dp))
             }
         }
@@ -613,52 +617,80 @@ private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
  * وتفتح تفاصيلها (الوصف والدليل والمصدر) بلمسة.
  */
 @Composable
-private fun UpcomingOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick: Int, onOpenCalendar: () -> Unit) {
-    val items = remember(today, tick) {
-        com.mahyay.core.domain.occasions.Occasions.upcoming(OccasionsCache.load(platform), today, platform.hijriCalendar, platform.hijriOffset).take(4)
+private fun MonthOccasionsCard(platform: MahyayPlatform, today: LocalDate, tick: Int, onOpenCalendar: () -> Unit) {
+    // مناسبات الشهر الهجري الحالي كلها (ما مضى منها وما بقي) بتفاصيلها؛ وإن خلا الشهر فأقرب مناسبة قادمة.
+    val data = remember(today, tick) {
+        val all = OccasionsCache.load(platform)
+        val h = com.mahyay.core.domain.Hijri.forDate(platform.hijriCalendar, today, platform.hijriOffset)
+        val month = all.filter { it.hijriMonth == h.month }.sortedBy { it.hijriDay ?: 0 }.map { it to ((it.hijriDay ?: 1) - h.day) }
+        val next = if (month.isEmpty()) com.mahyay.core.domain.occasions.Occasions.upcoming(all, today, platform.hijriCalendar, platform.hijriOffset).firstOrNull() else null
+        Triple(h.month, month, next)
     }
-    if (items.isEmpty()) return
-    var open by remember { mutableStateOf<com.mahyay.core.domain.occasions.UpcomingOccasion?>(null) }
+    val (hMonth, items, next) = data
+    if (items.isEmpty() && next == null) return
     val hMonths = org.jetbrains.compose.resources.stringArrayResource(Res.array.hijri_months)
     val scheme = MaterialTheme.colorScheme
+    var expanded by remember { mutableStateOf<String?>(null) }
+    var dialog by remember { mutableStateOf<com.mahyay.core.domain.occasions.UpcomingOccasion?>(null) }
     SectionCard {
-        CardTitle(stringResource(Res.string.occasions_upcoming_title))
-        items.forEach { u ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { open = u }.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        CardTitle(stringResource(Res.string.occasions_month_title, hMonths.getOrElse(hMonth - 1) { "" }))
+        if (items.isEmpty() && next != null) {
+            Text(stringResource(Res.string.occasions_month_none), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            TextButton(onClick = { dialog = next }) {
+                Text(next.occasion.name + " — " + stringResource(Res.string.occasion_in, daysText(next.daysLeft)))
+            }
+        }
+        items.forEach { (o, diff) ->
+            val isOpen = expanded == o.id
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { expanded = if (isOpen) null else o.id }.padding(vertical = 6.dp),
             ) {
-                // بطاقة التاريخ: اليوم الهجري فوق اسم الشهر، أو كلمة «شهر» للمناسبة الممتدة شهراً.
-                Column(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(scheme.primary.copy(alpha = 0.12f))
-                        .starPattern(scheme.primary, cell = 20.dp, alpha = 0.10f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        u.occasion.hijriDay?.let { ar(it) } ?: stringResource(Res.string.whole_month),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.primary,
-                    )
-                    Text(hMonths.getOrElse(u.occasion.hijriMonth - 1) { "" }, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(u.occasion.name, style = MaterialTheme.typography.titleSmall, maxLines = 2)
-                    if (u.occasion.description.isNotBlank()) {
-                        Text(u.occasion.description.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim(), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+                            .background((if (diff < 0) scheme.onSurfaceVariant else scheme.primary).copy(alpha = 0.12f)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            o.hijriDay?.let { ar(it) } ?: stringResource(Res.string.whole_month),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = if (diff < 0) scheme.onSurfaceVariant else scheme.primary,
+                        )
                     }
+                    Spacer(Modifier.width(12.dp))
+                    Text(o.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when {
+                            o.hijriDay == null -> stringResource(Res.string.occasion_this_month)
+                            diff == 0 -> stringResource(Res.string.occasion_today)
+                            diff < 0 -> stringResource(Res.string.occasion_passed)
+                            else -> stringResource(Res.string.occasion_in, daysText(diff))
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (diff in 0..7) scheme.tertiary else scheme.onSurfaceVariant,
+                    )
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (u.daysLeft == 0) stringResource(Res.string.occasion_today) else stringResource(Res.string.occasion_in, daysText(u.daysLeft)),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (u.daysLeft <= 7) scheme.tertiary else scheme.onSurfaceVariant,
-                )
+                if (isOpen) {
+                    if (o.description.isNotBlank()) {
+                        Text(o.description.trim(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    o.evidence?.let { ev ->
+                        Text(
+                            ev.trim() + (o.evidenceSource?.let { "\n— $it" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                .background(scheme.secondaryContainer.copy(alpha = 0.5f)).padding(10.dp),
+                        )
+                    }
+                    ReportErrorButton(o.name, o.evidenceSource ?: "", o.description)
+                }
             }
         }
         TextButton(onClick = onOpenCalendar, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.occasions_open_calendar)) }
     }
-    open?.let { OccasionDialog(it) { open = null } }
+    dialog?.let { OccasionDialog(it) { dialog = null } }
 }
 
 /**
