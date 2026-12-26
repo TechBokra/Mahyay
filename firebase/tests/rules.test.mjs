@@ -269,6 +269,22 @@ describe('unchanged: friend accept/remove stays blocked, as in production', () =
   });
 });
 
+(SUITE === 'compat' ? describe.skip : describe)('r4: admin push schedule', () => {
+  const ok = () => ({ title: 'تذكير', body: 'نص', sendAt: new Date(), repeat: 'daily', active: true });
+  it('admin creates and lists; others cannot read or write', async () => {
+    await assertSucceeds(setDoc(doc(as(ADMIN), 'admin_push_schedule', 'n1'), ok()));
+    await assertSucceeds(getDocs(collection(as(ADMIN), 'admin_push_schedule')));
+    await assertFails(getDocs(collection(as(BOB), 'admin_push_schedule')));
+    await assertFails(getDocs(collection(guest(), 'admin_push_schedule')));
+    await assertFails(setDoc(doc(as(BOB), 'admin_push_schedule', 'n2'), ok()));
+  });
+  it('admin writes are validated', async () => {
+    await assertFails(setDoc(doc(as(ADMIN), 'admin_push_schedule', 'n3'), { ...ok(), repeat: 'hourly' }));
+    await assertFails(setDoc(doc(as(ADMIN), 'admin_push_schedule', 'n4'), { ...ok(), title: '' }));
+    await assertFails(setDoc(doc(as(ADMIN), 'admin_push_schedule', 'n5'), { ...ok(), body: 'x'.repeat(401) }));
+  });
+});
+
 (SUITE === 'compat' ? describe.skip : describe)('attack: holes in the deployed rules are closed', () => {
 
   it('A1 core-attack anyone on the internet reads users (no sign-in)', async () => {

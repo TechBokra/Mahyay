@@ -115,6 +115,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
                 "admin" -> AdminScreen(platform, onBack = ::back)
+                "admin-push" -> AdminPushScreen(platform, onBack = ::back)
                 "privacy" -> LegalScreen(terms = false, onBack = ::back)
                 "terms" -> LegalScreen(terms = true, onBack = ::back)
                 "dev-message" -> DeveloperMessageScreen(onBack = ::back)
@@ -163,6 +164,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenSettings = { open("settings") },
                         onOpenCalendar = { open("calendar") },
                         onOpenAdmin = { open("admin") },
+                        onOpenAdminPush = { open("admin-push") },
                         onOpenLegal = { terms -> open(if (terms) "terms" else "privacy") },
                         onOpenDevMessage = { open("dev-message") },
                         onOpenPrayerSettings = { open("prayer-settings") },

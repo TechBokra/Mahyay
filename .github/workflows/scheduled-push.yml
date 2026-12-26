@@ -1,0 +1,38 @@
+name: Scheduled push
+
+# إشعارات الإدارة المجدولة (admin_push_schedule → FCM all_users). كل ربع ساعة؛ مواعيد GitHub قد تتأخر دقائق.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "اعرض ما سيُرسل دون إرسال"
+        type: boolean
+        default: true
+
+concurrency:
+  group: scheduled-push
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ vars.SCHEDULED_PUSH_ENABLED == '1' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install google-auth requests
+      - name: Send due notices
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" python tools/push/scheduled_push.py

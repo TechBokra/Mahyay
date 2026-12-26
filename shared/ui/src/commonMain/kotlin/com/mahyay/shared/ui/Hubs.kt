@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.admin_push_entry_body
+import com.mahyay.shared.ui.res.admin_push_entry
 import com.mahyay.shared.ui.res.ic_theme
 import com.mahyay.shared.ui.res.qtile_khatma_body
 import com.mahyay.shared.ui.res.qtile_hifz_body
@@ -281,6 +283,7 @@ fun MoreHub(
     onOpenSettings: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenAdmin: () -> Unit,
+    onOpenAdminPush: () -> Unit = {},
     onOpenLegal: (terms: Boolean) -> Unit = {},
     onOpenDevMessage: () -> Unit = {},
     onOpenPrayerSettings: () -> Unit = {},
@@ -318,6 +321,7 @@ fun MoreHub(
         if (isAdmin) {
             MoreSection(stringResource(Res.string.more_section_admin)) {
                 MoreRow(Res.drawable.ic_target, stringResource(Res.string.admin_title), stringResource(Res.string.admin_tile_body), onClick = onOpenAdmin)
+                MoreRow(Res.drawable.ic_clock, stringResource(Res.string.admin_push_entry), stringResource(Res.string.admin_push_entry_body), gold = true, onClick = onOpenAdminPush)
             }
         }
         MoreSection(stringResource(Res.string.more_section_about)) {
