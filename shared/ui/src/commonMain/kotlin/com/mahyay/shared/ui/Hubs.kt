@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_search
+import com.mahyay.shared.ui.res.quran_search_hint
 import com.mahyay.shared.ui.res.worship_hub_body
 import com.mahyay.shared.ui.res.worship_hub_title
 import com.mahyay.shared.ui.res.settings_hub_body_guest
@@ -145,7 +147,7 @@ private fun TileGrid(tiles: List<Tile>) {
  * ثم فهرس السور والأجزاء كاملاً في الصفحة نفسها؛ لمسة على سورة تفتح صفحتها مباشرة.
  */
 @Composable
-fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: () -> Unit, onOpenHifz: () -> Unit, onOpenKhatma: () -> Unit) {
+fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: () -> Unit, onOpenHifz: () -> Unit, onOpenKhatma: () -> Unit, onOpenSearch: () -> Unit = {}) {
     val tick = platform.rememberResumeTick()
     val today = remember(tick) { kotlin.time.Clock.System.now().toLocalDateTime(platform.displayZone()).date }
     val names = org.jetbrains.compose.resources.stringArrayResource(Res.array.surah_names)
@@ -164,6 +166,21 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
     ) {
         val w = Modifier.widthIn(max = 640.dp).fillMaxWidth()
         item { Column(w) { HubTitle(stringResource(Res.string.hub_quran_title), stringResource(Res.string.hub_quran_subtitle)) } }
+        item {
+            // البحث في المصحف بالكلمة أو باسم السورة.
+            androidx.compose.material3.Surface(
+                onClick = onOpenSearch,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = w,
+            ) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(painterResource(Res.drawable.ic_search), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(Res.string.quran_search_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         item {
             Column(w, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

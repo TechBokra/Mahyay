@@ -40,6 +40,16 @@
     "attribution": "Tanzil Project — https://tanzil.net/ — https://creativecommons.org/licenses/by/3.0/ — يلزم إرفاق إشعار الحقوق الكامل مع النسخ."
   },
   {
+    "id": "tanzil-simple-clean",
+    "title": "Tanzil Quran Text (Simple Clean) — للبحث",
+    "publisher": "Tanzil Project",
+    "url": "https://tanzil.net/",
+    "license": "CC BY 3.0 مع شروط تنزيل للنسخ الحرفي دون تعديل",
+    "licenseUrl": "https://tanzil.net/docs/Text_License",
+    "commercialUse": "Allowed",
+    "attribution": "Tanzil Project — https://tanzil.net/ — https://creativecommons.org/licenses/by/3.0/ — نص إملائي يُستعمل للبحث فقط، ويُعرض بالنص العثماني."
+  },
+  {
     "id": "dar-alifta",
     "title": "فتاوى دار الإفتاء المصرية",
     "publisher": "دار الإفتاء المصرية",
