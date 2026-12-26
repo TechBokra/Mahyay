@@ -292,9 +292,6 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
                     tint = scheme.onSurfaceVariant,
                 )
             }
-            androidx.compose.material3.IconButton(onClick = onOpenSettings) {
-                Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.today_open_settings), tint = scheme.onSurfaceVariant)
-            }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant.copy(alpha = 0.6f * line)))
     }
