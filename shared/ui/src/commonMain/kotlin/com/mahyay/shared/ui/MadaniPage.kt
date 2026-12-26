@@ -40,6 +40,7 @@ import com.mahyay.shared.ui.res.hizb_half
 import com.mahyay.shared.ui.res.hizb_quarter
 import com.mahyay.shared.ui.res.hizb_start
 import com.mahyay.shared.ui.res.mushaf_juz_word
+import com.mahyay.shared.ui.res.mushaf_juz
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -91,7 +92,7 @@ internal fun MadaniPage(
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         val hizbLabel = hizbMarkOnPage(page)
         Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PagePill(stringResource(Res.string.mushaf_juz_word) + " " + arabicDigits(QuranIndex.juz(firstAyah)))
+            PagePill(stringResource(Res.string.mushaf_juz, QuranIndex.juz(firstAyah)))
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Ribbon(bookmarked, onToggleBookmark)
             }
