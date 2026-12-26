@@ -60,6 +60,9 @@ import com.mahyay.core.domain.hifz.MadinahIndex
 import com.mahyay.core.domain.hifz.Part
 import com.mahyay.core.domain.hifz.Rating
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.hifz_surah_pick
+import com.mahyay.shared.ui.res.hifz_juz_pick
+import com.mahyay.shared.ui.res.hifz_scope_surah
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.close
@@ -148,22 +151,25 @@ internal fun hifzLeftToday(platform: MahyayPlatform): Int? {
     return listOf(w.fresh, w.recent, w.distant).count { it.isNotEmpty() }
 }
 
-private fun scopeOf(kind: Int, juz: Int): HifzScope = when (kind) {
+/** النطاق من اختيار المحرر: عمّ، تبارك، أجزاء (واحد أو أكثر، متتالية أو متفرقة)، المصحف، سور. */
+private fun scopeOf(kind: Int, juzs: Set<Int>, surahs: Set<Int>): HifzScope = when (kind) {
     0 -> HifzScope.Amma
     1 -> HifzScope.Tabarak
-    2 -> HifzScope(juz)
+    2 -> if (juzs.size == 1) HifzScope(juzs.first()) else HifzScope(juzs = juzs)
+    4 -> HifzScope(surahs = surahs)
     else -> HifzScope.Whole
 }
 
-private fun kindOf(scope: HifzScope): Int = when (scope.juz) {
-    30 -> 0
-    29 -> 1
-    null -> 3
+private fun kindOf(scope: HifzScope): Int = when {
+    scope.surahs.isNotEmpty() -> 4
+    scope.juzs.isNotEmpty() -> 2
+    scope.juz == 30 -> 0
+    scope.juz == 29 -> 1
+    scope.juz == null -> 3
     else -> 2
 }
 
-private fun inScope(scope: HifzScope, ref: AyahRef): Boolean =
-    scope.juz == null || MadinahIndex.juz(ref) == scope.juz
+private fun inScope(scope: HifzScope, ref: AyahRef): Boolean = scope.contains(ref, MadinahIndex::juz)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -280,24 +286,42 @@ private fun PlanEditor(
     onSave: (HifzPlan) -> Unit,
 ) {
     var kind by rememberSaveable { mutableIntStateOf(kindOf(initial.scope)) }
-    var juz by rememberSaveable { mutableIntStateOf(initial.scope.juz ?: 1) }
+    var juzs by remember { mutableStateOf(initial.scope.juzs.ifEmpty { setOfNotNull(initial.scope.juz?.takeIf { it !in setOf(29, 30) } ?: 1) }) }
+    var surahs by remember { mutableStateOf(initial.scope.surahs.ifEmpty { setOf(18) }) }
     var unit by rememberSaveable { mutableStateOf(initial.unit) }
     var dose by rememberSaveable { mutableIntStateOf(initial.dose) }
     var days by remember { mutableStateOf(initial.isoWeekdays) }
     var catchUp by rememberSaveable { mutableStateOf(initial.catchUp) }
     val maxDose = if (unit == DoseUnit.AYAH) 50 else 10
-    val plan = HifzPlan(scopeOf(kind, juz), unit, dose.coerceIn(1, maxDose), days, catchUp)
+    val plan = HifzPlan(scopeOf(kind, juzs, surahs), unit, dose.coerceIn(1, maxDose), days, catchUp)
     val completion = remember(plan) { preview(plan) }
 
     Text(stringResource(Res.string.hifz_scope), style = MaterialTheme.typography.titleMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Res.string.hifz_scope_amma, Res.string.hifz_scope_tabarak, Res.string.hifz_scope_juz, Res.string.hifz_scope_whole)
+        listOf(Res.string.hifz_scope_amma, Res.string.hifz_scope_tabarak, Res.string.hifz_scope_juz, Res.string.hifz_scope_whole, Res.string.hifz_scope_surah)
             .forEachIndexed { i, label -> FilterChip(selected = kind == i, onClick = { kind = i }, label = { Text(stringResource(label)) }) }
     }
     if (kind == 2) {
-        Text(stringResource(Res.string.hifz_juz_word), style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(Res.string.hifz_juz_pick), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (1..30).forEach { j -> FilterChip(selected = juz == j, onClick = { juz = j }, label = { Text(arabicDigits(j)) }) }
+            (1..30).forEach { j ->
+                FilterChip(selected = j in juzs, onClick = {
+                    juzs = if (j in juzs) (juzs - j).ifEmpty { juzs } else juzs + j
+                }, label = { Text(arabicDigits(j)) })
+            }
+        }
+    }
+    if (kind == 4) {
+        val names = stringArrayResource(Res.array.surah_names)
+        Text(stringResource(Res.string.hifz_surah_pick), style = MaterialTheme.typography.labelLarge)
+        Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..114).forEach { n ->
+                    FilterChip(selected = n in surahs, onClick = {
+                        surahs = if (n in surahs) (surahs - n).ifEmpty { surahs } else surahs + n
+                    }, label = { Text(names.getOrElse(n - 1) { arabicDigits(n) }) })
+                }
+            }
         }
     }
 
