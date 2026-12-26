@@ -121,7 +121,7 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.adhan_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { if (onBack != null) TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { if (onBack != null) BackPill(onClick = onBack) },
             )
         },
     ) { padding ->
@@ -165,7 +165,7 @@ fun PrayerSettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier:
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.prayer_settings_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { padding ->

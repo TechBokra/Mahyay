@@ -151,7 +151,7 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.listen_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
         bottomBar = {

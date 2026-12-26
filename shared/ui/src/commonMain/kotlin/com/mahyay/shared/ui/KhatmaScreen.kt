@@ -127,7 +127,7 @@ fun KhatmaScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf: () 
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.khatma_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { inner ->

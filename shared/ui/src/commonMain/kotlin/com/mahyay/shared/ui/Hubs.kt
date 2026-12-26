@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_theme
 import com.mahyay.shared.ui.res.qtile_khatma_body
 import com.mahyay.shared.ui.res.qtile_hifz_body
 import com.mahyay.shared.ui.res.qtile_listen_body
@@ -251,7 +252,7 @@ private fun MoreSection(title: String, content: @Composable ColumnScope.() -> Un
 @Composable
 private fun ThemeRow(platform: MahyayPlatform) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconTile(Res.drawable.ic_moon, false)
+        IconTile(Res.drawable.ic_theme, true)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.theme_title), style = MaterialTheme.typography.titleMedium)

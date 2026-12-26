@@ -90,6 +90,13 @@ import com.mahyay.shared.ui.res.surah_info_source
 import com.mahyay.shared.ui.res.surah_info_hint
 import com.mahyay.shared.ui.res.mushaf_reader_hint
 import com.mahyay.shared.ui.res.Res
+import org.jetbrains.compose.resources.painterResource
+import com.mahyay.shared.ui.res.ic_cross
+import com.mahyay.shared.ui.res.ayah_bar_close
+import com.mahyay.shared.ui.res.ayah_bar_unmark
+import com.mahyay.shared.ui.res.ayah_bar_mark
+import com.mahyay.shared.ui.res.ayah_bar_tafsir
+import com.mahyay.shared.ui.res.ayah_bar_ref
 import com.mahyay.shared.ui.res.index_page_short
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.digital_khatt_v1
@@ -209,6 +216,8 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     var sizeIndex by rememberSaveable { mutableIntStateOf(platform.readPref(PREF_SIZE)?.toIntOrNull()?.coerceIn(0, 3) ?: 1) }
     var showNotice by remember { mutableStateOf(false) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
+    // لمسة الآية تظللها وتُظهر شريط أفعالها (التفسير، العلامة)، ولا تفتح شيئاً مباشرة.
+    var selected by remember { mutableStateOf<AyahRef?>(null) }
     var infoSurah by remember { mutableStateOf<Int?>(null) }
     var tafsirOpens by remember { mutableIntStateOf(platform.readPref(PREF_TAFSIR_OPENS)?.toIntOrNull() ?: 0) }
     fun openTafsir(ref: AyahRef) {
@@ -303,18 +312,35 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                   HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
                     val layout = madani
                     if (madaniMode && layout != null) {
-                        MadaniPage(layout, loaded, index + 1, names, dkFont, quranFont, marks.keys, onSurah = { infoSurah = it }) { openTafsir(it) }
+                        MadaniPage(
+                            layout, loaded, index + 1, names, dkFont, quranFont, marks.keys, onSurah = { infoSurah = it },
+                            selected = selected,
+                            bookmarked = bookmark == index + 1,
+                            onToggleBookmark = { setBookmark(if (bookmark == index + 1) null else index + 1) },
+                        ) { selected = if (selected == it) null else it }
                     } else {
-                        MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }) { openTafsir(it) }
+                        MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }, selected = selected) { selected = if (selected == it) null else it }
                     }
                 }
                   }
+                  LaunchedEffect(pager.currentPage) { selected = null }
+                  val sel = selected
+                  if (sel != null) {
+                      AyahBar(
+                          label = stringResource(Res.string.ayah_bar_ref, names.getOrElse(sel.surah - 1) { "" }, arabicDigits(sel.ayah)),
+                          marked = sel in marks,
+                          onTafsir = { openTafsir(sel) },
+                          onMark = { saveMarks(if (sel in marks) marks - sel else marks + (sel to "")) },
+                          onClose = { selected = null },
+                      )
+                  } else {
                   PageNav(
                       page = pager.currentPage + 1,
                       bookmarked = bookmark == pager.currentPage + 1,
                       onPrev = { go(-1) },
                       onNext = { go(1) },
                   )
+                  }
                 }
             }
         }
@@ -373,6 +399,7 @@ private fun MushafPage(
     marked: Set<AyahRef>,
     showHint: Boolean,
     onSurah: (Int) -> Unit,
+    selected: AyahRef? = null,
     onAyah: (AyahRef) -> Unit,
 ) {
     val verses = remember(page) { text.page(page) }
@@ -429,11 +456,12 @@ private fun MushafPage(
             val pressedBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
             val plain = TextLinkStyles(style = SpanStyle(), pressedStyle = SpanStyle(background = pressedBg))
             val markedColor = MaterialTheme.colorScheme.tertiary
-            val annotated: AnnotatedString = remember(group, markerColor, marked, pressedBg) {
+            val selectedBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            val annotated: AnnotatedString = remember(group, markerColor, marked, pressedBg, selected) {
                 buildAnnotatedString {
                     group.forEach { (ref, ayah) ->
                         withLink(LinkAnnotation.Clickable("ayah:${ref.surah}:${ref.ayah}", plain) { onAyah(ref) }) {
-                            append(ayah)
+                            if (ref == selected) withStyle(SpanStyle(background = selectedBg)) { append(ayah) } else append(ayah)
                             val c = if (ref in marked) markedColor else markerColor
                             withStyle(SpanStyle(color = c)) { append(ayahMarker(ref.ayah)) }
                         }
@@ -775,6 +803,28 @@ private fun InfoPill(label: String, onClick: () -> Unit) {
 }
 
 /** شريط تقليب الصفحات: في RTL يظهر «السابقة» يميناً و«التالية» يساراً كاتجاه المصحف. */
+/** شريط أفعال الآية المظللة: اسمها ورقمها، ثم التفسير، والعلامة، والإغلاق. */
+@Composable
+private fun AyahBar(label: String, marked: Boolean, onTafsir: () -> Unit, onMark: () -> Unit, onClose: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1)
+            androidx.compose.material3.FilledTonalButton(onClick = onTafsir) { Text(stringResource(Res.string.ayah_bar_tafsir)) }
+            TextButton(onClick = onMark, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                Text(stringResource(if (marked) Res.string.ayah_bar_unmark else Res.string.ayah_bar_mark))
+            }
+            androidx.compose.material3.IconButton(onClick = onClose) {
+                androidx.compose.material3.Icon(painterResource(Res.drawable.ic_cross), stringResource(Res.string.ayah_bar_close))
+            }
+        }
+    }
+}
+
 @Composable
 private fun PageNav(page: Int, bookmarked: Boolean, onPrev: () -> Unit, onNext: () -> Unit) {
     Row(

@@ -2,6 +2,9 @@ package com.mahyay.shared.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,7 +35,12 @@ import com.mahyay.core.content.MadaniLayout
 import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranText
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.hizb_three_quarters
+import com.mahyay.shared.ui.res.hizb_half
+import com.mahyay.shared.ui.res.hizb_quarter
+import com.mahyay.shared.ui.res.hizb_start
 import com.mahyay.shared.ui.res.mushaf_juz_word
+import com.mahyay.shared.ui.res.mushaf_juz
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -55,6 +63,9 @@ internal fun MadaniPage(
     fallbackFont: FontFamily,
     marked: Set<AyahRef>,
     onSurah: (Int) -> Unit,
+    selected: AyahRef? = null,
+    bookmarked: Boolean = false,
+    onToggleBookmark: () -> Unit = {},
     onAyah: (AyahRef) -> Unit,
 ) {
     val lines = remember(page) { layout.page(page) }
@@ -67,10 +78,28 @@ internal fun MadaniPage(
     val accent = MaterialTheme.colorScheme.primary
     val markedColor = MaterialTheme.colorScheme.tertiary
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)) {
-            Text(names.getOrElse(firstAyah.surah - 1) { "" }, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-            Text(stringResource(Res.string.mushaf_juz_word) + " " + arabicDigits(QuranIndex.juz(firstAyah)), style = MaterialTheme.typography.labelMedium)
+    val gold = MaterialTheme.colorScheme.tertiary
+    val pageColor = MaterialTheme.colorScheme.surface
+    // إطار الصفحة: خط خارجي، وشريط مزخرف بنجمة مَحيّاي الثمانية، وخط ذهبي داخلي.
+    Box(
+        Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp)
+            .border(2.dp, accent, RoundedCornerShape(6.dp)).padding(3.dp)
+            .background(gold.copy(alpha = 0.10f), RoundedCornerShape(4.dp))
+            .starPattern(gold, cell = 13.dp, alpha = 0.55f).padding(7.dp)
+            .border(1.5.dp, gold, RoundedCornerShape(3.dp))
+            .background(pageColor).padding(horizontal = 6.dp, vertical = 6.dp),
+    ) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val hizbLabel = hizbMarkOnPage(page)
+        Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PagePill(stringResource(Res.string.mushaf_juz, QuranIndex.juz(firstAyah)))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Ribbon(bookmarked, onToggleBookmark)
+            }
+            PagePill(names.getOrElse(firstAyah.surah - 1) { "" })
+        }
+        if (hizbLabel != null) {
+            Text(hizbLabel, style = MaterialTheme.typography.labelSmall, color = gold, modifier = Modifier.padding(top = 2.dp))
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
@@ -98,7 +127,8 @@ internal fun MadaniPage(
                         }
                         MadaniLayout.Line.Basmala -> Text(basmala, style = style, maxLines = 1, softWrap = false, modifier = Modifier.layoutId(Slot(i, block = false)))
                         is MadaniLayout.Line.Words -> tokens[i].forEach { t ->
-                            val mod = Modifier.layoutId(Slot(i, block = false)).clickable(role = Role.Button) { onAyah(t.ayah) }
+                            val hl = if (t.ayah == selected) Modifier.background(accent.copy(alpha = 0.16f), RoundedCornerShape(6.dp)) else Modifier
+                            val mod = Modifier.layoutId(Slot(i, block = false)).then(hl).clickable(role = Role.Button) { onAyah(t.ayah) }
                             when (t) {
                                 is MadaniLayout.Token.Word -> Text(
                                     t.text,
@@ -120,7 +150,58 @@ internal fun MadaniPage(
                 }
             }
         }
-        Text(arabicDigits(page), style = MaterialTheme.typography.labelLarge)
+        PagePill(arabicDigits(page))
+    }
+    }
+}
+
+/** شارة رأس الصفحة وأسفلها: إطار بيضاوي بخطين، أخضر خارجي وذهبي داخلي. */
+@Composable
+private fun PagePill(text: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Box(Modifier.padding(2.dp).border(1.dp, MaterialTheme.colorScheme.tertiary, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 3.dp)) {
+            Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        }
+    }
+}
+
+/** شريط العلامة أعلى الصفحة: ممتلئ إن كانت الصفحة موضع الوقوف، وفارغ الحواف إن لم تكن. لمسة تضع العلامة أو ترفعها. */
+@Composable
+private fun Ribbon(on: Boolean, onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme.tertiary
+    androidx.compose.foundation.Canvas(Modifier.size(width = 26.dp, height = 34.dp).clickable(role = Role.Button, onClick = onClick)) {
+        val w = size.width; val h = size.height
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, h); lineTo(w / 2, h * 0.74f); lineTo(0f, h); close()
+        }
+        if (on) drawPath(path, color) else drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+    }
+}
+
+/** اسم موضع الحزب إن بدأ ربعٌ في هذه الصفحة: «بداية الحزب ٣» أو «ربع الحزب ٣»... */
+@Composable
+private fun hizbMarkOnPage(page: Int): String? {
+    val q = remember(page) {
+        val range = QuranIndex.pageRange(page)
+        val startQ = QuranIndex.hizbQuarter(range.first)
+        val prevQ = if (page == 1) 0 else QuranIndex.hizbQuarter(QuranIndex.pageRange(page - 1).last)
+        val endQ = QuranIndex.hizbQuarter(range.last)
+        when {
+            startQ != prevQ -> startQ
+            endQ != startQ -> endQ
+            else -> null
+        }
+    } ?: return null
+    val hizb = arabicDigits((q - 1) / 4 + 1)
+    return when ((q - 1) % 4) {
+        0 -> stringResource(Res.string.hizb_start, hizb)
+        1 -> stringResource(Res.string.hizb_quarter, hizb)
+        2 -> stringResource(Res.string.hizb_half, hizb)
+        else -> stringResource(Res.string.hizb_three_quarters, hizb)
     }
 }
 

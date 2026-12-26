@@ -21,7 +21,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.back
+import com.mahyay.shared.ui.res.ic_chevron_back
 import com.mahyay.shared.ui.res.report_error
 import com.mahyay.shared.ui.res.report_subject
 import com.mahyay.shared.ui.res.report_body
@@ -247,5 +252,26 @@ internal fun ReportErrorButton(place: String, source: String?, text: String, mod
         modifier = modifier,
     ) {
         androidx.compose.material3.Text(stringResource(Res.string.report_error), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** زر «رجوع» واضح: سهم واسم داخل إطار، بمساحة لمس كبيرة. يُستعمل في رأس كل شاشة فرعية. */
+@Composable
+internal fun BackPill(onClick: () -> Unit) {
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.padding(start = 8.dp).heightIn(min = 42.dp),
+    ) {
+        Row(Modifier.padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(
+                org.jetbrains.compose.resources.painterResource(Res.drawable.ic_chevron_back), null,
+                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(Res.string.back), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }

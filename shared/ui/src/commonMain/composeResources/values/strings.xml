@@ -406,7 +406,7 @@
     <string name="surah_info_goal">مقصدها</string>
     <string name="surah_info_open">افتح السورة</string>
     <string name="surah_info_source">المصدر: مركز تفسير للدراسات القرآنية (tafsir.net)</string>
-    <string name="mushaf_reader_hint">المس أي آية لعرض تفسيرها، والمس «عن السورة» لمعرفة ترتيبها ومقصدها</string>
+    <string name="mushaf_reader_hint">المس أي آية لتظليلها ثم اختر «التفسير» أو «علّم الآية»، والمس «عن السورة» لمعرفة ترتيبها ومقصدها</string>
     <string name="surah_info_hint">المس اسم السورة لمعرفة ترتيبها ومقصدها</string>
     <string name="hifz_title">خطة الحفظ</string>
     <string name="hifz_edit_plan">تعديل الخطة</string>
@@ -811,4 +811,14 @@
     <string name="adhkar_now_label">الأنسب لهذا الوقت</string>
     <string name="adhkar_all_chapters">أبواب الأذكار</string>
     <string name="adhkar_chapter_short">%1$d من %2$d</string>
+    <string name="exit_press_again">اضغط «رجوع» مرة أخرى للخروج</string>
+    <string name="ayah_bar_tafsir">التفسير</string>
+    <string name="ayah_bar_mark">علّم الآية</string>
+    <string name="ayah_bar_unmark">إزالة العلامة</string>
+    <string name="ayah_bar_close">إغلاق</string>
+    <string name="ayah_bar_ref">%1$s — الآية %2$s</string>
+    <string name="hizb_start">بداية الحزب %1$s</string>
+    <string name="hizb_quarter">ربع الحزب %1$s</string>
+    <string name="hizb_half">نصف الحزب %1$s</string>
+    <string name="hizb_three_quarters">ثلاثة أرباع الحزب %1$s</string>
 </resources>
