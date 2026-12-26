@@ -262,6 +262,25 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         updateStreak(ref)
     }
 
+    override suspend fun undoNawafil(date: kotlinx.datetime.LocalDate, rewardIds: Set<String>, hijriMonthKey: String) = guarded {
+        val uid = auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")
+        val ref = db!!.collection("users").document(uid)
+        val key = date.toString()
+        val data = ref.get(Source.SERVER).await().data.orEmpty()
+        val granted = ((data["dailyRewards"] as? Map<*, *>)?.get(key) as? List<*>).orEmpty().filterIsInstance<String>().filter { it in rewardIds }.distinct()
+        if (granted.isEmpty()) return@guarded
+        val points = (data["dailyRewardPoints"] as? Map<*, *>)?.get(key) as? Map<*, *>
+        val total = granted.sumOf { (points?.get(it) as? Number)?.toLong() ?: 0L }
+        val updates = mutableMapOf<String, Any>(
+            "stats.points" to FieldValue.increment(-total),
+            "monthlyHijriPoints.$hijriMonthKey" to FieldValue.increment(-total),
+            "dailyRewards.$key" to FieldValue.arrayRemove(*granted.toTypedArray()),
+        )
+        granted.forEach { updates["dailyRewardPoints.$key.$it"] = FieldValue.delete() }
+        ref.update(updates).await()
+        updateStreak(ref)
+    }
+
     private fun goals() = db!!.collection("users").document(auth?.currentUser?.uid ?: throw IllegalStateException("not signed in")).collection("goals")
 
     /** منتصف ليل اليوم بتوقيت الجهاز، كما تكتبه 1.3.1 في completedDays. */
@@ -291,58 +310,20 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         }
     }
 
-    override suspend fun saveOccasion(occasion: com.mahyay.core.domain.occasions.Occasion, isNew: Boolean) = guarded {
-        val col = db!!.collection("occasions")
-        if (isNew) {
-            col.add(occasion.fields().filterValues { it != null }).await()
-        } else {
-            // update كما تفعل لوحة 1.3.1: الحقول الفارغة تُحذف، وما سواها لا يُمس.
-            col.document(occasion.id).update(occasion.fields().mapValues { (_, v) -> v ?: FieldValue.delete() }).await()
-        }
-    }
-
-    override suspend fun deleteOccasion(id: String) = guarded {
-        db!!.collection("occasions").document(id).delete().await()
-    }
-
-    override suspend fun loadScheduled(): List<com.mahyay.shared.ui.ScheduledNotice>? {
-        if (auth?.currentUser == null) return null
-        return try {
-            db!!.collection(SCHEDULED).get(Source.SERVER).await().documents.mapNotNull { d ->
-                val at = d.getTimestamp("sendAt") ?: return@mapNotNull null
-                com.mahyay.shared.ui.ScheduledNotice(
-                    id = d.id,
-                    title = d.getString("title").orEmpty(),
-                    body = d.getString("body").orEmpty(),
-                    sendAtMs = at.toDate().time,
-                    repeat = d.getString("repeat") ?: "none",
-                    active = d.getBoolean("active") ?: false,
-                    lastSentAtMs = d.getTimestamp("lastSentAt")?.toDate()?.time,
-                )
-            }
-        } catch (e: Exception) {
-            Log.w("FirebaseAccount", "loadScheduled failed", e)
-            null
-        }
-    }
-
-    override suspend fun saveScheduled(notice: com.mahyay.shared.ui.ScheduledNotice, isNew: Boolean) = guarded {
-        val fields = mapOf(
-            "title" to notice.title,
-            "body" to notice.body,
-            "sendAt" to Timestamp(java.util.Date(notice.sendAtMs)),
-            "repeat" to notice.repeat,
-            "active" to notice.active,
-            "updatedAt" to FieldValue.serverTimestamp(),
-            "updatedBy" to auth!!.currentUser!!.uid,
-        )
-        val col = db!!.collection(SCHEDULED)
-        if (isNew) col.add(fields + ("createdAt" to FieldValue.serverTimestamp())).await()
-        else col.document(notice.id).set(fields, SetOptions.merge()).await()
-    }
-
-    override suspend fun deleteScheduled(id: String) = guarded {
-        db!!.collection(SCHEDULED).document(id).delete().await()
+    override suspend fun sendReport(report: com.mahyay.shared.ui.ErrorReport) = guarded {
+        val user = auth?.currentUser ?: throw IllegalStateException("not signed in")
+        // message كما تقرؤها لوحتا 1.3.1 و2.0، والحقول المفصّلة للوحة الويب.
+        val message = listOf(
+            "الموضع: ${report.place}", "الخطأ: ${report.problem}", "التصحيح: ${report.correction}",
+        ).filterNot { it.endsWith(": ") }.joinToString("\n")
+        db!!.collection("feedbacks").add(
+            mapOf(
+                "userId" to user.uid, "email" to user.email, "message" to message, "type" to "error_report",
+                "place" to report.place, "problem" to report.problem, "correction" to report.correction,
+                "image" to report.imageDataUrl, "appVersion" to report.appVersion, "source" to "mahyay-2.0",
+                "createdAt" to FieldValue.serverTimestamp(),
+            ).filterValues { it != null },
+        ).await()
     }
 
     override suspend fun loadGoals(): List<com.mahyay.core.domain.tracking.Goal>? {
@@ -472,8 +453,6 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         const val ADHKAR_POINTS = 5L
     }
 }
-
-private const val SCHEDULED = "admin_push_schedule"
 
 private fun FirebaseUser.toAccount() = AccountUser(uid, email, displayName, providerData.any { it.providerId == "password" })
 

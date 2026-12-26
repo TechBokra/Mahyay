@@ -3,6 +3,8 @@ package com.mahyay.shared.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -17,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.report_title
+import com.mahyay.shared.ui.res.report_row_body
 import com.mahyay.shared.ui.res.more_hadith_body
 import com.mahyay.shared.ui.res.more_hadith
 import com.mahyay.shared.ui.res.more_qada_body
@@ -27,8 +31,6 @@ import com.mahyay.shared.ui.res.worship_hub_body
 import com.mahyay.shared.ui.res.worship_hub_title
 import com.mahyay.shared.ui.res.settings_hub_body_guest
 import com.mahyay.shared.ui.res.settings_hub_title
-import com.mahyay.shared.ui.res.admin_push_entry_body
-import com.mahyay.shared.ui.res.admin_push_entry
 import com.mahyay.shared.ui.res.ic_theme
 import com.mahyay.shared.ui.res.qtile_khatma_body
 import com.mahyay.shared.ui.res.qtile_hifz_body
@@ -43,8 +45,6 @@ import com.mahyay.shared.ui.res.quran_tafsir_hint
 import com.mahyay.shared.ui.res.notif_title
 import com.mahyay.shared.ui.res.notif_row_body
 import com.mahyay.shared.ui.res.dev_message_title
-import com.mahyay.shared.ui.res.admin_title
-import com.mahyay.shared.ui.res.admin_tile_body
 import com.mahyay.shared.ui.res.hub_more_subtitle
 import com.mahyay.shared.ui.res.hub_more_title
 import com.mahyay.shared.ui.res.hub_quran_subtitle
@@ -119,7 +119,6 @@ import com.mahyay.shared.ui.res.quran_tab_index
 import com.mahyay.shared.ui.res.more_section_account
 import com.mahyay.shared.ui.res.more_section_settings
 import com.mahyay.shared.ui.res.more_section_worship
-import com.mahyay.shared.ui.res.more_section_admin
 import com.mahyay.shared.ui.res.more_section_about
 import com.mahyay.shared.ui.res.more_account_guest
 import com.mahyay.shared.ui.res.more_reminders
@@ -187,13 +186,13 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
         }
         item {
             Column(w, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FeatureTile(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), stringResource(Res.string.qtile_mushaf_body), TileTone.GREEN, Modifier.weight(1f), onOpenMushaf)
-                    FeatureTile(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), stringResource(Res.string.qtile_listen_body), TileTone.NIGHT, Modifier.weight(1f), onOpenListen)
+                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FeatureTile(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), stringResource(Res.string.qtile_mushaf_body), TileTone.GREEN, Modifier.weight(1f).fillMaxHeight(), onOpenMushaf)
+                    FeatureTile(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), stringResource(Res.string.qtile_listen_body), TileTone.NIGHT, Modifier.weight(1f).fillMaxHeight(), onOpenListen)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FeatureTile(Res.drawable.ic_star, stringResource(Res.string.tile_hifz), stringResource(Res.string.qtile_hifz_body), TileTone.TEAL, Modifier.weight(1f), onOpenHifz)
-                    FeatureTile(Res.drawable.ic_clock, stringResource(Res.string.tile_khatma), stringResource(Res.string.qtile_khatma_body), TileTone.GOLD, Modifier.weight(1f), onOpenKhatma)
+                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FeatureTile(Res.drawable.ic_star, stringResource(Res.string.tile_hifz), stringResource(Res.string.qtile_hifz_body), TileTone.TEAL, Modifier.weight(1f).fillMaxHeight(), onOpenHifz)
+                    FeatureTile(Res.drawable.ic_clock, stringResource(Res.string.tile_khatma), stringResource(Res.string.qtile_khatma_body), TileTone.GOLD, Modifier.weight(1f).fillMaxHeight(), onOpenKhatma)
                 }
             }
         }
@@ -263,7 +262,7 @@ internal fun MoreRow(icon: DrawableResource, title: String, body: String?, gold:
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
+            if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2)
         }
         Text("‹", style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant)
     }
@@ -300,15 +299,13 @@ internal fun ThemeRow(platform: MahyayPlatform) {
     }
 }
 
-/** قسم «المزيد»: قائمة مقسّمة — حسابي، وإعدادات التطبيق، والعبادات، والإدارة، وعن التطبيق. */
+/** قسم «المزيد»: قائمة مقسّمة — حسابي، وإعدادات التطبيق، والعبادات، وعن التطبيق. */
 @Composable
 fun MoreHub(
     platform: MahyayPlatform,
     onOpenAccount: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenAdmin: () -> Unit,
-    onOpenAdminPush: () -> Unit = {},
     onOpenLegal: (terms: Boolean) -> Unit = {},
     onOpenDevMessage: () -> Unit = {},
     onOpenPrayerSettings: () -> Unit = {},
@@ -319,10 +316,9 @@ fun MoreHub(
     onOpenSettingsHub: () -> Unit = {},
     onOpenQada: () -> Unit = {},
     onOpenHadith: () -> Unit = {},
+    onOpenReport: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
-    var isAdmin by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(user?.uid) { isAdmin = user != null && platform.account.loadProfile()?.isAdmin == true }
     PageColumn {
         HubTitle(stringResource(Res.string.hub_more_title), stringResource(Res.string.hub_more_subtitle))
         // الحساب وإعدادات التطبيق في صف واحد، وتفاصيلها في شاشة «حسابي والإعدادات».
@@ -338,13 +334,8 @@ fun MoreHub(
             MoreRow(Res.drawable.ic_moon, stringResource(Res.string.more_qada), stringResource(Res.string.more_qada_body), onClick = onOpenQada)
             MoreRow(Res.drawable.ic_book, stringResource(Res.string.more_hadith), stringResource(Res.string.more_hadith_body), onClick = onOpenHadith)
         }
-        if (isAdmin) {
-            MoreSection(stringResource(Res.string.more_section_admin)) {
-                MoreRow(Res.drawable.ic_target, stringResource(Res.string.admin_title), stringResource(Res.string.admin_tile_body), onClick = onOpenAdmin)
-                MoreRow(Res.drawable.ic_clock, stringResource(Res.string.admin_push_entry), stringResource(Res.string.admin_push_entry_body), gold = true, onClick = onOpenAdminPush)
-            }
-        }
         MoreSection(stringResource(Res.string.more_section_about)) {
+            MoreRow(Res.drawable.ic_info, stringResource(Res.string.report_title), stringResource(Res.string.report_row_body), onClick = onOpenReport)
             MoreRow(Res.drawable.ic_heart, stringResource(Res.string.dev_message_title), stringResource(Res.string.dev_message_waqf), gold = true, onClick = onOpenDevMessage)
             MoreRow(Res.drawable.ic_info, stringResource(Res.string.privacy_policy), null, onClick = { onOpenLegal(false) })
             MoreRow(Res.drawable.ic_info, stringResource(Res.string.terms_of_use), null, onClick = { onOpenLegal(true) })

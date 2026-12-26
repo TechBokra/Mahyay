@@ -43,6 +43,7 @@ import com.mahyay.shared.ui.res.nawafil_add_goal
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.nawafil_count_line
 import com.mahyay.shared.ui.res.nawafil_done
+import com.mahyay.shared.ui.res.nawafil_undo
 import com.mahyay.shared.ui.res.nawafil_empty
 import com.mahyay.shared.ui.res.nawafil_intro
 import com.mahyay.shared.ui.res.nawafil_mark_done
@@ -82,7 +83,7 @@ private val TABS: List<Pair<NawafilType, StringResource>> = listOf(
     NawafilType.ZIKR to Res.string.nawafil_tab_zikr,
 )
 
-/** النوافل كما في 1.3.1: أربعة أقسام، وكل عنصر يُنجز مرة في اليوم ولا يُلغى. */
+/** النوافل كما في 1.3.1: أربعة أقسام، وكل عنصر يُنجز مرة في اليوم، ويمكن التراجع عنه في يومه. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NawafilScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier, embedded: Boolean = false) {
@@ -93,27 +94,23 @@ fun NawafilScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
     var content by remember { mutableStateOf(NawafilCache.content) }
     LaunchedEffect(Unit) { if (content == null) content = NawafilCache.load(platform) }
     var tab by remember { mutableStateOf(NawafilType.PRAYER) }
-    var log by remember { mutableStateOf(LocalNawafilLog.decode(platform.readPref(PREF_NAWAFIL_LOG))) }
-    var done by remember { mutableStateOf(log.done(date)) }
+    var done by remember { mutableStateOf(LocalNawafilLog.decode(platform.readPref(PREF_NAWAFIL_LOG)).done(date)) }
     var failed by remember { mutableStateOf(false) }
     // النوافل التي صارت أهدافاً (مربوطة بـ nawafil:<id>)، وما يُضاف الآن هدفاً.
-    var goalLinks by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var goals by remember { mutableStateOf<List<com.mahyay.core.domain.tracking.Goal>>(emptyList()) }
     var asGoal by remember { mutableStateOf<NawafilItem?>(null) }
     var goalsReload by remember { mutableStateOf(0) }
     LaunchedEffect(user?.uid, goalsReload) {
-        goalLinks = if (user != null) account.loadGoals().orEmpty().filter { !it.isHidden }.mapNotNull { it.link }.toSet() else emptySet()
+        goals = if (user != null) account.loadGoals().orEmpty().filter { !it.isHidden && it.status == "active" && !it.expired(date) } else emptyList()
     }
     LaunchedEffect(user?.uid) {
         if (user != null) account.loadProfile()?.dailyRewards?.get(date)?.let { remote -> done = done + remote.filter { it.startsWith("nawafil_") } }
     }
 
-    fun complete(item: NawafilItem) {
-        if (item.rewardId in done) return
-        done = done + item.rewardId
-        log = log.with(date, item.rewardId)
-        platform.writePref(PREF_NAWAFIL_LOG, LocalNawafilLog.encode(log))
+    fun mark(item: NawafilItem, value: Boolean) {
+        done = if (value) done + item.rewardId else done - item.rewardId
         failed = false
-        if (user != null) scope.launch { failed = account.recordNawafil(date, item, platform.hijriKeyOf(date)) is AccountResult.Failed }
+        scope.launch { failed = setNawafilDone(platform, date, item, value) is AccountResult.Failed }
     }
 
     Scaffold(
@@ -146,10 +143,11 @@ fun NawafilScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
                     items.forEach { item ->
                         NawafilCard(
                             item, item.rewardId in done,
-                            canAddGoal = user != null && com.mahyay.core.domain.tracking.Goal.LINK_NAWAFIL_PREFIX + item.id !in goalLinks,
-                            isGoal = com.mahyay.core.domain.tracking.Goal.LINK_NAWAFIL_PREFIX + item.id in goalLinks,
+                            canAddGoal = user != null && goals.none { it.linksTo(item) },
+                            isGoal = goals.any { it.linksTo(item) },
                             onAddGoal = { asGoal = item },
-                        ) { complete(item) }
+                            onUndo = { mark(item, false) },
+                        ) { mark(item, true) }
                     }
                 }
             }
@@ -164,7 +162,7 @@ fun NawafilScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun NawafilCard(item: NawafilItem, isDone: Boolean, canAddGoal: Boolean = false, isGoal: Boolean = false, onAddGoal: () -> Unit = {}, onDone: () -> Unit) {
+private fun NawafilCard(item: NawafilItem, isDone: Boolean, canAddGoal: Boolean = false, isGoal: Boolean = false, onAddGoal: () -> Unit = {}, onUndo: () -> Unit = {}, onDone: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium)
@@ -183,6 +181,7 @@ private fun NawafilCard(item: NawafilItem, isDone: Boolean, canAddGoal: Boolean 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (isDone) {
                     Text(stringResource(Res.string.nawafil_done), color = MaterialTheme.colorScheme.primary)
+                    TextButton(onClick = onUndo) { Text(stringResource(Res.string.nawafil_undo)) }
                 } else {
                     Button(onClick = onDone) { Text(stringResource(Res.string.nawafil_mark_done)) }
                 }

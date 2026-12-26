@@ -487,7 +487,6 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, fa
             if (showNote && entry.note != null) {
                 Text(entry.note!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (showNote) ReportErrorButton(stringResource(Res.string.adhkar_title) + " #" + entry.id, entry.note, entry.text.text)
         }
     }
 }

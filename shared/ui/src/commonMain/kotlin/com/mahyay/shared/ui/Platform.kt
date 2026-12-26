@@ -92,6 +92,13 @@ interface MahyayPlatform {
     @Composable
     fun rememberLocationRequester(onDone: (Boolean) -> Unit): () -> Unit
 
+    /**
+     * اختيار صورة واحدة من معرض الجهاز بلا إذن وصول للملفات. تعود مصغّرة JPEG بصيغة data URL، أو null إن تعذّرت.
+     * القيمة null للدالة نفسها: المنصة لا تدعم الإرفاق.
+     */
+    @Composable
+    fun rememberImagePicker(onPicked: (String?) -> Unit): (() -> Unit)? = null
+
     @Composable
     fun rememberCompass(): CompassState
 

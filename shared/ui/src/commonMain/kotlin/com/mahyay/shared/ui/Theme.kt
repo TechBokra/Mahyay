@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.noto_sans_arabic_bold
 import com.mahyay.shared.ui.res.noto_sans_arabic_medium
@@ -124,6 +125,22 @@ private fun Typography.withFamily(f: FontFamily) = Typography(
 )
 
 /**
+ * أحجام الخط: أكبر من افتراضي Material (ملاحظة صاحب المنتج 2026-12-26: الخط صغير)، لأن الحرف العربي
+ * يبدو أصغر من اللاتيني في الحجم نفسه. تكبير الخط من إعدادات الجهاز يُضاف فوقها.
+ */
+private fun Typography.readable() = copy(
+    titleLarge = titleLarge.copy(fontSize = 24.sp, lineHeight = 34.sp),
+    titleMedium = titleMedium.copy(fontSize = 18.sp, lineHeight = 28.sp),
+    titleSmall = titleSmall.copy(fontSize = 17.sp, lineHeight = 26.sp),
+    bodyLarge = bodyLarge.copy(fontSize = 18.sp, lineHeight = 30.sp),
+    bodyMedium = bodyMedium.copy(fontSize = 16.sp, lineHeight = 26.sp),
+    bodySmall = bodySmall.copy(fontSize = 14.sp, lineHeight = 23.sp),
+    labelLarge = labelLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
+    labelMedium = labelMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+    labelSmall = labelSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+)
+
+/**
  * ثيم مَحيّاي. التطبيق عربي أولاً، فاتجاه الواجهة RTL دائماً.
  * [bundledFont]: الويب لا يملك خطاً عربياً من النظام، فيُستخدم Noto Sans Arabic (OFL 1.1) من الموارد.
  */
@@ -133,7 +150,7 @@ fun MahyayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val typography = if (bundledFont) Typography().withFamily(arabicFamily()) else Typography()
+    val typography = Typography().readable().let { if (bundledFont) it.withFamily(arabicFamily()) else it }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDarkTheme provides darkTheme) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,

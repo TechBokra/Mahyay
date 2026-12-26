@@ -43,7 +43,10 @@ import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.tracking.Goal
 import com.mahyay.core.domain.tracking.NewGoal
 import com.mahyay.shared.ui.res.Res
-import com.mahyay.shared.ui.res.goals_link_khatma_option
+import com.mahyay.shared.ui.res.goals_link_title
+import com.mahyay.shared.ui.res.goals_link_none
+import com.mahyay.shared.ui.res.goals_link_quran
+import com.mahyay.shared.ui.res.goals_quran_today
 import com.mahyay.shared.ui.res.goals_custom_days
 import com.mahyay.shared.ui.res.goals_times_month
 import com.mahyay.shared.ui.res.goals_times_week
@@ -91,6 +94,7 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
     var failed by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { NawafilCache.load(platform) }
     LaunchedEffect(user?.uid, reload) {
         if (user == null) return@LaunchedEffect
         failed = false
@@ -123,9 +127,10 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                         goals!!.filter { !it.isHidden && it.status == "active" }.sortedBy { it.expired(today) }.forEach { g ->
                             GoalCard(
                                 g, today,
+                                quran = if (g.linkedToQuran) quranGoalProgress(platform, g, today) else null,
                                 onDone = { done ->
                                     goals = goals!!.map { if (it.id == g.id) it.copy(completedDays = if (done) it.completedDays + today else it.completedDays - today) else it }
-                                    act { account.setGoalDone(g.id, today, done) }
+                                    act { setGoalDoneLinked(platform, g, today, done) }
                                 },
                                 onProgress = { p ->
                                     goals = goals!!.map { if (it.id == g.id) it.copy(currentProgress = p) else it }
@@ -142,30 +147,10 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
     if (adding) NewGoalDialog(today, onDismiss = { adding = false }) { g -> adding = false; act { account.createGoal(g) } }
 }
 
-/**
- * الأهداف المربوطة تُنجز وحدها: «ورد القراءة» حين تبلغ صفحات اليوم مقدار الهدف، والنافلة حين تُسجَّل اليوم.
- * يكتب الإنجاز في الحساب مرة واحدة ويعيد القائمة محدّثة.
- */
-internal suspend fun syncLinkedGoals(platform: MahyayPlatform, goals: List<Goal>, today: kotlinx.datetime.LocalDate): List<Goal> {
-    val khatma = khatmaToday(platform)
-    val nawafilDone = com.mahyay.core.domain.tracking.LocalNawafilLog.decode(platform.readPref(PREF_NAWAFIL_LOG)).done(today)
-    return goals.map { g ->
-        val link = g.effectiveLink ?: return@map g
-        if (g.isHidden || g.status != "active" || g.doneOn(today) || g.expired(today)) return@map g
-        val reached = when {
-            link == Goal.LINK_KHATMA -> khatma != null && khatma.readToday > 0 && khatma.readToday >= minOf(g.targetAmount, khatma.targetToday.coerceAtLeast(1))
-            link.startsWith(Goal.LINK_NAWAFIL_PREFIX) -> "nawafil_" + link.removePrefix(Goal.LINK_NAWAFIL_PREFIX) in nawafilDone
-            else -> false
-        }
-        if (reached && platform.account.setGoalDone(g.id, today, true) is com.mahyay.core.domain.account.AccountResult.Ok) g.copy(completedDays = g.completedDays + today) else g
-    }
-}
-
 @Composable
-private fun linkLabel(link: String?): String? = when {
-    link == null -> null
-    link == Goal.LINK_KHATMA -> stringResource(Res.string.goals_linked_khatma)
-    link.startsWith(Goal.LINK_NAWAFIL_PREFIX) -> stringResource(Res.string.goals_linked_nawafil)
+private fun linkLabel(g: Goal): String? = when {
+    g.linkedToQuran -> stringResource(Res.string.goals_linked_khatma)
+    g.linkedToNawafil -> stringResource(Res.string.goals_linked_nawafil)
     else -> null
 }
 
@@ -177,13 +162,12 @@ private fun periodLine(g: Goal, today: kotlinx.datetime.LocalDate): String = whe
 }
 
 @Composable
-private fun GoalCard(g: Goal, today: kotlinx.datetime.LocalDate, onDone: (Boolean) -> Unit, onProgress: (Int) -> Unit, onHide: () -> Unit) {
+private fun GoalCard(g: Goal, today: kotlinx.datetime.LocalDate, quran: Pair<Int, Int>?, onDone: (Boolean) -> Unit, onProgress: (Int) -> Unit, onHide: () -> Unit) {
     val doneToday = g.doneOn(today)
-    val link = g.effectiveLink
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${g.icon} ${g.title}", style = MaterialTheme.typography.titleMedium)
-            linkLabel(link)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
+            linkLabel(g)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
             g.endDate?.let {
                 Text(
                     if (g.expired(today)) stringResource(Res.string.goals_expired) else stringResource(Res.string.goals_until, ar(it.day) + "/" + ar(it.month.ordinal + 1)),
@@ -192,12 +176,16 @@ private fun GoalCard(g: Goal, today: kotlinx.datetime.LocalDate, onDone: (Boolea
             }
             if (g.isDaily) {
                 if (g.unit.isNotBlank() || g.targetAmount > 1) Text(stringResource(Res.string.goals_target_line, g.targetAmount, g.unit), style = MaterialTheme.typography.bodySmall)
+                if (quran != null) {
+                    Text(stringResource(Res.string.goals_quran_today, quran.first, quran.second), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(progress = { (quran.first.toFloat() / quran.second).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                }
                 if (g.period != Goal.PERIOD_DAY) {
                     LinearProgressIndicator(progress = { (g.doneInPeriod(today).toFloat() / g.timesPerPeriod).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // المربوط يُنجز تلقائياً، ويبقى للمستخدم أن يعلّمه يدوياً إن عمله خارج التطبيق.
-                    Checkbox(checked = doneToday, enabled = !g.expired(today), onCheckedChange = onDone)
+                    // المربوط يُنجز تلقائياً، ويبقى للمستخدم أن يعلّمه يدوياً إن عمله خارج التطبيق. وما اكتمل بالصفحات لا يُلغى يدوياً.
+                    Checkbox(checked = doneToday, enabled = !g.expired(today) && !(doneToday && quran != null && quran.first >= quran.second), onCheckedChange = onDone)
                     Text(stringResource(Res.string.goals_done_today), modifier = Modifier.weight(1f))
                     Text(periodLine(g, today), style = MaterialTheme.typography.labelMedium)
                 }
@@ -231,7 +219,10 @@ internal fun NewGoalDialog(
     var period by remember { mutableStateOf("day") }
     var times by remember { mutableStateOf("3") }
     var days by remember { mutableStateOf("30") }
-    var linkKhatma by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    val nawafil = NawafilCache.content?.let { c ->
+        c.byType(com.mahyay.core.domain.tracking.NawafilType.PRAYER) + c.byType(com.mahyay.core.domain.tracking.NawafilType.FASTING)
+    }.orEmpty()
     val n = amount.toIntOrNull()
     val t = times.toIntOrNull()
     val d = days.toIntOrNull()
@@ -267,9 +258,14 @@ internal fun NewGoalDialog(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                     }
                     if (link == null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = linkKhatma, onCheckedChange = { linkKhatma = it })
-                            Text(stringResource(Res.string.goals_link_khatma_option), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(Res.string.goals_link_title), style = MaterialTheme.typography.titleSmall)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = picked == null, onClick = { picked = null }, label = { Text(stringResource(Res.string.goals_link_none)) })
+                            FilterChip(selected = picked == Goal.LINK_KHATMA, onClick = { picked = Goal.LINK_KHATMA }, label = { Text(stringResource(Res.string.goals_link_quran)) })
+                            nawafil.forEach { n ->
+                                val id = Goal.LINK_NAWAFIL_PREFIX + n.id
+                                FilterChip(selected = picked == id, onClick = { picked = id; if (title.isBlank()) title = n.title }, label = { Text(n.title) })
+                            }
                         }
                     }
                 }
@@ -286,7 +282,7 @@ internal fun NewGoalDialog(
                         title.trim(), if (link != null) "🌙" else "🎯", type, n!!, unit.trim(),
                         period = p,
                         timesPerPeriod = if (p == Goal.PERIOD_DAY) 1 else t!!,
-                        link = link ?: if (linkKhatma && type == Goal.TYPE_DAILY) Goal.LINK_KHATMA else null,
+                        link = link ?: picked.takeIf { type == Goal.TYPE_DAILY },
                         endDate = if (period == "custom" && type == Goal.TYPE_DAILY) today.plus(d!! - 1, kotlinx.datetime.DateTimeUnit.DAY) else null,
                     ),
                 )
