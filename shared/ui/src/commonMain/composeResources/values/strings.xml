@@ -930,4 +930,5 @@
     <string name="adhkar_search">ابحث في الأذكار</string>
     <string name="adhkar_favorite">أضف إلى المفضّلة</string>
     <string name="adhkar_unfavorite">أزل من المفضّلة</string>
+    <string name="prayer_hub_hadith">الأحاديث</string>
 </resources>
