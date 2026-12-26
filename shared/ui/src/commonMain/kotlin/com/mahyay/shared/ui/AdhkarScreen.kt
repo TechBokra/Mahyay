@@ -4,6 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +49,9 @@ import com.mahyay.core.content.AdhkarEntry
 import com.mahyay.core.domain.AdhkarCounter
 import com.mahyay.core.domain.AdhkarDay
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.adhkar_chapter_short
+import com.mahyay.shared.ui.res.adhkar_all_chapters
+import com.mahyay.shared.ui.res.adhkar_now_label
 import com.mahyay.shared.ui.res.ic_beads
 import com.mahyay.shared.ui.res.ic_mosque
 import com.mahyay.shared.ui.res.ic_sun
@@ -234,32 +242,79 @@ private fun ChapterGrid(
         Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        catalog.chapters.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                pair.forEach { c ->
-                    val entries = catalog.entries.filter { it.chapterNumber == c.number }
-                    val done = entries.count { counter.count(day, it.id, now, zone) >= it.repetitions }
-                    val highlight = c.number == suggested
+        fun progress(n: Int): Pair<Int, Int> {
+            val entries = catalog.entries.filter { it.chapterNumber == n }
+            return entries.count { counter.count(day, it.id, now, zone) >= it.repetitions } to entries.size
+        }
+        // «الوقت المناسب الآن»: الباب المقترح بحسب الوقت، بحلقة تقدّم.
+        catalog.chapters.firstOrNull { it.number == suggested }?.let { c ->
+            val (done, total) = progress(c.number)
+            androidx.compose.material3.Surface(
+                onClick = { onOpen(c.number) },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                color = androidx.compose.ui.graphics.Color.Transparent,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(TileTone.NIGHT.top, TileTone.GREEN.bottom)))
+                        .starPattern(androidx.compose.ui.graphics.Color.White, cell = 36.dp, alpha = 0.08f).padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(Res.string.adhkar_now_label), color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelLarge)
+                        Text(c.title, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text(stringResource(Res.string.adhkar_chapter_done, done, total), color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center, modifier = Modifier.size(84.dp)) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            progress = { if (total == 0) 0f else done.toFloat() / total },
+                            modifier = Modifier.fillMaxSize(),
+                            color = MahyayGoldLight,
+                            trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f),
+                            strokeWidth = 7.dp,
+                        )
+                        Text(
+                            ar(if (total == 0) 0 else done * 100 / total) + "٪",
+                            color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+        Text(stringResource(Res.string.adhkar_all_chapters), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+        catalog.chapters.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { c ->
+                    val (done, total) = progress(c.number)
+                    val complete = total > 0 && done == total
                     Card(
                         onClick = { onOpen(c.number) },
-                        modifier = Modifier.weight(1f).heightIn(min = 118.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (highlight) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
+                        modifier = Modifier.weight(1f).heightIn(min = 128.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            IconTile(chapterIcon(c.id), gold = c.number % 2 == 0)
-                            Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            val tone = chapterTone(c.id)
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp))
+                                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tone.top, tone.bottom))),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(painterResource(chapterIcon(c.id)), null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(24.dp))
+                            }
+                            Text(shortTitle(c.title), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             Text(
-                                stringResource(Res.string.adhkar_chapter_done, done, entries.size),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                if (complete) stringResource(Res.string.adhkar_done) else stringResource(Res.string.adhkar_chapter_short, done, total),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (complete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            ProgressBar(if (entries.isEmpty()) 0f else done.toFloat() / entries.size)
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
             if (!platform.isWeb) {
@@ -282,6 +337,16 @@ private fun ChapterGrid(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** «أذكار الصباح» ← «الصباح» في الصناديق الصغيرة؛ العنوان الكامل يبقى في رأس الباب. */
+private fun shortTitle(title: String): String = title.removePrefix("أذكار ").removePrefix("الأذكار ").trim()
+
+private fun chapterTone(id: String) = when (id) {
+    "morning" -> TileTone.GOLD
+    "evening", "sleep" -> TileTone.NIGHT
+    "afterPrayer" -> TileTone.GREEN
+    else -> TileTone.TEAL
 }
 
 private fun chapterIcon(id: String) = when (id) {

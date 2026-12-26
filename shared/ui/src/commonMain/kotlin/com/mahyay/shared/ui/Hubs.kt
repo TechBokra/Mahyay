@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.qtile_khatma_body
+import com.mahyay.shared.ui.res.qtile_hifz_body
+import com.mahyay.shared.ui.res.qtile_listen_body
+import com.mahyay.shared.ui.res.qtile_mushaf_body
 import com.mahyay.shared.ui.res.theme_dark
 import com.mahyay.shared.ui.res.theme_light
 import com.mahyay.shared.ui.res.theme_system
@@ -153,15 +157,19 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
     ) {
         val w = Modifier.widthIn(max = 640.dp).fillMaxWidth()
         item { Column(w) { HubTitle(stringResource(Res.string.hub_quran_title), stringResource(Res.string.hub_quran_subtitle)) } }
-        item { Column(w) { ContinueReading(platform, today, tick, onOpenMushaf, onOpenKhatma) } }
         item {
-            Row(w, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), false, Modifier.weight(1f), onOpenMushaf)
-                QuickAction(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), true, Modifier.weight(1f), onOpenListen)
-                QuickAction(Res.drawable.ic_star, stringResource(Res.string.tile_hifz), false, Modifier.weight(1f), onOpenHifz)
-                QuickAction(Res.drawable.ic_clock, stringResource(Res.string.tile_khatma), true, Modifier.weight(1f), onOpenKhatma)
+            Column(w, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FeatureTile(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), stringResource(Res.string.qtile_mushaf_body), TileTone.GREEN, Modifier.weight(1f), onOpenMushaf)
+                    FeatureTile(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), stringResource(Res.string.qtile_listen_body), TileTone.NIGHT, Modifier.weight(1f), onOpenListen)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FeatureTile(Res.drawable.ic_star, stringResource(Res.string.tile_hifz), stringResource(Res.string.qtile_hifz_body), TileTone.TEAL, Modifier.weight(1f), onOpenHifz)
+                    FeatureTile(Res.drawable.ic_clock, stringResource(Res.string.tile_khatma), stringResource(Res.string.qtile_khatma_body), TileTone.GOLD, Modifier.weight(1f), onOpenKhatma)
+                }
             }
         }
+        item { Column(w) { ContinueReading(platform, today, tick, onOpenMushaf, onOpenKhatma) } }
         item {
             // إظهار أن في المصحف تفسيراً (ملاحظة صاحب المنتج 2026-12-24).
             Surface(onClick = onOpenMushaf, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f), modifier = w) {
