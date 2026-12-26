@@ -51,7 +51,7 @@ fun LegalScreen(terms: Boolean, onBack: () -> Unit, modifier: Modifier = Modifie
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(title, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { inner ->

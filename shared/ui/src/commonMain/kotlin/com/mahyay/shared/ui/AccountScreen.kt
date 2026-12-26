@@ -119,7 +119,7 @@ fun AccountScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.account_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { inner ->

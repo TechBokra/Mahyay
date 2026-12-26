@@ -90,7 +90,7 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.calendar_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { padding ->

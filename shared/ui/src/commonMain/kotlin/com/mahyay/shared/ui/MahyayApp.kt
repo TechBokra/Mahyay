@@ -1,6 +1,8 @@
 package com.mahyay.shared.ui
 
 import androidx.compose.foundation.layout.Box
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,12 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.exit_press_again
 import com.mahyay.shared.ui.res.ic_beads
 import com.mahyay.shared.ui.res.nav_adhkar
 import com.mahyay.shared.ui.res.ic_book
@@ -81,8 +85,21 @@ fun MahyayApp(platform: MahyayPlatform) {
         fun back() { screen = parent; parent = null }
 
         val current = screen
+        // الخروج بضغطتين متتاليتين على «رجوع» من «اليوم»؛ الأولى تُظهر تنبيهاً قصيراً.
+        val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+        val exitHint = stringResource(Res.string.exit_press_again)
+        var exitArmed by remember { mutableStateOf(false) }
+        val navScope = androidx.compose.runtime.rememberCoroutineScope()
+        fun selectTab(route: String) { screen = null; parent = null; tab = route }
         if (current != null) {
             platform.BackHandler(true) { back() }
+            // الشاشات الفرعية تُبقي الشريط السفلي ظاهراً: «اليوم» وبقية الأقسام بلمسة من أي مكان. المصحف وحده بملء الشاشة.
+            val withBar = current != "mushaf"
+            Scaffold(
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = { if (withBar) MahyayNavBar(tab, ::selectTab) },
+            ) { barPadding ->
+            Box(Modifier.padding(barPadding).consumeWindowInsets(barPadding)) {
             when (current) {
                 "qibla" -> QiblaScreen(platform, onBack = ::back)
                 "mushaf" -> MushafScreen(platform, onBack = ::back)
@@ -109,13 +126,25 @@ fun MahyayApp(platform: MahyayPlatform) {
                 )
                 else -> LaunchedEffect(current) { screen = null }
             }
+            }
+            }
             return@MahyayTheme
         }
 
         platform.BackHandler(tab != Tab.TODAY.route) { tab = Tab.TODAY.route }
+        platform.BackHandler(tab == Tab.TODAY.route && !exitArmed && !platform.isWeb) {
+            exitArmed = true
+            navScope.launch {
+                launch { snackbar.showSnackbar(exitHint, duration = androidx.compose.material3.SnackbarDuration.Short) }
+                kotlinx.coroutines.delay(2000)
+                snackbar.currentSnackbarData?.dismiss()
+                exitArmed = false
+            }
+        }
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = { MahyayNavBar(tab) { tab = it } },
+            snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 when (tab) {

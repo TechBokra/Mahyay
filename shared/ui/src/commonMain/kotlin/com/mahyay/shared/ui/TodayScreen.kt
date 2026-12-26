@@ -65,6 +65,7 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_theme
 import com.mahyay.shared.ui.res.theme_to_dark
 import com.mahyay.shared.ui.res.theme_to_light
 import com.mahyay.shared.ui.res.ic_sun
@@ -287,7 +288,7 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
                 platform.writePref(ThemeMode.PREF_THEME, next)
             }) {
                 Icon(
-                    painterResource(if (dark) Res.drawable.ic_sun else Res.drawable.ic_moon),
+                    painterResource(Res.drawable.ic_theme),
                     stringResource(if (dark) Res.string.theme_to_light else Res.string.theme_to_dark),
                     tint = scheme.onSurfaceVariant,
                 )

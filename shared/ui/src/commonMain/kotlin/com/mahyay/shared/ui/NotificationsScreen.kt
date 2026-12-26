@@ -71,7 +71,7 @@ fun NotificationsScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.notif_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { inner ->

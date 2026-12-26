@@ -89,7 +89,7 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.goals_title), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { inner ->

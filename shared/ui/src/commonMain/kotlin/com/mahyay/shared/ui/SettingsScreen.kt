@@ -78,7 +78,7 @@ fun SettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenAccount: 
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.more_reminders), modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) } },
+                navigationIcon = { BackPill(onClick = onBack) },
             )
         },
     ) { inner ->

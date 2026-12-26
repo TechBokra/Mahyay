@@ -133,8 +133,8 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
                 title = { Text(catalog?.chapters?.firstOrNull { it.number == chapter }?.title ?: stringResource(Res.string.adhkar_title)) },
                 navigationIcon = {
                     when {
-                        chapter != null -> TextButton(onClick = { chapter = null }) { Text(stringResource(Res.string.back)) }
-                        onBack != null -> TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) }
+                        chapter != null -> BackPill(onClick = { chapter = null })
+                        onBack != null -> BackPill(onClick = onBack)
                     }
                 },
             )
