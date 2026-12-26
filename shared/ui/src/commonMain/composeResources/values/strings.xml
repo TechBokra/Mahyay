@@ -802,4 +802,13 @@
     <string name="fadl_short">فضلها</string>
     <string name="adhkar_say_times">يُقال %1$s مرة</string>
     <string name="adhkar_mark_done">أتممته</string>
+    <string name="qtile_mushaf_body">٦٠٤ صفحات بخط المدينة، ومعها التفسير</string>
+    <string name="qtile_listen_body">السور كاملة بالقارئ الذي تحب</string>
+    <string name="qtile_hifz_body">وِرد حفظ ومراجعة تمشي عليه يوماً بيوم</string>
+    <string name="qtile_khatma_body">نقسّم لك المصحف على الأيام حتى تختم</string>
+    <string name="theme_to_light">التحويل إلى المظهر الفاتح</string>
+    <string name="theme_to_dark">التحويل إلى المظهر الداكن</string>
+    <string name="adhkar_now_label">الأنسب لهذا الوقت</string>
+    <string name="adhkar_all_chapters">أبواب الأذكار</string>
+    <string name="adhkar_chapter_short">%1$d من %2$d</string>
 </resources>

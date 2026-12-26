@@ -1,6 +1,9 @@
 package com.mahyay.shared.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,3 +88,51 @@ internal fun OrnamentDivider(modifier: Modifier = Modifier, color: Color = Mater
     }
 }
 
+
+/** ألوان بلاطات الأبواب الكبيرة: من ألوان مَحيّاي نفسها (الأخضر والذهبي) مع درجتين مساندتين. */
+internal enum class TileTone(val top: Color, val bottom: Color) {
+    GREEN(Color(0xFF2A7A61), Color(0xFF123F33)),
+    NIGHT(Color(0xFF2B4A63), Color(0xFF14263A)),
+    GOLD(Color(0xFFC79A48), Color(0xFF7D5A1E)),
+    TEAL(Color(0xFF2F7F86), Color(0xFF15474D)),
+}
+
+/**
+ * بلاطة باب كبيرة: تدرّج لوني، ونقش النجمة الثمانية خفيفاً، ورمز في مربع شفاف، ثم العنوان وسطر يشرحه.
+ * للأبواب الرئيسة في القرآن والأذكار؛ الصفوف العادية تبقى بطاقات فاتحة.
+ */
+@Composable
+internal fun FeatureTile(
+    icon: org.jetbrains.compose.resources.DrawableResource,
+    title: String,
+    body: String,
+    tone: TileTone,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+        color = Color.Transparent,
+        modifier = modifier.heightIn(min = 150.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.background(Brush.linearGradient(listOf(tone.top, tone.bottom))).starPattern(Color.White, cell = 36.dp, alpha = 0.10f),
+        ) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(46.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(org.jetbrains.compose.resources.painterResource(icon), null, tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+                androidx.compose.material3.Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                androidx.compose.material3.Text(body, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}

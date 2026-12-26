@@ -65,6 +65,9 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.theme_to_dark
+import com.mahyay.shared.ui.res.theme_to_light
+import com.mahyay.shared.ui.res.ic_sun
 import com.mahyay.shared.ui.res.tile_goals
 import com.mahyay.shared.ui.res.quick_calendar
 import com.mahyay.shared.ui.res.tile_listen
@@ -274,6 +277,19 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
                     label = { Text(city?.nameAr ?: stringResource(Res.string.today_my_location), maxLines = 1) },
                     leadingIcon = { Icon(painterResource(Res.drawable.ic_pin), null, Modifier.size(16.dp), tint = scheme.primary) },
                     shape = RoundedCornerShape(18.dp),
+                )
+            }
+            // تبديل سريع بين الفاتح والداكن؛ «تلقائي» يبقى في المزيد ← المظهر.
+            val dark = LocalDarkTheme.current
+            androidx.compose.material3.IconButton(onClick = {
+                val next = if (dark) "light" else "dark"
+                ThemeMode.mode = next
+                platform.writePref(ThemeMode.PREF_THEME, next)
+            }) {
+                Icon(
+                    painterResource(if (dark) Res.drawable.ic_sun else Res.drawable.ic_moon),
+                    stringResource(if (dark) Res.string.theme_to_light else Res.string.theme_to_dark),
+                    tint = scheme.onSurfaceVariant,
                 )
             }
             androidx.compose.material3.IconButton(onClick = onOpenSettings) {
