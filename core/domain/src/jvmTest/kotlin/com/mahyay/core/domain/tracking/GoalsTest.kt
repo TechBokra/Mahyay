@@ -31,4 +31,22 @@ class GoalsTest {
         assertEquals("active", g.status)
         assertEquals(3, Goal.SYSTEM.size)
     }
+
+    @Test
+    fun weeklyGoalCountsDaysFromSaturday() {
+        val base = Goal.from("w", JsonObject(emptyMap()), TimeZone.UTC)
+        val wed = kotlinx.datetime.LocalDate(2026, 12, 30) // أربعاء
+        val g = base.copy(period = Goal.PERIOD_WEEK, timesPerPeriod = 2,
+            completedDays = setOf(kotlinx.datetime.LocalDate(2026, 12, 26), kotlinx.datetime.LocalDate(2026, 12, 25)))
+        assertEquals(kotlinx.datetime.LocalDate(2026, 12, 26), g.periodRange(wed).start)
+        assertEquals(1, g.doneInPeriod(wed))
+        assertFalse(g.periodComplete(wed))
+        assertTrue(g.copy(completedDays = g.completedDays + wed).periodComplete(wed))
+    }
+
+    @Test
+    fun quranReadingGoalLinksToKhatma() {
+        val g = Goal.from("system_quran_reading_daily", JsonObject(mapOf("type" to kotlinx.serialization.json.JsonPrimitive("quran_reading"))), TimeZone.UTC)
+        assertEquals(Goal.LINK_KHATMA, g.effectiveLink)
+    }
 }

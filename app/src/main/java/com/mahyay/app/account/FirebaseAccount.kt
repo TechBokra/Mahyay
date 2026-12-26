@@ -391,7 +391,10 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         goals().add(
             mapOf(
                 "title" to goal.title, "icon" to goal.icon, "type" to goal.type, "targetAmount" to goal.targetAmount, "unit" to goal.unit,
-                "currentProgress" to 0, "completedDays" to emptyList<Any>(), "endDate" to null, "status" to "active",
+                "currentProgress" to 0, "completedDays" to emptyList<Any>(),
+                "endDate" to goal.endDate?.let { d -> Timestamp(java.util.Date.from(java.time.LocalDate.parse(d.toString()).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant())) },
+                "status" to "active",
+                "period" to goal.period, "timesPerPeriod" to goal.timesPerPeriod, "link" to goal.link,
                 "createdAt" to Timestamp.now(), "completedAt" to null, "isDoneToday" to false, "isHidden" to false, "hiddenAt" to null,
             ),
         ).await()

@@ -1,6 +1,8 @@
 package com.mahyay.core.domain.tracking
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
@@ -26,7 +28,36 @@ data class Goal(
     val status: String,
     val isHidden: Boolean,
     val createdAt: Instant?,
+    /** حقول 2.0 (تتجاهلها 1.3.1 وتعرض الهدف يومياً): الدورة day/week/month، وعدد المرات فيها، وربط تلقائي، ونهاية المدة. */
+    val period: String = PERIOD_DAY,
+    val timesPerPeriod: Int = 1,
+    val link: String? = null,
+    val endDate: LocalDate? = null,
 ) {
+    /** هدف القراءة اليومي من أهداف النظام مربوط بـ«ورد القراءة» وإن لم يُكتب له ربط. */
+    val effectiveLink: String? get() = link ?: if (type == "quran_reading") LINK_KHATMA else null
+
+    /** أيام الدورة الحالية التي فيها [today]: يوم، أو أسبوع يبدأ السبت، أو شهر ميلادي. */
+    fun periodRange(today: LocalDate): ClosedRange<LocalDate> = when (period) {
+        PERIOD_WEEK -> {
+            val back = (today.dayOfWeek.ordinal - kotlinx.datetime.DayOfWeek.SATURDAY.ordinal + 7) % 7
+            val start = today.minus(back, kotlinx.datetime.DateTimeUnit.DAY)
+            start..start.plus(6, kotlinx.datetime.DateTimeUnit.DAY)
+        }
+        PERIOD_MONTH -> {
+            val start = LocalDate(today.year, today.month, 1)
+            start..start.plus(1, kotlinx.datetime.DateTimeUnit.MONTH).minus(1, kotlinx.datetime.DateTimeUnit.DAY)
+        }
+        else -> today..today
+    }
+
+    fun doneInPeriod(today: LocalDate): Int = periodRange(today).let { r -> completedDays.count { it in r } }
+
+    /** اكتمل هدف هذه الدورة (اليومي: أُنجز اليوم). */
+    fun periodComplete(today: LocalDate): Boolean = if (period == PERIOD_DAY) doneOn(today) else doneInPeriod(today) >= timesPerPeriod
+
+    fun expired(today: LocalDate): Boolean = endDate != null && today > endDate
+
     /** الأهداف اليومية (كل الأنواع عدا target) تُنجز يومياً؛ target له تقدم حتى الهدف. */
     val isDaily: Boolean get() = type != TYPE_TARGET
     val isSystem: Boolean get() = id.startsWith("system_")
@@ -35,6 +66,11 @@ data class Goal(
     companion object {
         const val TYPE_DAILY = "daily"
         const val TYPE_TARGET = "target"
+        const val PERIOD_DAY = "day"
+        const val PERIOD_WEEK = "week"
+        const val PERIOD_MONTH = "month"
+        const val LINK_KHATMA = "khatma"
+        const val LINK_NAWAFIL_PREFIX = "nawafil:"
 
         /** [zone] لتحويل طوابع completedDays إلى أيام. */
         fun from(id: String, doc: JsonObject, zone: TimeZone): Goal {
@@ -54,6 +90,10 @@ data class Goal(
                 status = text("status", "active"),
                 isHidden = (doc["isHidden"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 createdAt = instant(doc["createdAt"]),
+                period = text("period", PERIOD_DAY).takeIf { it in setOf(PERIOD_DAY, PERIOD_WEEK, PERIOD_MONTH) } ?: PERIOD_DAY,
+                timesPerPeriod = int("timesPerPeriod", 1).coerceAtLeast(1),
+                link = text("link", "").ifBlank { null },
+                endDate = instant(doc["endDate"])?.toLocalDateTime(zone)?.date,
             )
         }
 
@@ -68,11 +108,23 @@ data class Goal(
 
 data class SystemGoal(val id: String, val title: String, val icon: String, val type: String, val targetAmount: Int, val unit: String)
 
-/** هدف جديد يكتبه المستخدم. */
-data class NewGoal(val title: String, val icon: String, val type: String, val targetAmount: Int, val unit: String) {
+/** هدف جديد يكتبه المستخدم. [period] و[timesPerPeriod] و[link] و[endDate] من حقول 2.0. */
+data class NewGoal(
+    val title: String,
+    val icon: String,
+    val type: String,
+    val targetAmount: Int,
+    val unit: String,
+    val period: String = Goal.PERIOD_DAY,
+    val timesPerPeriod: Int = 1,
+    val link: String? = null,
+    val endDate: LocalDate? = null,
+) {
     init {
         require(title.isNotBlank())
         require(targetAmount >= 1)
+        require(timesPerPeriod >= 1)
         require(type == Goal.TYPE_DAILY || type == Goal.TYPE_TARGET)
+        require(period in setOf(Goal.PERIOD_DAY, Goal.PERIOD_WEEK, Goal.PERIOD_MONTH))
     }
 }

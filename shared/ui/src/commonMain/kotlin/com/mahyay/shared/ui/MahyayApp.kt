@@ -120,10 +120,10 @@ fun MahyayApp(platform: MahyayPlatform) {
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
                     onOpenReminders = { openFrom("settings") },
                 )
-                "goals" -> GoalsScreen(platform, onBack = ::back)
-                "stats" -> StatisticsScreen(platform, onBack = ::back)
+                "goals" -> WorshipHubScreen(platform, onBack = ::back, initialTab = 0)
+                "stats" -> WorshipHubScreen(platform, onBack = ::back, initialTab = 2)
                 "account" -> AccountScreen(platform, onBack = ::back)
-                "nawafil" -> NawafilScreen(platform, onBack = ::back)
+                "nawafil" -> WorshipHubScreen(platform, onBack = ::back, initialTab = 1)
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
                 "admin" -> AdminScreen(platform, onBack = ::back)

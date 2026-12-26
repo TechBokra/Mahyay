@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.worship_hub_body
+import com.mahyay.shared.ui.res.worship_hub_title
 import com.mahyay.shared.ui.res.settings_hub_body_guest
 import com.mahyay.shared.ui.res.settings_hub_title
 import com.mahyay.shared.ui.res.admin_push_entry_body
@@ -309,9 +311,7 @@ fun MoreHub(
             )
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
-            MoreRow(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), stringResource(Res.string.tile_nawafil_body), onClick = onOpenNawafil)
-            if (platform.account.available) MoreRow(Res.drawable.ic_target, stringResource(Res.string.tile_goals), stringResource(Res.string.tile_goals_body), gold = true, onClick = onOpenGoals)
-            MoreRow(Res.drawable.ic_chart, stringResource(Res.string.tile_stats), stringResource(Res.string.tile_stats_body), onClick = onOpenStats)
+            MoreRow(Res.drawable.ic_target, stringResource(Res.string.worship_hub_title), stringResource(Res.string.worship_hub_body), onClick = if (platform.account.available) onOpenGoals else onOpenNawafil)
             MoreRow(Res.drawable.ic_calendar, stringResource(Res.string.tile_calendar), stringResource(Res.string.tile_calendar_body), gold = true, onClick = onOpenCalendar)
         }
         if (isAdmin) {

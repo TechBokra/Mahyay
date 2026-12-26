@@ -705,7 +705,7 @@ private fun GoalsTodayCard(platform: MahyayPlatform, date: LocalDate, tick: Int,
     var goals by remember { mutableStateOf<List<com.mahyay.core.domain.tracking.Goal>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(user?.uid, tick, reload) { goals = platform.account.loadGoals() }
+    LaunchedEffect(user?.uid, tick, reload) { goals = platform.account.loadGoals()?.let { syncLinkedGoals(platform, it, date) } }
     val visible = goals.orEmpty().filter { !it.isHidden && it.status == "active" }.take(4)
     if (visible.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
