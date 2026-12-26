@@ -60,6 +60,22 @@ jobs:
           webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
           rm -rf hosting/public
           cp -r webApp/build/dist/wasmJs/productionExecutable hosting/public
+      - name: Admin panel config (Firebase browser key)
+        if: env.HAS_KEY == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
+          WEB_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+        run: |
+          # مفتاح المتصفح لـ Firebase عام بطبيعته؛ يُضبط متغيراً في المستودع (FIREBASE_WEB_API_KEY) لا في الكود.
+          if [ -n "$WEB_KEY" ]; then
+            printf 'window.MAHYAY_FIREBASE = {"apiKey": "%s", "authDomain": "mahyay-445fd.firebaseapp.com", "projectId": "mahyay-445fd"};\n' "$WEB_KEY" > hosting/public/admin/config.js
+            echo "admin config written from repo variable"
+          else
+            pip install --quiet google-auth requests
+            printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+            GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" python3 tools/web/admin_config.py hosting/public/admin/config.js \
+              || echo "::warning::admin config not written; set repo variable FIREBASE_WEB_API_KEY"
+          fi
 
       - name: Deploy preview channel
         if: env.HAS_KEY == 'true' && github.event_name == 'pull_request'
