@@ -23,6 +23,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // عند العودة للتطبيق (وقد تكون الإعدادات أو الموقع تغيّرت): يُحدَّث الويدجت.
+    override fun onPause() {
+        super.onPause()
+        com.mahyay.app.widget.PrayerWidget.refresh(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         consumeOpen(intent)
