@@ -181,7 +181,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenKhatma = { open("khatma") },
                         onOpenSearch = { open("quran-search") },
                     )
-                    Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") })
+                    Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") }, onOpenNawafil = { open("nawafil") }, onOpenQada = { open("qada") }, onOpenHadith = { open("hadith") })
                     Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null)
                     Tab.WORSHIP.route -> androidx.compose.runtime.key(worshipTab) { WorshipHubScreen(platform, onBack = null, initialTab = worshipTab) }
                     Tab.MORE.route -> MoreHub(

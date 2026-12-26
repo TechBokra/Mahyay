@@ -48,6 +48,13 @@ import com.mahyay.core.model.AdhanMode
 import com.mahyay.core.model.AsrSchool
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.prayer_hub_hadith
+import com.mahyay.shared.ui.res.more_qada
+import com.mahyay.shared.ui.res.tile_nawafil
+import com.mahyay.shared.ui.res.quick_qibla
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.ic_calendar
+import com.mahyay.shared.ui.res.ic_moon
 import com.mahyay.shared.ui.res.adhan_card_bad
 import com.mahyay.shared.ui.res.adhan_card_warn
 import com.mahyay.shared.ui.res.ic_settings
@@ -107,7 +114,10 @@ import kotlin.time.Clock
 /** شاشة الصلاة: المواقيت، والموقع، وصوت كل صلاة، والإعدادات، وقسم المنصة (صحة الأذان في أندرويد). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: () -> Unit, modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}) {
+fun PrayerScreen(
+    platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: () -> Unit, modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {},
+    onOpenNawafil: () -> Unit = {}, onOpenQada: () -> Unit = {}, onOpenHadith: () -> Unit = {},
+) {
     val tick = platform.rememberResumeTick()
     var local by remember { mutableIntStateOf(0) }
     val refresh = tick + local
@@ -138,6 +148,13 @@ fun PrayerScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: (
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TodayTimes(platform, refresh, onOpenQibla)
+                // صفحة الصلاة محور: اختصارات لما يتصل بالصلاة والصيام.
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f), onOpenQibla)
+                    QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f), onOpenNawafil)
+                    QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f), onOpenQada)
+                    QuickAction(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), true, Modifier.weight(1f), onOpenHadith)
+                }
                 PrayerTrackingCard(platform, refresh)
                 PrayerSettingsEntry(platform, refresh, onOpenSettings)
                 Spacer(Modifier.padding(8.dp))
