@@ -60,6 +60,15 @@ jobs:
           webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
           rm -rf hosting/public
           cp -r webApp/build/dist/wasmJs/productionExecutable hosting/public
+      - name: Admin panel config (Firebase browser key)
+        if: env.HAS_KEY == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAHYAY }}
+        run: |
+          pip install --quiet google-auth requests
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" python3 tools/web/admin_config.py hosting/public/admin/config.js \
+            || echo "::warning::admin config not written; /admin will show a configuration message"
 
       - name: Deploy preview channel
         if: env.HAS_KEY == 'true' && github.event_name == 'pull_request'
