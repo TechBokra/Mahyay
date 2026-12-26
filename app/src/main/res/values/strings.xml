@@ -17,4 +17,12 @@
     <string name="test_toast_inexact">بلا تنبيه دقيق: سيصل إشعار خلال دقائق.</string>
     <string name="open_settings_manually">افتح الإعدادات يدويًا</string>
     <string name="fix">إصلاح</string>
+
+    <!-- ويدجت الشاشة الرئيسية -->
+    <string name="widget_description">الصلاة القادمة ومواقيت اليوم</string>
+    <string name="widget_next">الصلاة القادمة</string>
+    <string name="widget_left">بعد %1$s</string>
+    <string name="widget_minutes">%1$s دقيقة</string>
+    <string name="widget_hours">%1$s ساعة</string>
+    <string name="widget_hours_minutes">%1$s س و%2$s د</string>
 </resources>
