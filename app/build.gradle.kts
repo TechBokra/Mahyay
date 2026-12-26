@@ -23,7 +23,7 @@ android {
         targetSdk = 36
         // 1.3.1 = versionCode 27. الأرقام 28–99 محجوزة لإصلاحات 1.3.x، وبنيات 2.0 تبدأ من 100.
         versionCode = secret("MAHYAY_VERSION_CODE")?.toInt() ?: 100
-        versionName = "2.0.0-m02"
+        versionName = "2.0.0"
 
         // FCM بدون ملف google-services.json: القيم تأتي من الخارج. فارغة = FCM معطّل.
         buildConfigField("String", "FCM_APP_ID", "\"${secret("MAHYAY_FCM_APP_ID") ?: ""}\"")
