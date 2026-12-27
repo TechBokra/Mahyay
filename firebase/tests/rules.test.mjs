@@ -22,6 +22,9 @@ import {
 
 const RULES_FILE = resolve(process.env.RULES_FILE || new URL('../firestore.rules', import.meta.url).pathname);
 const SUITE = process.env.SUITE || 'all';
+// r5 closes cross-user reads of users/*. Older rule files (deployed r4, fallback) still allow them.
+const PRIVATE_USERS = readFileSync(RULES_FILE, 'utf8').includes('CHANGE 15');
+const crossRead = (p) => (PRIVATE_USERS ? assertFails(p) : assertSucceeds(p));
 const PROJECT = 'demo-mahyay-rules';
 
 let env;
@@ -109,8 +112,8 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
 
   it('friends: look up user by id, then by email (limit 1)', async () => {
     const db = as(ALICE);
-    await assertSucceeds(getDoc(doc(db, 'users', BOB)));
-    await assertSucceeds(getDocs(query(collection(db, 'users'), where('email', '==', 'bob@x.com'), limit(1))));
+    await crossRead(getDoc(doc(db, 'users', BOB)));
+    await crossRead(getDocs(query(collection(db, 'users'), where('email', '==', 'bob@x.com'), limit(1))));
   });
 
   it('friends: send request, check duplicates, receiver lists pending', async () => {
@@ -137,7 +140,7 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
   });
 
   it('community: leaderboard reads members by documentId whereIn', async () => {
-    await assertSucceeds(getDocs(query(collection(as(BOB), 'users'), where(documentId(), 'in', [ALICE, BOB]))));
+    await crossRead(getDocs(query(collection(as(BOB), 'users'), where(documentId(), 'in', [ALICE, BOB]))));
   });
 
   it('community: member logs activity, reads group feed, sums own activities, bumps own challenge progress', async () => {
@@ -187,7 +190,7 @@ describe(`compat: 1.3.1 flows keep working  [${RULES_FILE.split('/').slice(-2).j
   });
 
   it('statistics: user counts users (aggregation)', async () => {
-    await assertSucceeds(getCountFromServer(collection(as(BOB), 'users')));
+    await crossRead(getCountFromServer(collection(as(BOB), 'users')));
   });
 
   it('goals subcollection, notifications, notification state, occasions', async () => {
@@ -252,7 +255,7 @@ describe('unchanged: friend accept/remove stays blocked, as in production', () =
       await updateDoc(doc(c.firestore(), 'users', BOB), { friends: [ALICE] });
     });
     const db = as(ALICE);
-    await assertSucceeds(getDocs(query(collection(db, 'users'), where(documentId(), 'in', [BOB]))));
+    await crossRead(getDocs(query(collection(db, 'users'), where(documentId(), 'in', [BOB]))));
     const b = writeBatch(db);
     b.update(doc(db, 'users', ALICE), { friends: arrayRemove(BOB) });
     b.update(doc(db, 'users', BOB), { friends: arrayRemove(ALICE) });
@@ -266,6 +269,21 @@ describe('unchanged: friend accept/remove stays blocked, as in production', () =
     await assertSucceeds(getDocs(collection(guest(), 'occasions')));
     await assertFails(setDoc(doc(guest(), 'occasions', 'x'), { name: 'x' }));
     await assertFails(setDoc(doc(as(BOB), 'occasions', 'x'), { name: 'x' }));
+  });
+});
+
+(PRIVATE_USERS ? describe : describe.skip)('r5: a user document is private to its owner', () => {
+  it('owner and admin read; other users and guests do not, by id, by email, or by count', async () => {
+    await assertSucceeds(getDoc(doc(as(BOB), 'users', BOB)));
+    await assertSucceeds(getDoc(doc(as(ADMIN), 'users', BOB)));
+    await assertSucceeds(getDocs(collection(as(ADMIN), 'users')));
+    await assertSucceeds(getDoc(doc(as('newuser'), 'users', 'newuser'))); // missing own doc
+    for (const db of [as(ALICE), guest()]) {
+      await assertFails(getDoc(doc(db, 'users', BOB)));
+      await assertFails(getDocs(collection(db, 'users')));
+      await assertFails(getDocs(query(collection(db, 'users'), where('email', '==', 'bob@x.com'), limit(1))));
+      await assertFails(getCountFromServer(collection(db, 'users')));
+    }
   });
 });
 
