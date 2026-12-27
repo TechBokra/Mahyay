@@ -180,8 +180,8 @@ class AdhanStore(context: Context) {
         private const val KEY_FULL_VOICE = "full_adhan_voice"
         private const val KEY_CITY = "location_city_id"
 
-        /** ملفات الأذان الكامل المرخّصة (content/LICENSES.md). */
-        val FULL_VOICES = listOf("adhan_full", "adhan_full_cairo")
+        /** ملفات الأذان الكامل المرخّصة (content/LICENSES.md). الأول هو الافتراضي لمن لم يختر. */
+        val FULL_VOICES = listOf("adhan_full_mahyay", "adhan_full", "adhan_full_cairo")
         private const val LOG_SIZE = 40
 
         /** أي أذان لنفس الصلاة خلال هذه المدة يُعتبر تكرارًا. */

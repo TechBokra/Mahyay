@@ -8,6 +8,7 @@
     <string name="channel_adhan_takbir_desc">للصلوات المضبوطة على التكبير. إشعار الأذان وزر الإيقاف.</string>
     <string name="channel_adhan_full">الأذان: أذان كامل</string>
     <string name="channel_adhan_full_voice">الأذان: أذان كامل (%1$s)</string>
+    <string name="voice_beirut_short">بيروت</string>
     <string name="voice_cairo_short">القاهرة</string>
     <string name="channel_adhan_full_desc">للصلوات المضبوطة على الأذان الكامل. إشعار الأذان وزر الإيقاف.</string>
     <string name="channel_adhan_silent">الأذان: إشعار صامت</string>
