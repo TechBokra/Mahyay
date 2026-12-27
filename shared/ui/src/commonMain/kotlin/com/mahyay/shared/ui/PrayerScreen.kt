@@ -81,6 +81,7 @@ import com.mahyay.shared.ui.res.sound_per_prayer
 import com.mahyay.shared.ui.res.today_times
 import com.mahyay.shared.ui.res.voice_beirut
 import com.mahyay.shared.ui.res.voice_cairo
+import com.mahyay.shared.ui.res.voice_mahyay
 import com.mahyay.shared.ui.res.voice_title
 import com.mahyay.shared.ui.res.web_adhan_body
 import com.mahyay.shared.ui.res.web_adhan_title
@@ -359,6 +360,7 @@ private fun AdhanSettings(platform: MahyayPlatform, onChanged: () -> Unit) {
         Heading(stringResource(Res.string.voice_title))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
+                "adhan_full_mahyay" to stringResource(Res.string.voice_mahyay),
                 "adhan_full" to stringResource(Res.string.voice_beirut),
                 "adhan_full_cairo" to stringResource(Res.string.voice_cairo),
             ).forEach { (name, label) ->

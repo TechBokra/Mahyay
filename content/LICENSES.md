@@ -31,7 +31,8 @@
 
 | الملف في التطبيق | المصدر | المؤلف | الترخيص | التعديل | الحالة |
 | --- | --- | --- | --- | --- | --- |
-| `res/raw/adhan_full.ogg` (146.9 ث) و`res/raw/takbir.ogg` (0.0–7.2 ث) | [Freesound #262229](https://freesound.org/s/262229) — Mosque Call for Prayer، مخيم صبرا، بيروت | The_Sound_Side | CC BY 4.0 | مرشّح ترددات منخفضة 110Hz، تخفيف ضوضاء (afftdn)، تطبيع −16 LUFS، أحادي، OGG Vorbis | مُضمَّن |
+| `res/raw/adhan_full_mahyay.ogg` (116.7 ث) و`res/raw/takbir.ogg` (0.0–8.1 ث منه) | تسجيل أصلي لـ مَحيّاي بصوت تامر الشافعي (صاحب المنتج)، 2026-12-28، واعتمد نسخته النهائية بنفسه | تامر الشافعي | ملك Tech Bokra، مُسجَّل باسم صاحب الصوت بطلبه | تخفيف ضوضاء، تقصير السكتات، نعومة أطراف الجمل، ضغط خفيف، صدى خفيف مولَّد بالكود، تطبيع −15.5 LUFS، أحادي، OGG Vorbis | مُضمَّن |
+| `res/raw/adhan_full.ogg` (146.9 ث) | [Freesound #262229](https://freesound.org/s/262229) — Mosque Call for Prayer، مخيم صبرا، بيروت | The_Sound_Side | CC BY 4.0 | مرشّح ترددات منخفضة 110Hz، تخفيف ضوضاء (afftdn)، تطبيع −16 LUFS، أحادي، OGG Vorbis | مُضمَّن |
 | `res/raw/adhan_full_cairo.ogg` (222.2 ث، من 89.8 إلى 312 ث في الأصل: المؤذن القريب فقط) | [Freesound #511003](https://freesound.org/people/3bagbrew/sounds/511003/) — أذان المساء من سطح مقهى في خان الخليلي، القاهرة | 3bagbrew | CC0 | قص البداية والنهاية، مرشّح 120Hz–9kHz، تخفيف ضوضاء (afftdn)، بوابة لخفض الأصوات البعيدة 12 dB بين الجمل، تطبيع −16 LUFS بمرورين، أحادي، OGG Vorbis | مُضمَّن، أذان كامل بديل |
 
 ## المكتبات
@@ -55,6 +56,7 @@
 النص يُنقل حرفياً مع رقم الفتوى ورابطها. قبل تضمين نصوص كاملة تُراجَع شروط الموقع، وإلا يُكتفى بالرابط.
 
 ### نص ذكر المؤلف (يُعرض في صفحة «التوثيق والمصادر»)
+- أذان «مَحيّاي» والتكبير القصير — بصوت تامر الشافعي، تسجيل خاص بـ Tech Bokra.
 - «Mosque Call for Prayer» — The_Sound_Side، ‏freesound.org/s/262229، ‏CC BY 4.0، مع تعديل.
 - «Call to prayer (Khan El Khalili rooftop)» — 3bagbrew، ‏freesound.org/s/511003، ‏CC0 (يُذكر تقديراً لا إلزاماً).
 
