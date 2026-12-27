@@ -102,7 +102,7 @@ class WebPlatform : MahyayPlatform {
 
     override val supportsVoices = false
     override var fullAdhanVoice: String
-        get() = get("voice") ?: "adhan_full"
+        get() = get("voice") ?: "adhan_full_mahyay"
         set(value) = put("voice", value)
     override var asrSchool: AsrSchool
         get() = get("asr")?.let { runCatching { AsrSchool.valueOf(it) }.getOrNull() } ?: AsrSchool.SHAFI

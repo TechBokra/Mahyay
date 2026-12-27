@@ -126,9 +126,9 @@ class AdhanService : Service() {
             Intent(context, AdhanService::class.java).setAction(ACTION_STOP)
 
         /**
-         * الصوت: res/raw/adhan_full_<صلاة> إن وُجد، ثم res/raw/adhan_full للأذان الكامل (والفجر مؤقتاً)،
+         * الصوت: res/raw/adhan_full_<صلاة> إن وُجد، ثم الصوت المختار للأذان الكامل (والفجر مؤقتاً)، ثم الافتراضي،
          * ثم res/raw/takbir، ثم نغمة المنبّه الافتراضية في النظام.
-         * المصادر والتراخيص (CC BY 4.0): content/LICENSES.md.
+         * المصادر والتراخيص: content/LICENSES.md.
          */
         fun soundUri(context: Context, prayer: AdhanPrayer, mode: AdhanMode): Uri {
             val names = buildList {
@@ -136,7 +136,7 @@ class AdhanService : Service() {
                     add("adhan_full_${prayer.name.lowercase()}")
                     // الفجر: الأذان العادي مؤقتاً حتى يتوفر أذان فجر مرخّص (قرار 2026-12-13).
                     add(AdhanStore(context).fullAdhanVoice)
-                    add("adhan_full")
+                    add(AdhanStore.FULL_VOICES.first())
                 }
                 add("takbir")
             }

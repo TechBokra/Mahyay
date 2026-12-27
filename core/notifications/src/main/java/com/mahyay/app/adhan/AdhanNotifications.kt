@@ -22,26 +22,25 @@ object AdhanNotifications {
      * ثلاث قنوات حسب نوع التنبيه (قرار ت-هـ). صوت القناة يُسمع فقط حين تتعذّر الخدمة الأمامية؛
      * في الحالة العادية تشغّل الخدمة الصوت، وإشعارها صامت (setSilent) فلا يتكرر الصوت.
      */
-    const val CHANNEL_TAKBIR = "adhan_takbir_v3"
-    const val CHANNEL_FULL = "adhan_full_v3"
+    const val CHANNEL_TAKBIR = "adhan_takbir_v4"
+    const val CHANNEL_FULL = "adhan_full_v4"
     const val CHANNEL_SILENT = "adhan_silent_v3"
 
     /** إعلانات مَحيّاي العامة (FCM). مستقلة حتى يُسكتها المستخدم دون الأذان. */
     const val CHANNEL_ANNOUNCEMENTS = "announcements_v2"
 
-    /** قنوات PR #3 السابقة، تُحذف عند الترقية. */
-    private val OLD_CHANNELS = listOf("adhan_playing_v2", "adhan_fallback_v2", "adhan_silent_v2", "announcements")
+    /** قنوات سابقة تُحذف عند الترقية. قنوات v3 حفظت صوتها برقم المورد، وهو يتغيّر مع كل ملف صوت جديد. */
+    private val OLD_CHANNELS = listOf("adhan_playing_v2", "adhan_fallback_v2", "adhan_silent_v2", "announcements", "adhan_takbir_v3", "adhan_full_v3", "adhan_full_cairo_v1")
 
     const val PLAYING_NOTIFICATION_ID = 7001
     private const val PRAYER_NOTIFICATION_BASE = 7100
 
     /**
      * قناة الأذان الكامل لكل صوت: صوت القناة ثابت في أندرويد بعد إنشائها، فلو كانت قناة واحدة
-     * لسُمع أذان بيروت دائماً حين تتعذّر الخدمة الأمامية، مهما اختار المستخدم.
-     * أذان بيروت يبقى على المعرّف القديم حتى لا تضيع إعدادات القناة عند المستخدمين.
+     * لسُمع الصوت الأول دائماً حين تتعذّر الخدمة الأمامية، مهما اختار المستخدم.
      */
     fun fullChannel(voice: String): String =
-        if (voice == AdhanStore.FULL_VOICES.first()) CHANNEL_FULL else "${voice}_v1"
+        if (voice == AdhanStore.FULL_VOICES.first()) CHANNEL_FULL else "${voice}_v2"
 
     fun channelFor(mode: AdhanMode, voice: String = AdhanStore.FULL_VOICES.first()): String = when (mode) {
         AdhanMode.FULL -> fullChannel(voice)
@@ -50,12 +49,17 @@ object AdhanNotifications {
     }
 
     private fun voiceLabel(context: Context, voice: String): String =
-        if (voice == "adhan_full_cairo") context.getString(R.string.voice_cairo_short) else voice
+        when (voice) {
+            "adhan_full" -> context.getString(R.string.voice_beirut_short)
+            "adhan_full_cairo" -> context.getString(R.string.voice_cairo_short)
+            else -> voice
+        }
 
+    /** بالاسم لا بالرقم: القناة تحفظ الرابط، ورقم المورد يتغيّر بين الإصدارات فيشير إلى ملف آخر. */
     private fun rawUri(context: Context, name: String): Uri? {
         @Suppress("DiscouragedApi")
         val id = context.resources.getIdentifier(name, "raw", context.packageName)
-        return if (id == 0) null else Uri.parse("android.resource://${context.packageName}/$id")
+        return if (id == 0) null else Uri.parse("android.resource://${context.packageName}/raw/$name")
     }
 
     fun createChannels(context: Context) {
@@ -74,7 +78,7 @@ object AdhanNotifications {
                 },
                 NotificationChannel(CHANNEL_FULL, context.getString(R.string.channel_adhan_full), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = context.getString(R.string.channel_adhan_full_desc)
-                    setSound(rawUri(context, "adhan_full") ?: fallbackTone, alarmAttrs)
+                    setSound(rawUri(context, AdhanStore.FULL_VOICES.first()) ?: fallbackTone, alarmAttrs)
                 },
                 *AdhanStore.FULL_VOICES.drop(1).map { voice ->
                     NotificationChannel(fullChannel(voice), context.getString(R.string.channel_adhan_full_voice, voiceLabel(context, voice)), NotificationManager.IMPORTANCE_HIGH).apply {
