@@ -25,4 +25,18 @@ interface QuranAudio {
     fun resume()
     fun stop()
     fun seekTo(positionMs: Long)
+
+    /** السور المحفوظة على الجهاز، أو null حيث لا تنزيل (الويب). */
+    val offline: OfflineAudio? get() = null
+}
+
+/** تنزيل سورة بصوت قارئ لتُسمع بلا إنترنت. */
+interface OfflineAudio {
+    /** الرابط ← التقدّم من 0 إلى 1؛ 1 = محفوظة كاملة. الغائب غير محفوظ. */
+    val saved: StateFlow<Map<String, Float>>
+
+    /** يقرأ حال هذه الروابط من القرص (عند فتح القارئ). */
+    fun check(urls: List<String>)
+    fun download(url: String)
+    fun delete(url: String)
 }

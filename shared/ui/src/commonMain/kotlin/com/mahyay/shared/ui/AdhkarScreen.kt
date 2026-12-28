@@ -77,6 +77,8 @@ import com.mahyay.shared.ui.res.adhkar_note_show
 import com.mahyay.shared.ui.res.adhkar_remind_toggle
 import com.mahyay.shared.ui.res.adhkar_restart
 import com.mahyay.shared.ui.res.adhkar_source_app
+import com.mahyay.shared.ui.res.adhkar_takhrij
+import com.mahyay.shared.ui.res.adhkar_narrator
 import com.mahyay.shared.ui.res.adhkar_source_quran
 import com.mahyay.shared.ui.res.adhkar_tap_hint
 import com.mahyay.shared.ui.res.adhkar_title
@@ -93,14 +95,14 @@ import kotlin.time.Instant
 private const val PREF_ADHKAR_DAY = "adhkar.day"
 private const val PREF_ADHKAR_CHAPTER = "adhkar.chapter"
 
-/** الفهرس محمَّل مرة واحدة في الجلسة. */
+/** الفهرس محمَّل مرة واحدة في الجلسة: ما نشره المدير من لوحة الويب إن كان صالحاً، وإلا المضمّن. */
 internal object AdhkarData {
     var catalog: AdhkarCatalog? = null
 
     @OptIn(ExperimentalResourceApi::class)
-    suspend fun load(): AdhkarCatalog = catalog ?: AdhkarCatalog.forDisplay(
-        Res.readBytes("files/adhkar/adhkar.json").decodeToString(),
-    ).also { catalog = it }
+    suspend fun load(platform: MahyayPlatform): AdhkarCatalog = catalog
+        ?: (AdhkarCatalog.forDisplayOrNull(platform.readPref(PREF_REMOTE_ADHKAR))
+            ?: AdhkarCatalog.forDisplay(Res.readBytes("files/adhkar/adhkar.json").decodeToString())).also { catalog = it }
 }
 
 /** «تاريخ|معرّف=عدد,…»: المعرّفات حروف وأرقام فقط، فلا حاجة إلى JSON. */
@@ -126,7 +128,7 @@ private fun isQuran(entry: AdhkarEntry) = entry.text.sourceId == "tanzil"
 @Composable
 fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
     var catalog by remember { mutableStateOf(AdhkarData.catalog) }
-    LaunchedEffect(Unit) { if (catalog == null) catalog = AdhkarData.load() }
+    LaunchedEffect(Unit) { if (catalog == null) catalog = AdhkarData.load(platform) }
     val zone = platform.displayZone()
     var day by remember { mutableStateOf(AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))) }
     // null = شبكة الأبواب. يُفتح الباب المختار، والرجوع منه يعيد إلى الشبكة.
@@ -174,7 +176,7 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
             CHAPTER_SEARCH -> {
                 val q = com.mahyay.core.content.QuranSearch.normalize(query).trim()
                 if (q.isEmpty()) emptyList() else loaded.entries.filter { e ->
-                    com.mahyay.core.content.QuranSearch.normalize(e.text.text + " " + e.note.orEmpty()).contains(q)
+                    com.mahyay.core.content.QuranSearch.normalize(listOfNotNull(e.title, e.text.text, e.note, e.takhrij).joinToString(" ")).contains(q)
                 }
             }
             else -> loaded.entries.filter { it.chapterNumber == chapter }
@@ -441,7 +443,7 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, fa
     val complete = count >= entry.repetitions
     var showNote by remember(entry.id) { mutableStateOf(false) }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = !complete && entry.repetitions <= LARGE_REPEAT, role = Role.Button, onClick = onTap),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(enabled = !complete && entry.repetitions <= LARGE_REPEAT, role = Role.Button, onClick = onTap),
         colors = if (complete) {
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
         } else {
@@ -449,6 +451,7 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, fa
         },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            entry.title?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
             Text(
                 entry.text.text,
                 style = if (isQuran(entry)) {
@@ -457,6 +460,18 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, fa
                     MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 34.sp)
                 },
             )
+            // التخريج ظاهر دائماً: الكتاب والرقم، ثم الراوي والحكم.
+            entry.takhrij?.let { t ->
+                Text(
+                    buildString {
+                        append(stringResource(Res.string.adhkar_takhrij, t))
+                        entry.narrator?.let { append(" — "); append(stringResource(Res.string.adhkar_narrator, it)) }
+                        entry.grade?.let { append(" — "); append(it) }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when {
@@ -495,7 +510,7 @@ private fun AdhkarCard(entry: AdhkarEntry, count: Int, quranFont: FontFamily, fa
 @Composable
 internal fun AdhkarTodayCard(platform: MahyayPlatform, now: Instant, onOpen: () -> Unit) {
     var catalog by remember { mutableStateOf(AdhkarData.catalog) }
-    LaunchedEffect(Unit) { if (catalog == null) catalog = runCatching { AdhkarData.load() }.getOrNull() }
+    LaunchedEffect(Unit) { if (catalog == null) catalog = runCatching { AdhkarData.load(platform) }.getOrNull() }
     SectionCard(onClick = onOpen) {
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconTile(Res.drawable.ic_moon, gold = true)
@@ -505,7 +520,7 @@ internal fun AdhkarTodayCard(platform: MahyayPlatform, now: Instant, onOpen: () 
                 val loaded = catalog
                 if (loaded != null) {
                     val chapterNumber = defaultChapter(platform)
-                    val chapter = loaded.chapters.first { it.number == chapterNumber }
+                    val chapter = loaded.chapters.firstOrNull { it.number == chapterNumber } ?: loaded.chapters.first()
                     val entries = loaded.entries.filter { it.chapterNumber == chapterNumber }
                     val counter = remember(loaded) { AdhkarCounter(loaded.entries) }
                     val day = AdhkarDayCodec.decode(platform.readPref(PREF_ADHKAR_DAY))

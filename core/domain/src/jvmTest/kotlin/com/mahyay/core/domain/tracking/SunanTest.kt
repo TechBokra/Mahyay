@@ -19,7 +19,7 @@ class SunanTest {
     }
 
     @Test fun bundledContentAfterReview() {
-        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/prayers/sunan-1.3.1.json").readText()
+        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/prayers/sunan.json").readText()
         val c = SunanContent.parse(raw)
         val dhuhr = c.forPrayer("dhuhr")
         assertEquals(listOf(4, 2), dhuhr.map { it.rakats })

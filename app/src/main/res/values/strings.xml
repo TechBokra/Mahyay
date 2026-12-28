@@ -25,4 +25,10 @@
     <string name="widget_minutes">%1$s دقيقة</string>
     <string name="widget_hours">%1$s ساعة</string>
     <string name="widget_hours_minutes">%1$s س و%2$s د</string>
+    <string name="widget_date_description">اليوم والتاريخ الهجري والميلادي</string>
+    <string name="widget_hijri">%1$s %2$s هـ</string>
+    <string name="widget_gregorian">%1$s %2$s %3$s م</string>
+    <string-array name="widget_weekdays"><item>الاثنين</item><item>الثلاثاء</item><item>الأربعاء</item><item>الخميس</item><item>الجمعة</item><item>السبت</item><item>الأحد</item></string-array>
+    <string-array name="widget_hijri_months"><item>المحرم</item><item>صفر</item><item>ربيع الأول</item><item>ربيع الآخر</item><item>جمادى الأولى</item><item>جمادى الآخرة</item><item>رجب</item><item>شعبان</item><item>رمضان</item><item>شوال</item><item>ذو القعدة</item><item>ذو الحجة</item></string-array>
+    <string-array name="widget_gregorian_months"><item>يناير</item><item>فبراير</item><item>مارس</item><item>أبريل</item><item>مايو</item><item>يونيو</item><item>يوليو</item><item>أغسطس</item><item>سبتمبر</item><item>أكتوبر</item><item>نوفمبر</item><item>ديسمبر</item></string-array>
 </resources>

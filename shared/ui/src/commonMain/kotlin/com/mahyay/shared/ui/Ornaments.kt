@@ -62,12 +62,12 @@ internal fun Modifier.starPattern(color: Color, cell: Dp = 44.dp, alpha: Float =
 /** تدرّج بطاقة الصلاة القادمة بحسب وقتها: فجر، ضحى، عصر، غروب، ليل. كلها داكنة ليبقى النص الأبيض واضحاً. */
 internal fun prayerSky(prayer: Prayer?): Brush {
     val (top, bottom) = when (prayer) {
-        Prayer.FAJR -> Color(0xFF1D3557) to Color(0xFF1E5B4A)
-        Prayer.SUNRISE, Prayer.DHUHR -> Color(0xFF1E6B54) to Color(0xFF14513F)
-        Prayer.ASR -> Color(0xFF1E5B4A) to Color(0xFF4F5426)
-        Prayer.MAGHRIB -> Color(0xFF3A2E55) to Color(0xFF7A4434)
-        Prayer.ISHA -> Color(0xFF0F2433) to Color(0xFF173B33)
-        null -> Color(0xFF1E6B54) to Color(0xFF14513F)
+        Prayer.FAJR -> Color(0xFF0A3B33) to Color(0xFF12694A)
+        Prayer.SUNRISE, Prayer.DHUHR -> Color(0xFF127050) to Color(0xFF0A4430)
+        Prayer.ASR -> Color(0xFF0D5A3F) to Color(0xFF55601F)
+        Prayer.MAGHRIB -> Color(0xFF0A4430) to Color(0xFF8A5E14)
+        Prayer.ISHA -> Color(0xFF062219) to Color(0xFF0D4632)
+        null -> Color(0xFF127050) to Color(0xFF0A4430)
     }
     return Brush.linearGradient(listOf(top, bottom))
 }
@@ -91,10 +91,10 @@ internal fun OrnamentDivider(modifier: Modifier = Modifier, color: Color = Mater
 
 /** ألوان بلاطات الأبواب الكبيرة: من ألوان مَحيّاي نفسها (الأخضر والذهبي) مع درجتين مساندتين. */
 internal enum class TileTone(val top: Color, val bottom: Color) {
-    GREEN(Color(0xFF2A7A61), Color(0xFF123F33)),
-    NIGHT(Color(0xFF2B4A63), Color(0xFF14263A)),
-    GOLD(Color(0xFFC79A48), Color(0xFF7D5A1E)),
-    TEAL(Color(0xFF2F7F86), Color(0xFF15474D)),
+    GREEN(Color(0xFF127050), Color(0xFF073323)),
+    NIGHT(Color(0xFF0F4A3D), Color(0xFF051F18)),
+    GOLD(Color(0xFFC08A2E), Color(0xFF70490C)),
+    TEAL(Color(0xFF4A9A5E), Color(0xFF1C5A34)),
 }
 
 /**

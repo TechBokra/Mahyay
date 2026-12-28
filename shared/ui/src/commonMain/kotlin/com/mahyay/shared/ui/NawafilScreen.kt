@@ -64,15 +64,18 @@ import org.jetbrains.compose.resources.StringResource
 
 internal const val PREF_NAWAFIL_LOG = "tracking.nawafil"
 
-/** محتوى nawafil_items من 1.3.1 (يُقرأ مرة). */
+/** النوافل (تُقرأ مرة). أدلتها من الملف المضمّن المراجَع بالكتاب والرقم. */
 internal object NawafilCache {
     var content: NawafilContent? = null
 
     @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
     /** آخر نسخة جُلبت من لوحة الإدارة إن كانت صالحة، وإلا الملف المضمّن. */
     suspend fun load(platform: MahyayPlatform? = null): NawafilContent = content ?: run {
-        val remote = platform?.readPref(PREF_REMOTE_NAWAFIL)?.let { r -> runCatching { NawafilContent.parse(r) }.getOrNull()?.takeIf { it.items.isNotEmpty() } }
-        (remote ?: NawafilContent.parse(Res.readBytes("files/nawafil/nawafil-1.3.1.json").decodeToString())).also { content = it }
+        val bundled = Res.readBytes("files/nawafil/nawafil.json").decodeToString()
+        val remote = platform?.readPref(PREF_REMOTE_NAWAFIL)?.let { r ->
+            runCatching { NawafilContent.parse(com.mahyay.core.domain.tracking.FirestoreRest.withReviewedEvidence(bundled, r)) }.getOrNull()?.takeIf { it.items.isNotEmpty() }
+        }
+        (remote ?: NawafilContent.parse(bundled)).also { content = it }
     }
 }
 

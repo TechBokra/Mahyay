@@ -55,7 +55,7 @@ fun HadithCollectionScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var items by remember { mutableStateOf<List<HadithCollection.Item>>(emptyList()) }
     LaunchedEffect(Unit) {
         suspend fun f(p: String) = runCatching { Res.readBytes("files/$p").decodeToString() }.getOrNull()
-        items = HadithCollection.collect(f("prayers/sunan-1.3.1.json"), f("nawafil/nawafil-1.3.1.json"), f(APPROVED_OCCASIONS.removePrefix("files/")), f("adhkar/adhkar.json"))
+        items = HadithCollection.collect(f("prayers/sunan.json"), f("nawafil/nawafil.json"), f(APPROVED_OCCASIONS.removePrefix("files/")), f("adhkar/adhkar.json"))
     }
     var query by remember { mutableStateOf("") }
     var origin by remember { mutableStateOf<Origin?>(null) }

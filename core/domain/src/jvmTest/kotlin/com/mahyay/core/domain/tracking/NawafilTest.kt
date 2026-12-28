@@ -22,7 +22,7 @@ class NawafilTest {
     }
 
     @Test fun bundledContent() {
-        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/nawafil/nawafil-1.3.1.json").readText()
+        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/nawafil/nawafil.json").readText()
         val c = NawafilContent.parse(raw)
         assertEquals(14, c.items.size)
         assertEquals(7, c.byType(NawafilType.PRAYER).size)

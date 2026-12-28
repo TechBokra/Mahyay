@@ -18,8 +18,16 @@ data class AdhkarEntry(
     val text: SourcedText,
     val repetitions: Int,
     val audio: String? = null,
-    /** تخريج الذكر أو فضله كما ورد في مصدره، يُعرض تحت النص. */
+    /** لفظ الحديث أو فضل الذكر كما في مصدره، يُعرض عند الطلب. */
     val note: String? = null,
+    /** عنوان الموضع («دعاء دخول المسجد»)، لأبواب الأذكار المتفرقة. */
+    val title: String? = null,
+    /** التخريج: الكتاب ورقم الحديث. لا يظهر ذكر من السنة بدونه. */
+    val takhrij: String? = null,
+    val grade: String? = null,
+    val narrator: String? = null,
+    /** سبب إيقاف الذكر (بلا مرجع كافٍ مثلاً). الموقوف يراه المدير في اللوحة ولا يظهر في التطبيق. */
+    val hidden: String? = null,
 )
 
 enum class AdhkarSection { MORNING, EVENING, SLEEP, AFTER_PRAYER, WAKING }
@@ -30,8 +38,17 @@ class AdhkarCatalog private constructor(
     val entries: List<AdhkarEntry>,
     val sections: Map<AdhkarSection, List<String>>,
 ) {
+    private fun visible(): AdhkarCatalog {
+        val shown = entries.filter { it.hidden == null }
+        shown.forEach { require(it.takhrij != null) { "بلا تخريج: ${it.id}" } }
+        val used = shown.map { it.chapterNumber }.toSet()
+        require(shown.isNotEmpty())
+        return AdhkarCatalog(chapters.filter { it.number in used }, shown, sections)
+    }
+
     companion object {
-        fun forDisplay(json: String): AdhkarCatalog = checked(json, SourceRegistry.load())
+        /** ما يُعرض في التطبيق: المصادر مسموحة، والموقوف مستبعد، ولا باب فارغ. */
+        fun forDisplay(json: String): AdhkarCatalog = checked(json, SourceRegistry.load()).visible()
 
         internal fun checked(json: String, registry: SourceRegistry): AdhkarCatalog {
             val catalog = parse(json)
@@ -39,6 +56,10 @@ class AdhkarCatalog private constructor(
             require(guard.violations(catalog.entries.map { it.text }).isEmpty())
             return catalog
         }
+
+        /** ما نشره المدير من لوحة الويب، أو null إن كان فارغاً أو غير صالح (فيبقى المضمّن). */
+        fun forDisplayOrNull(json: String?): AdhkarCatalog? =
+            json?.takeIf { it.isNotBlank() }?.let { runCatching { forDisplay(it) }.getOrNull() }
 
         internal fun parse(json: String): AdhkarCatalog {
             val data = Json.parseToJsonElement(json).record("chapters", "entries", "sections")
@@ -51,7 +72,7 @@ class AdhkarCatalog private constructor(
             require(chapters.isNotEmpty() && chapters.size == chapterIds.size && numbers.size == chapters.size)
 
             val entries = data.array("entries").map {
-                val row = it.record("id", "chapterNumber", "order", "text", "repetitions", optional = setOf("audio", "note"))
+                val row = it.record("id", "chapterNumber", "order", "text", "repetitions", optional = setOf("audio", "note", "title", "takhrij", "grade", "narrator", "hidden"))
                 val text = row.getValue("text").record("text", "sourceId", "reference")
                 AdhkarEntry(
                     id = row.identifier(),
@@ -59,11 +80,16 @@ class AdhkarCatalog private constructor(
                     order = row.positive("order"),
                     text = SourcedText(text.requiredString("text"), text.requiredString("sourceId"), text.requiredString("reference")),
                     repetitions = row.positive("repetitions"),
-                    audio = if (row["audio"] == null || row["audio"] == JsonNull) null else row.requiredString("audio"),
-                    note = if (row["note"] == null || row["note"] == JsonNull) null else row.requiredString("note"),
+                    audio = row.optional("audio"),
+                    note = row.optional("note"),
+                    title = row.optional("title"),
+                    takhrij = row.optional("takhrij"),
+                    grade = row.optional("grade"),
+                    narrator = row.optional("narrator"),
+                    hidden = row.optional("hidden"),
                 )
             }.sortedWith(compareBy(AdhkarEntry::chapterNumber, AdhkarEntry::order))
-            require(entries.map { it.chapterNumber }.toSet() == numbers)
+            require(numbers.containsAll(entries.map { it.chapterNumber }))
             require(entries.distinctBy { it.id }.size == entries.size)
             require(entries.distinctBy { it.chapterNumber to it.order }.size == entries.size)
 
@@ -79,6 +105,9 @@ class AdhkarCatalog private constructor(
             }
             return AdhkarCatalog(chapters, entries, groups)
         }
+
+        private fun JsonObject.optional(key: String): String? =
+            if (this[key] == null || this[key] == JsonNull) null else requiredString(key)
 
         private fun JsonElement.record(vararg fields: String, optional: Set<String> = emptySet()): JsonObject {
             require(this is JsonObject)

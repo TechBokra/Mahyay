@@ -69,7 +69,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         // مكدس الرجوع بين الشاشات الفرعية (مفصول بفاصلة ليُحفظ مع rememberSaveable).
         var parent by rememberSaveable { mutableStateOf("") }
         val tick = platform.rememberResumeTick()
-        LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform); refreshOccasions(platform) }
+        LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform); refreshAdhkar(platform); refreshOccasions(platform) }
         val accountUser by platform.account.user.collectAsState()
         LaunchedEffect(accountUser?.uid) { if (accountUser != null) { syncLocalToAccount(platform); refreshOccasions(platform, force = true) } }
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.

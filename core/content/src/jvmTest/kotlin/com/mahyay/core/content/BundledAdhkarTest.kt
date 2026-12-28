@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** الأذكار المضمّنة في الواجهة: من 1.3.1 (Tech Bokra) والقرآن منها بنص Tanzil حرفياً. */
+/** الأذكار المضمّنة: كل ذكر معروض له تخريج بكتاب ورقم، والقرآن بنص Tanzil حرفياً. */
 class BundledAdhkarTest {
     private val repo = File(System.getProperty("repository.content")).parentFile
     private val catalog = AdhkarCatalog.forDisplay(
@@ -14,14 +14,35 @@ class BundledAdhkarTest {
 
     @Test
     fun everySectionHasEntriesAndAllSourcesAreAllowed() {
-        assertEquals(97, catalog.entries.size)
+        assertEquals(89, catalog.entries.size) // والموقوف 8: في الملف بسببه، ولا يُعرض
         AdhkarSection.entries.forEach { section ->
             val chapters = catalog.sections.getValue(section)
             assertTrue(section.name, chapters.isNotEmpty())
             val numbers = catalog.chapters.filter { it.id in chapters }.map { it.number }.toSet()
             assertTrue(section.name, catalog.entries.any { it.chapterNumber in numbers })
         }
-        assertEquals(setOf("tanzil", "mahyay-1.3.1"), catalog.entries.map { it.text.sourceId }.toSet())
+        assertEquals(setOf("tanzil", "sunnah-books"), catalog.entries.map { it.text.sourceId }.toSet())
+    }
+
+    @Test
+    fun everyShownEntryNamesABookAndANumber() {
+        val number = Regex("[٠-٩]+")
+        catalog.entries.forEach { e -> assertTrue("${e.id}: ${e.takhrij}", number.containsMatchIn(e.takhrij.orEmpty())) }
+        assertTrue(catalog.entries.none { it.hidden != null })
+        // الأذكار المتفرقة لكل منها عنوان موضعه منفصلاً عن نص الذكر.
+        val general = catalog.chapters.first { it.id == "general" }.number
+        catalog.entries.filter { it.chapterNumber == general }.forEach { e ->
+            assertTrue(e.id, !e.title.isNullOrBlank() && !e.text.text.contains(e.title!!))
+        }
+    }
+
+    @Test
+    fun anUnsourcedOrBrokenRemoteCatalogIsRejected() {
+        val raw = repo.resolve("shared/ui/src/commonMain/composeResources/files/adhkar/adhkar.json").readText()
+        assertEquals(89, AdhkarCatalog.forDisplayOrNull(raw)!!.entries.size)
+        assertEquals(null, AdhkarCatalog.forDisplayOrNull(raw.replaceFirst(Regex("\"takhrij\": \"[^\"]+\",\\s*"), "")))
+        assertEquals(null, AdhkarCatalog.forDisplayOrNull(""))
+        assertEquals(null, AdhkarCatalog.forDisplayOrNull("{oops"))
     }
 
     @Test

@@ -71,6 +71,7 @@ fun SettingsHubScreen(
                     MoreRow(Res.drawable.ic_settings, stringResource(Res.string.more_reminders), stringResource(Res.string.more_reminders_body), gold = true, onClick = onOpenReminders)
                     ThemeRow(platform)
                     HijriOffsetRow(platform)
+                    WhoRow(platform)
                 }
             }
         }

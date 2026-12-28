@@ -40,8 +40,17 @@ import com.mahyay.core.domain.account.UserProfile
 import com.mahyay.core.domain.khatma.KhatmaStore
 import com.mahyay.core.domain.tracking.DayStat
 import com.mahyay.core.domain.tracking.LocalPrayerLog
+import com.mahyay.core.domain.tracking.LocalQuranLog
 import com.mahyay.core.domain.tracking.Statistics
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.stats_quran_empty
+import com.mahyay.shared.ui.res.stats_quran_hifz
+import com.mahyay.shared.ui.res.stats_quran_khatma
+import com.mahyay.shared.ui.res.stats_quran_days
+import com.mahyay.shared.ui.res.stats_quran_range
+import com.mahyay.shared.ui.res.stats_quran_today
+import com.mahyay.shared.ui.res.stats_quran_title
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.stats_active_days
 import com.mahyay.shared.ui.res.stats_chart_pages
@@ -49,7 +58,6 @@ import com.mahyay.shared.ui.res.stats_chart_prayers
 import com.mahyay.shared.ui.res.stats_day_bar
 import com.mahyay.shared.ui.res.stats_guest_note
 import com.mahyay.shared.ui.res.stats_on_time
-import com.mahyay.shared.ui.res.stats_pages
 import com.mahyay.shared.ui.res.stats_points_month
 import com.mahyay.shared.ui.res.stats_points_total
 import com.mahyay.shared.ui.res.stats_prayers_done
@@ -62,7 +70,10 @@ import kotlinx.datetime.LocalDate
 /** سجلات الضيف على الجهاز، مدموجة مع الحساب إن وُجد (الحساب يغلب في اليوم والصلاة نفسها). */
 private fun merged(platform: MahyayPlatform, profile: UserProfile?): Pair<Map<LocalDate, Map<String, String>>, Map<LocalDate, List<Int>>> {
     val localPrayers = LocalPrayerLog.decode(platform.readPref(PREF_PRAYER_LOG)).days
-    val localQuran = KhatmaStore.decode(platform.readPref(PREF_KHATMA))?.log.orEmpty()
+    // القراءة من مصدرين على الجهاز: خطة الختمة، وصفحات المصحف التي بقيت مفتوحة أو سُجّلت يدوياً.
+    val khatmaLog = KhatmaStore.decode(platform.readPref(PREF_KHATMA))?.log.orEmpty()
+    val mushafLog = LocalQuranLog.decode(platform.readPref(PREF_QURAN_LOG)).days
+    val localQuran = (khatmaLog.keys + mushafLog.keys).associateWith { d -> (khatmaLog[d].orEmpty() + mushafLog[d].orEmpty()).distinct() }
     if (profile == null) return localPrayers to localQuran
     val prayers = (localPrayers.keys + profile.dailyPrayers.keys).associateWith { d -> localPrayers[d].orEmpty() + profile.dailyPrayers[d].orEmpty() }
     val quran = (localQuran.keys + profile.dailyQuran.keys).associateWith { d -> (localQuran[d].orEmpty() + profile.dailyQuran[d].orEmpty()).distinct() }
@@ -114,15 +125,54 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(Res.string.stats_prayers_done, summary.prayersDone), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(Res.string.stats_on_time, summary.onTimeRate))
-                        Text(stringResource(Res.string.stats_pages, summary.pagesRead))
                         Text(stringResource(Res.string.stats_active_days, summary.activeDays, range))
                     }
                 }
+                QuranStatsCard(platform, today, summary)
                 BarChart(stringResource(Res.string.stats_chart_prayers), summary.days, max = 5) { it.prayersDone }
                 BarChart(stringResource(Res.string.stats_chart_pages), summary.days, max = summary.days.maxOf { it.pages }.coerceAtLeast(1)) { it.pages }
                 if (user == null) Text(stringResource(Res.string.stats_guest_note), style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+}
+
+/** «القرآن الكريم» في الإحصائيات: القراءة اليوم وفي المدة، والختمة، والحفظ. */
+@Composable
+private fun QuranStatsCard(platform: MahyayPlatform, today: LocalDate, summary: com.mahyay.core.domain.tracking.StatsSummary) {
+    val khatma = remember { loadKhatma(platform) }
+    val memorized = remember { loadHifz(platform, com.mahyay.core.domain.hifz.HifzEngine(com.mahyay.core.domain.hifz.MadinahIndex, platform.hijriCalendar), today)?.memories?.size }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Res.drawable.ic_book, true)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 12.dp))
+            CardTitle(stringResource(Res.string.stats_quran_title))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuranFigure(ar(summary.days.last().pages), stringResource(Res.string.stats_quran_today), Modifier.weight(1f))
+            QuranFigure(ar(summary.pagesRead), stringResource(Res.string.stats_quran_range, ar(summary.days.size)), Modifier.weight(1f))
+            QuranFigure(ar(summary.days.count { it.pages > 0 }), stringResource(Res.string.stats_quran_days), Modifier.weight(1f))
+        }
+        if (khatma != null) {
+            val read = com.mahyay.core.domain.khatma.Khatma.readTotal(khatma).coerceAtMost(khatma.totalPages)
+            Text(stringResource(Res.string.stats_quran_khatma, ar(read), ar(khatma.totalPages)), style = MaterialTheme.typography.bodyMedium)
+            ProgressBar(read.toFloat() / khatma.totalPages)
+        }
+        if (memorized != null) Text(stringResource(Res.string.stats_quran_hifz, ar(memorized)), style = MaterialTheme.typography.bodyMedium)
+        if (khatma == null && memorized == null && summary.pagesRead == 0) {
+            Text(stringResource(Res.string.stats_quran_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun QuranFigure(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp)).padding(vertical = 12.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

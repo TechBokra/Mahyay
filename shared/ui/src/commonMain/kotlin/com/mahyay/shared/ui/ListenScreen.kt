@@ -44,6 +44,11 @@ import com.mahyay.core.content.Moshaf
 import com.mahyay.core.content.Mp3Quran
 import com.mahyay.core.content.Reciter
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.listen_delete
+import com.mahyay.shared.ui.res.listen_saved
+import com.mahyay.shared.ui.res.listen_downloading
+import com.mahyay.shared.ui.res.listen_download
+import com.mahyay.shared.ui.res.listen_offline_hint
 import com.mahyay.shared.ui.res.ic_headphones
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.listen_after_end
@@ -71,6 +76,8 @@ import com.mahyay.shared.ui.res.surah_number_name
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringArrayResource
+
+private const val PREF_RECITERS = "listen.reciters"
 
 enum class AfterEnd { STOP, NEXT, REPEAT }
 
@@ -107,11 +114,15 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
         if (reciters != null) return@LaunchedEffect
         failed = false
         try {
-            val list = Mp3Quran.parseReciters(platform.fetchText(Mp3Quran.RECITERS_URL))
+            val raw = platform.fetchText(Mp3Quran.RECITERS_URL)
+            val list = Mp3Quran.parseReciters(raw)
+            // القائمة تُحفظ ليُفتح القارئ والسور المنزّلة بلا إنترنت.
+            if (audio.offline != null && list.isNotEmpty()) platform.writePref(PREF_RECITERS, raw)
             ReciterCache.reciters = list
             reciters = list
         } catch (e: Exception) {
-            failed = true
+            reciters = platform.readPref(PREF_RECITERS)?.takeIf { it.isNotBlank() }?.let { runCatching { Mp3Quran.parseReciters(it) }.getOrNull() }
+            failed = reciters == null
         }
     }
 
@@ -226,6 +237,13 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                         modifier = Modifier.padding(vertical = 4.dp),
                     )
                     val surahs = moshaf?.surahs.orEmpty()
+                    val offline = audio.offline
+                    val saved by (offline?.saved ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyMap()) }).collectAsState()
+                    LaunchedEffect(moshaf?.id) { moshaf?.let { m -> offline?.check(m.surahs.map { m.audioUrl(it) }) } }
+                    if (offline != null) Text(
+                        stringResource(Res.string.listen_offline_hint),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(surahs, key = { it }) { n ->
                             val selected = n == current
@@ -253,6 +271,7 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
                                 )
+                                if (offline != null && moshaf != null) SaveButton(offline, moshaf.audioUrl(n), saved[moshaf.audioUrl(n)])
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         }
@@ -260,6 +279,26 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 }
             }
         }
+    }
+}
+
+/** تنزيل ← نسبة التقدّم ← محفوظة (واللمس بعدها يسأل عن الحذف بلمسة ثانية). */
+@Composable
+private fun SaveButton(offline: OfflineAudio, url: String, progress: Float?) {
+    var confirm by remember(url, progress) { mutableStateOf(false) }
+    TextButton(
+        enabled = progress == null || progress >= 1f,
+        onClick = { if (progress == null) offline.download(url) else if (confirm) offline.delete(url) else confirm = true },
+    ) {
+        Text(
+            when {
+                progress == null -> stringResource(Res.string.listen_download)
+                progress < 1f -> stringResource(Res.string.listen_downloading, ar((progress * 100).toInt()))
+                confirm -> stringResource(Res.string.listen_delete)
+                else -> stringResource(Res.string.listen_saved)
+            },
+            color = if (confirm) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.mahyay_logo
+import com.mahyay.shared.ui.res.logo_description
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.ic_chevron_back
 import com.mahyay.shared.ui.res.count_and
@@ -243,4 +245,17 @@ internal fun BackPill(onClick: () -> Unit) {
             Text(stringResource(Res.string.back), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
     }
+}
+
+
+/** شعار مَحيّاي كما هو. على الخلفية الداكنة فوق مربع أبيض، لأن المئذنة نفسها خضراء غامقة. */
+@Composable
+internal fun MahyayLogo(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val dark = LocalDarkTheme.current
+    androidx.compose.foundation.Image(
+        org.jetbrains.compose.resources.painterResource(Res.drawable.mahyay_logo),
+        contentDescription = stringResource(Res.string.logo_description),
+        modifier = modifier.size(size)
+            .then(if (dark) Modifier.background(Color.White, RoundedCornerShape(size * 0.26f)).padding(size * 0.06f) else Modifier),
+    )
 }

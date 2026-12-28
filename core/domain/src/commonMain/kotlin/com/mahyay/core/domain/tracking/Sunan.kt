@@ -37,7 +37,7 @@ class SunanContent private constructor(private val sunan: Map<String, List<Sunna
     val all: List<Sunnah> get() = sunan.values.flatten()
 
     companion object {
-        /** files/prayers/sunan-1.3.1.json: {"sunan":{صلاة:{pre|post:{rakats,rewardPoints,description}}},"fadl":{صلاة:نص}} */
+        /** files/prayers/sunan.json: {"sunan":{صلاة:{pre|post:{rakats,rewardPoints,description}}},"fadl":{صلاة:نص}} */
         fun parse(raw: String): SunanContent {
             val root = Json.parseToJsonElement(raw).jsonObject
             val sunan = root.getValue("sunan").jsonObject.mapValues { (prayer, types) ->

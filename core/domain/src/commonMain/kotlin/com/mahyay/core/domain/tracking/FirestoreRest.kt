@@ -34,6 +34,32 @@ object FirestoreRest {
         return JsonNull
     }
 
+    /** كتالوج الأذكار الذي ينشره المدير من لوحة الويب: مستند واحد فيه الملف كله (قراءة واحدة لكل فحص). */
+    const val ADHKAR_URL = "$BASE/azkar/v2_catalog"
+
+    /** حقل json من مستند الكتالوج، أو null. */
+    fun adhkarCatalog(rawDoc: String): String? = runCatching {
+        (fields(kotlinx.serialization.json.Json.parseToJsonElement(rawDoc).jsonObject)["json"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    }.getOrNull()
+
+    /**
+     * دليل النافلة المعروفة من الملف المضمّن (مراجَع بكتاب ورقم)، لا من مجموعة 1.3.1.
+     * وما أُضيف بعدها لا يدخل إلا إن ذكر دليله رقماً.
+     */
+    fun withReviewedEvidence(bundled: String, remote: String): String {
+        val parse = { s: String -> kotlinx.serialization.json.Json.parseToJsonElement(s).jsonArray.map { it.jsonObject } }
+        val known = parse(bundled).associateBy { it["id"]?.jsonPrimitive?.content }
+        return JsonArray(parse(remote).mapNotNull { r ->
+            val evidence = (r["evidence"] as? JsonPrimitive)?.content.orEmpty()
+            val local = known[r["id"]?.jsonPrimitive?.content]
+            when {
+                local != null -> JsonObject(r + listOf("evidence", "exampleText").mapNotNull { k -> local[k]?.let { k to it } })
+                evidence.any { it.isDigit() } -> r
+                else -> null
+            }
+        }).toString()
+    }
+
     private fun fields(doc: JsonObject): JsonObject = JsonObject((doc["fields"] as? JsonObject).orEmpty().mapValues { plain(it.value) })
 
     /** رد قائمة nawafil_items ← مصفوفة الملف المضمّن (مع id). يُزال الرمز النقطي الدخيل U+F0B7 كما في الملف المضمّن. */
@@ -87,9 +113,10 @@ object FirestoreRest {
                 if (types.isNotEmpty()) put(p, types)
             }
         }
-        val fadl = (pt["fadlAlSalah"] as? JsonObject)?.let { fa ->
-            JsonObject(fa.mapNotNull { (k, v) -> (v as? JsonObject)?.get("text")?.let { k to it } }.toMap())
-        } ?: b["fadl"] ?: JsonObject(emptyMap())
+        // فضل الصلاة: المضمّن مراجَع برقم الحديث فيغلب، والبعيد يكمل ما ليس فيه.
+        val remoteFadl = (pt["fadlAlSalah"] as? JsonObject).orEmpty()
+            .mapNotNull { (k, v) -> (v as? JsonObject)?.get("text")?.let { k to it } }.toMap()
+        val fadl = JsonObject(remoteFadl + (b["fadl"] as? JsonObject).orEmpty())
         return buildJsonObject { put("sunan", sunan); put("fadl", fadl) }.toString()
     }
 

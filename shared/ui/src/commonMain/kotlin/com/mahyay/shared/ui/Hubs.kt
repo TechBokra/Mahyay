@@ -319,6 +319,9 @@ fun MoreHub(
     onOpenReport: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
+    var qadaShown by remember { mutableStateOf(qadaVisible(platform)) }
+    // يُسأل هنا مرة واحدة؛ بعد الاختيار يبقى في «حسابي والإعدادات».
+    val whoSet = remember { whoChosen(platform) }
     PageColumn {
         HubTitle(stringResource(Res.string.hub_more_title), stringResource(Res.string.hub_more_subtitle))
         // الحساب وإعدادات التطبيق في صف واحد، وتفاصيلها في شاشة «حسابي والإعدادات».
@@ -331,7 +334,8 @@ fun MoreHub(
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
             MoreRow(Res.drawable.ic_calendar, stringResource(Res.string.tile_calendar), stringResource(Res.string.tile_calendar_body), gold = true, onClick = onOpenCalendar)
-            MoreRow(Res.drawable.ic_moon, stringResource(Res.string.more_qada), stringResource(Res.string.more_qada_body), onClick = onOpenQada)
+            if (qadaShown) MoreRow(Res.drawable.ic_moon, stringResource(Res.string.more_qada), stringResource(Res.string.more_qada_body), onClick = onOpenQada)
+            if (!whoSet) WhoRow(platform) { qadaShown = qadaVisible(platform) }
             MoreRow(Res.drawable.ic_book, stringResource(Res.string.more_hadith), stringResource(Res.string.more_hadith_body), onClick = onOpenHadith)
         }
         MoreSection(stringResource(Res.string.more_section_about)) {

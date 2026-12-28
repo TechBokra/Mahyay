@@ -69,10 +69,7 @@ fun DeveloperMessageScreen(onBack: () -> Unit, modifier: Modifier = Modifier, on
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Image(
-                    painterResource(Res.drawable.mahyay_logo), stringResource(Res.string.logo_description),
-                    contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)),
-                )
+                MahyayLogo(120.dp)
                 Text(stringResource(Res.string.app_name), fontFamily = amiri, fontSize = 34.sp, color = scheme.primary)
                 Surface(shape = RoundedCornerShape(50), color = scheme.tertiary.copy(alpha = 0.15f)) {
                     Text(stringResource(Res.string.dev_message_waqf), style = MaterialTheme.typography.labelLarge, color = scheme.tertiary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))

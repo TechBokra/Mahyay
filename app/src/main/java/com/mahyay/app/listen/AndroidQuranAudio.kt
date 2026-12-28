@@ -29,6 +29,7 @@ class AndroidQuranAudio(context: Context) : QuranAudio {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(AudioState())
     override val state: StateFlow<AudioState> = _state
+    override val offline by lazy { OfflineSurahs.get(app) }
     private var controller: MediaController? = null
     private var pending: ((MediaController) -> Unit)? = null
     private var ticker: Job? = null
