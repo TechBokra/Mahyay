@@ -5,8 +5,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, deleteDoc, deleteField,
-  serverTimestamp, Timestamp, query, orderBy, limit,
+  serverTimestamp, Timestamp, query, orderBy, limit, runTransaction,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+import * as Adhkar from "./adhkar.js";
 
 const cfg = window.MAHYAY_FIREBASE || {};
 const $ = (id) => document.getElementById(id);
@@ -58,7 +60,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ---------- الأقسام ----------
-const loaders = { stats: loadStats, push: loadPush, occasions: loadOccasions, users: loadUsers, deletions: loadDeletions, feedback: loadFeedback };
+const loaders = { stats: loadStats, push: loadPush, adhkar: loadAdhkar, occasions: loadOccasions, users: loadUsers, deletions: loadDeletions, feedback: loadFeedback };
 $("tabs").onclick = (e) => { const b = e.target.closest("button[data-tab]"); if (b) openTab(b.dataset.tab); };
 function openTab(name) {
   for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("active", b.dataset.tab === name);
@@ -152,6 +154,100 @@ async function loadPush(sec) {
     const r = rows.find((x) => x.id === id);
     if (e.target.dataset.edit) edit(r);
     else confirmDo(`حذف «${r.title}»؟`, async () => { await deleteDoc(doc(db, "admin_push_schedule", id)); toast("حُذف"); openTab("push"); });
+  };
+}
+
+// ---------- الأذكار ----------
+// الكتالوج كله في مستند واحد (azkar/v2_catalog) يقرؤه التطبيق 2.0 مرة كل ٦ ساعات. أذكار 1.3.1 لا تُمس.
+const CATALOG = () => doc(db, "azkar", "v2_catalog");
+const adhkarView = { chapter: 1, term: "", stopped: false };
+async function loadAdhkar(sec) {
+  const snap = await getDoc(CATALOG());
+  const published = snap.exists();
+  let rev = published ? snap.data().rev || 0 : 0;
+  let cat = published ? JSON.parse(snap.data().json)
+    : await (await fetch("../composeResources/com.mahyay.shared.ui.res/files/adhkar/adhkar.json", { cache: "no-cache" })).json();
+
+  // الحفظ ينشر فوراً. rev يمنع أن يكتب مديران فوق بعضهما، والنسخة السابقة تُحفظ للتراجع.
+  async function publish(next, msg) {
+    const bad = Adhkar.problem(next);
+    if (bad) throw new Error(bad);
+    await runTransaction(db, async (tx) => {
+      const cur = await tx.get(CATALOG());
+      if ((cur.exists() ? cur.data().rev || 0 : 0) !== rev) throw new Error("عدّلها مدير آخر الآن. حدّث الصفحة ثم أعد التعديل");
+      if (cur.exists()) tx.set(doc(db, "azkar", "v2_previous"), cur.data());
+      tx.set(CATALOG(), { json: JSON.stringify(next), rev: rev + 1, count: next.entries.filter((e) => !e.hidden).length, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
+    });
+    rev += 1; cat = next; toast(msg); render();
+  }
+  const quiet = (p) => p.catch((e) => toast("تعذّر: " + (e.code || e.message)));
+
+  function render() {
+    const stoppedCount = cat.entries.filter((e) => e.hidden).length;
+    const t = adhkarView.term.trim();
+    const plain = (s) => (s || "").replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "").replace(/[أإآٱ]/g, "ا");
+    const rows = cat.entries.filter((e) => adhkarView.stopped ? e.hidden : t ? plain([e.title, e.text.text, e.takhrij, e.note].join(" ")).includes(plain(t)) : e.chapterNumber === adhkarView.chapter);
+    const ordered = !adhkarView.stopped && !t;
+    const chapterName = (n) => cat.chapters.find((c) => c.number === n)?.title || "";
+    $("adhkarBody").innerHTML = `
+      <div class="chips">${cat.chapters.map((c) => `<button class="chip ${ordered && c.number === adhkarView.chapter ? "active" : ""}" data-chapter="${c.number}">${esc(c.title)} <small>${ar(cat.entries.filter((e) => e.chapterNumber === c.number && !e.hidden).length)}</small></button>`).join("")}
+        <button class="chip warn ${adhkarView.stopped ? "active" : ""}" data-stopped="1">موقوفة <small>${ar(stoppedCount)}</small></button></div>
+      ${ordered ? `<div class="row" style="margin-bottom:10px"><button class="btn small" data-chapter-edit="${adhkarView.chapter}">تعديل اسم الباب</button><button class="btn small danger" data-chapter-del="${adhkarView.chapter}">حذف الباب</button></div>` : ""}
+      ${rows.map((e) => `<article class="dhikr ${e.hidden ? "stopped" : ""}">
+        ${ordered ? `<div class="order"><button data-up="${e.id}" aria-label="لأعلى">▲</button><b>${ar(e.order)}</b><button data-down="${e.id}" aria-label="لأسفل">▼</button></div>` : ""}
+        <div class="body">
+          ${e.title ? `<b>${esc(e.title)}</b>` : ""}${ordered ? "" : `<span class="muted">${esc(chapterName(e.chapterNumber))}</span>`}
+          <div class="text ${e.text.sourceId === "tanzil" ? "quran" : ""}">${esc(e.text.text)}</div>
+          <div><span class="pill on">العدد: ${ar(e.repetitions)}</span> ${e.text.sourceId === "tanzil" ? '<span class="pill">قرآن: نص المصحف</span>' : ""}</div>
+          <div class="muted">التخريج: ${esc(e.takhrij || "—")}${e.narrator ? " — الراوي: " + esc(e.narrator) : ""}${e.grade ? " — " + esc(e.grade) : ""}</div>
+          ${e.hidden ? `<div class="error">موقوف: ${esc(e.hidden)}</div>` : ""}
+        </div>
+        <div class="acts"><button class="btn small" data-edit="${e.id}">تعديل</button><button class="btn small danger" data-del="${e.id}">حذف</button></div>
+      </article>`).join("") || '<p class="muted">لا أذكار هنا.</p>'}`;
+  }
+
+  const edit = (e) => form(e ? "تعديل الذكر" : "ذكر جديد", [
+    { key: "chapterNumber", label: "الباب", type: "select", options: cat.chapters.map((c) => [c.number, c.title]), value: e?.chapterNumber || adhkarView.chapter },
+    { key: "title", label: "العنوان (اختياري، مثل: دعاء دخول المسجد)", value: e?.title },
+    ...(e?.text.sourceId === "tanzil" ? [] : [{ key: "text", label: "نص الذكر (منقول حرفياً من مصدره)", type: "textarea", value: e?.text.text, required: true }]),
+    { key: "takhrij", label: "التخريج: الكتاب ورقم الحديث (مثل: مسلم (٢٧٢٣)، وأبو داود (٥٠٧١))", value: e?.takhrij },
+    { key: "narrator", label: "الراوي", value: e?.narrator },
+    { key: "grade", label: "الحكم (مثل: صحّحه الألباني). لا يلزم للبخاري ومسلم", value: e?.grade },
+    { key: "repetitions", label: "العدد", type: "number", min: 1, maxNum: 1000, value: e?.repetitions || 1, required: true },
+    { key: "order", label: "الترتيب داخل الباب (فارغ = في الآخر)", type: "number", min: 1, maxNum: 500, value: e?.order || "" },
+    { key: "note", label: "لفظ الحديث أو فضله (اختياري)", type: "textarea", value: e?.note },
+    { key: "stopped", label: "إيقاف ظهوره في التطبيق", type: "checkbox", value: !!e?.hidden },
+    { key: "hidden", label: "سبب الإيقاف", value: e?.hidden },
+  ], async (v) => {
+    await publish(Adhkar.saveEntry(cat, e?.id, v), "حُفظ ونُشر");
+  });
+
+  sec.innerHTML = `<div class="toolbar"><div><h2>الأذكار</h2>
+    <p class="muted">كل حفظ يُنشر فوراً، ويصل إلى مَحيّاي 2.0 خلال ٦ ساعات. لا يظهر ذكر بلا تخريج برقم. ${published ? `آخر تعديل: ${fmt(snap.data().updatedAt)}` : "لم تُعدَّل بعد: هذه النسخة المدمجة في التطبيق."}</p></div>
+    <div class="row"><button class="btn" id="chapterAdd">باب جديد</button>${published ? '<button class="btn" id="adhkarUndo">تراجع عن آخر تعديل</button>' : ""}<button class="btn primary" id="dhikrAdd">ذكر جديد</button></div></div>
+    <input id="adhkarSearch" placeholder="بحث في النص أو العنوان أو التخريج" value="${esc(adhkarView.term)}" style="margin-bottom:10px"><div id="adhkarBody"></div>`;
+  render();
+  $("adhkarSearch").oninput = (e) => { adhkarView.term = e.target.value; adhkarView.stopped = false; render(); };
+  $("dhikrAdd").onclick = () => edit(null);
+  const chapterForm = (c) => form(c ? "اسم الباب" : "باب جديد", [{ key: "title", label: "الاسم", value: c?.title, required: true, max: 60 }],
+    (v) => publish(Adhkar.saveChapter(cat, c?.number, v.title), "حُفظ"));
+  $("chapterAdd").onclick = () => chapterForm(null);
+  if ($("adhkarUndo")) $("adhkarUndo").onclick = () => confirmDo("الرجوع إلى النسخة السابقة لآخر تعديل؟", async () => {
+    const prev = await getDoc(doc(db, "azkar", "v2_previous"));
+    if (!prev.exists()) throw new Error("لا نسخة سابقة");
+    await publish(JSON.parse(prev.data().json), "عادت النسخة السابقة");
+  });
+  sec.onclick = (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const d = b.dataset; const find = (id) => cat.entries.find((x) => x.id === id);
+    if (d.chapter) { adhkarView.chapter = Number(d.chapter); adhkarView.stopped = false; adhkarView.term = ""; $("adhkarSearch").value = ""; render(); }
+    else if (d.stopped) { adhkarView.stopped = true; render(); }
+    else if (d.up) quiet(publish(Adhkar.move(cat, d.up, -1), "تغيّر الترتيب"));
+    else if (d.down) quiet(publish(Adhkar.move(cat, d.down, 1), "تغيّر الترتيب"));
+    else if (d.edit) edit(find(d.edit));
+    else if (d.del) confirmDo("حذف هذا الذكر من التطبيق؟ يمكنك «إيقاف ظهوره» بدلاً من الحذف.", () => publish(Adhkar.removeEntry(cat, d.del), "حُذف"));
+    else if (d.chapterEdit) chapterForm(cat.chapters.find((c) => c.number === Number(d.chapterEdit)));
+    else if (d.chapterDel) confirmDo("حذف هذا الباب؟", async () => { const next = Adhkar.removeChapter(cat, Number(d.chapterDel)); adhkarView.chapter = 1; await publish(next, "حُذف الباب"); });
   };
 }
 

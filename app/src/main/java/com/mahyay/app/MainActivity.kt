@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         com.mahyay.app.widget.PrayerWidget.refresh(this)
+        com.mahyay.app.widget.DateWidget.refresh(this)
     }
 
     override fun onNewIntent(intent: Intent) {

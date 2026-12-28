@@ -72,7 +72,7 @@ class GoalsTest {
     /** أسماء الأقسام في المحتوى المنشور فعلاً، لا في الاختبار وحده. */
     @Test
     fun shippedNawafilContainDuhaAndWitr() {
-        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/nawafil/nawafil-1.3.1.json").readText()
+        val raw = java.io.File("../../shared/ui/src/commonMain/composeResources/files/nawafil/nawafil.json").readText()
         val items = NawafilContent.parse(raw).items
         Goal.SYSTEM.filter { it.type != "quran_reading" }.forEach { s -> assertEquals(s.id, 1, items.count { goal(s.type).linksTo(it) }) }
     }

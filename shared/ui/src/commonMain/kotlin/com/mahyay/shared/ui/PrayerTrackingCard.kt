@@ -80,7 +80,7 @@ internal object SunanCache {
     var content: SunanContent? = null
 
     @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
-    suspend fun bundled(): String = Res.readBytes("files/prayers/sunan-1.3.1.json").decodeToString()
+    suspend fun bundled(): String = Res.readBytes("files/prayers/sunan.json").decodeToString()
 
     /** آخر نسخة جُلبت من لوحة الإدارة إن كانت صالحة، وإلا الملف المضمّن. */
     suspend fun load(platform: MahyayPlatform? = null): SunanContent = content ?: run {

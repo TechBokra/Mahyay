@@ -52,8 +52,9 @@ object HadithCollection {
                 .associate { (it["number"] as? JsonPrimitive)?.content to it.str("title").orEmpty() }
             (root["entries"] as? JsonArray).orEmpty().forEach { e ->
                 val o = e as? JsonObject ?: return@forEach
+                if (o.str("hidden") != null) return@forEach
                 val note = o.str("note") ?: return@forEach
-                out += Item(Origin.ADHKAR, chapters[(o["chapterNumber"] as? JsonPrimitive)?.content].orEmpty(), note)
+                out += Item(Origin.ADHKAR, chapters[(o["chapterNumber"] as? JsonPrimitive)?.content].orEmpty(), note, listOfNotNull(o.str("takhrij"), o.str("grade")).joinToString(" — ").ifBlank { null })
             }
         }
         return out.filter { it.text.isNotBlank() && isHadith(it.text) }.distinctBy { it.origin to it.text.trim() }

@@ -155,7 +155,7 @@ fun PrayerScreen(
                 Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f).fillMaxHeight(), onOpenQibla)
                     QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f).fillMaxHeight(), onOpenNawafil)
-                    QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f).fillMaxHeight(), onOpenQada)
+                    if (qadaVisible(platform)) QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f).fillMaxHeight(), onOpenQada)
                     QuickAction(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), true, Modifier.weight(1f).fillMaxHeight(), onOpenHadith)
                 }
                 PrayerTrackingCard(platform, refresh)

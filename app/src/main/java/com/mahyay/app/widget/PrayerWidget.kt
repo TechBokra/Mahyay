@@ -38,14 +38,17 @@ class PrayerWidget : AppWidgetProvider() {
         context.getSystemService(AlarmManager::class.java).cancel(refreshIntent(context))
     }
 
+    private class Row(val prayer: AdhanPrayer, val timeId: Int, val labelId: Int, val cellId: Int)
+
     companion object {
         private const val ACTION_REFRESH = "com.mahyay.app.widget.REFRESH"
+        private const val DARK = 0xFF073323.toInt()
         private val ROWS = listOf(
-            Triple(AdhanPrayer.FAJR, R.id.w_fajr, R.id.w_fajr_label),
-            Triple(AdhanPrayer.DHUHR, R.id.w_dhuhr, R.id.w_dhuhr_label),
-            Triple(AdhanPrayer.ASR, R.id.w_asr, R.id.w_asr_label),
-            Triple(AdhanPrayer.MAGHRIB, R.id.w_maghrib, R.id.w_maghrib_label),
-            Triple(AdhanPrayer.ISHA, R.id.w_isha, R.id.w_isha_label),
+            Row(AdhanPrayer.FAJR, R.id.w_fajr, R.id.w_fajr_label, R.id.w_fajr_cell),
+            Row(AdhanPrayer.DHUHR, R.id.w_dhuhr, R.id.w_dhuhr_label, R.id.w_dhuhr_cell),
+            Row(AdhanPrayer.ASR, R.id.w_asr, R.id.w_asr_label, R.id.w_asr_cell),
+            Row(AdhanPrayer.MAGHRIB, R.id.w_maghrib, R.id.w_maghrib_label, R.id.w_maghrib_cell),
+            Row(AdhanPrayer.ISHA, R.id.w_isha, R.id.w_isha_label, R.id.w_isha_cell),
         )
 
         /** يعيد رسم كل نسخ الويدجت (من التطبيق عند تغيّر الإعدادات، ومن المنبّه عند كل صلاة). */
@@ -73,12 +76,14 @@ class PrayerWidget : AppWidgetProvider() {
                 val minutes = ((next.second.epochSecond - now.epochSecond) / 60).coerceAtLeast(0)
                 views.setTextViewText(R.id.w_next_left, context.getString(R.string.widget_left, remaining(context, minutes)))
             }
-            ROWS.forEach { (prayer, timeId, labelId) ->
-                views.setTextViewText(labelId, prayer.arabicName)
-                views.setTextViewText(timeId, today?.get(prayer)?.let { clock(it, zone, withPeriod = false) } ?: "—")
-                val highlight = next?.first == prayer
-                views.setInt(timeId, "setTextColor", if (highlight) 0xFFE9C46A.toInt() else 0xFFFFFFFF.toInt())
-                views.setInt(labelId, "setTextColor", if (highlight) 0xFFE9C46A.toInt() else 0xCCFFFFFF.toInt())
+            ROWS.forEach { r ->
+                views.setTextViewText(r.labelId, r.prayer.arabicName)
+                views.setTextViewText(r.timeId, today?.get(r.prayer)?.let { clock(it, zone, withPeriod = false) } ?: "—")
+                // الصلاة القادمة في خانة ذهبية كاملة، فتُرى من بعيد.
+                val highlight = next?.first == r.prayer
+                views.setInt(r.cellId, "setBackgroundResource", if (highlight) R.drawable.widget_cell_next else R.drawable.widget_cell)
+                views.setTextColor(r.timeId, if (highlight) DARK else 0xFFFFFFFF.toInt())
+                views.setTextColor(r.labelId, if (highlight) DARK else 0xD9FFFFFF.toInt())
             }
             val open = PendingIntent.getActivity(context, 0, AppIntents.launch(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             views.setOnClickPendingIntent(R.id.w_root, open)
@@ -96,7 +101,7 @@ class PrayerWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
-        private fun arabic(s: String) = s.map { if (it in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[it - '0'] else it }.joinToString("")
+        internal fun arabic(s: String) = s.map { if (it in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[it - '0'] else it }.joinToString("")
 
         private fun clock(t: Instant, zone: ZoneId, withPeriod: Boolean = true): String {
             val lt = t.atZone(zone).toLocalTime()

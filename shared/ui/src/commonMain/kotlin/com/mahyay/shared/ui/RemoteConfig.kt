@@ -50,6 +50,23 @@ internal suspend fun refreshTrackingContent(platform: MahyayPlatform) {
     if (any) platform.writePref(PREF_CONTENT_CHECKED_AT, now.toString())
 }
 
+internal const val PREF_REMOTE_ADHKAR = "content.adhkar"
+private const val PREF_ADHKAR_CHECKED_AT = "content.adhkar.checkedAt"
+
+/** أذكار لوحة الويب: مستند واحد كل 6 ساعات على الأكثر. لا يُحفظ إلا كتالوج صالح لكل ذكر فيه تخريج. */
+internal suspend fun refreshAdhkar(platform: MahyayPlatform) {
+    val now = Clock.System.now().epochSeconds
+    val last = platform.readPref(PREF_ADHKAR_CHECKED_AT)?.toLongOrNull() ?: 0L
+    if (now - last in 0 until CHECK_EVERY_SECONDS) return
+    // قبل أول نشر من اللوحة يعود 404: يُسجَّل الفحص كذلك حتى لا يتكرر مع كل فتح.
+    platform.writePref(PREF_ADHKAR_CHECKED_AT, now.toString())
+    val raw = runCatching { platform.fetchText(com.mahyay.core.domain.tracking.FirestoreRest.ADHKAR_URL) }.getOrNull() ?: return
+    val json = com.mahyay.core.domain.tracking.FirestoreRest.adhkarCatalog(raw) ?: return
+    if (json == platform.readPref(PREF_REMOTE_ADHKAR) || com.mahyay.core.content.AdhkarCatalog.forDisplayOrNull(json) == null) return
+    platform.writePref(PREF_REMOTE_ADHKAR, json)
+    AdhkarData.catalog = null
+}
+
 internal const val PREF_OCCASIONS = "content.occasions"
 private const val PREF_OCCASIONS_CHECKED_AT = "content.occasions.checkedAt"
 private const val OCCASIONS_URL = "${com.mahyay.core.domain.tracking.FirestoreRest.BASE}/occasions?pageSize=300"

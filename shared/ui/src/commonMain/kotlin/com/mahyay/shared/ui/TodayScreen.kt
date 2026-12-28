@@ -256,12 +256,7 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
             Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painterResource(Res.drawable.mahyay_logo),
-                contentDescription = stringResource(Res.string.logo_description),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
-            )
+            MahyayLogo(48.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(

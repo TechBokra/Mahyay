@@ -3,7 +3,7 @@
 // الملفات الكبيرة (.wasm) أسماؤها مُجزّأة ومخزّنة في المتصفح سنة، فالشبكة أولاً لا تعيد تنزيلها.
 const CACHE = 'mahyay-dev';
 // تملؤها CI من ملفات التوزيعة (webApp/precache.sh).
-const PRECACHE = ['./', './index.html', './mahyay.js', './favicon.svg'];
+const PRECACHE = ['./', './index.html', './mahyay.js', './favicon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
