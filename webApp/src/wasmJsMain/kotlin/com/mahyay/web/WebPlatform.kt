@@ -191,7 +191,6 @@ class WebPlatform : MahyayPlatform {
         }
     }
 
-    override val kidsMode = true
     override fun themeApplied(dark: Boolean) = pageTheme(dark)
     override val account: com.mahyay.shared.ui.AccountService = WebAccount(::displayZoneOrBrowser)
     private fun displayZoneOrBrowser(): TimeZone = zone
