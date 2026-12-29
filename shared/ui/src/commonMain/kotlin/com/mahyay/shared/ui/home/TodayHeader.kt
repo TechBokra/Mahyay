@@ -163,7 +163,8 @@ internal fun Greeting(platform: MahyayPlatform, hour: Int) {
 @Composable
 internal fun NameAyah() {
     val text = QuranData.text.loaded()
-    val ayah = text?.ayah(NAME_AYAH) ?: return
+    // المكان محجوز من أول رسم، فلا تتحرك الشاشة حين يصل النص.
+    val ayah = text?.ayah(NAME_AYAH)?.text
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(scheme.surfaceContainerHigh)
@@ -173,7 +174,7 @@ internal fun NameAyah() {
     ) {
         // سطر واحد في كل عرض: الخط يصغر حتى تسع الآية كاملة، ولا تُقطع.
         androidx.compose.foundation.text.BasicText(
-            "\uFD3F${ayah.text}\uFD3E",
+            ayah?.let { "\uFD3F$it\uFD3E" } ?: " ",
             maxLines = 1,
             softWrap = false,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),

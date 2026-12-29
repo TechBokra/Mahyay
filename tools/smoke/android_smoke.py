@@ -86,6 +86,21 @@ def onboard():
     time.sleep(4)
 
 
+def sign_in_wrong():
+    """دخول ببيانات غير موجودة: رسالة الخطأ من الخادم تثبت أن Firebase Auth يعمل بعد الضغط."""
+    tap("البريد الإلكتروني"); adb("shell", "input", "text", "smoke-nobody@example.com")
+    tap("كلمة المرور"); adb("shell", "input", "text", "wrong-pass-123")
+    adb("shell", "input", "keyevent", "111"); time.sleep(2)
+    tap("دخول"); time.sleep(6); shot("03b-wrong-login")
+    if not find("غير صحيحة", exact=False):
+        raise SystemExit(f"رد الدخول غير متوقع: {[n.get('text') for n in nodes() if n.get('text')]}")
+
+
+def fcm(name):
+    log = adb("logcat", "-d", "-s", "FirebaseMessaging", "Announcements", "FirebaseInstallations")
+    print(f"FCM {name}: {[l for l in log.splitlines() if 'opic' in l or 'ok=' in l or ' E ' in l][:4]}", flush=True)
+
+
 def measure(name):
     t = [start() for _ in range(8)][1:]
     print(f"الفتح البارد {name}: وسيط {statistics.median(t):.0f} م.ث — {t}", flush=True)
@@ -95,16 +110,19 @@ install(apks[0])
 shot("01-onboard")
 tap("رجل"); shot("02-account")
 tap("سجّل الدخول أو أنشئ حساباً"); shot("03-form")
-adb("shell", "input", "keyevent", "111", check=False)
+sign_in_wrong()
 tap("المتابعة كضيف"); time.sleep(4); shot("04-today")
 for i, tab in enumerate(["القرآن", "الصلاة", "الأذكار", "عباداتي", "المزيد"]):
     tap(tab, last=True); time.sleep(2); shot(f"1{i}-tab")
 tap("القرآن", last=True)
-tap("المصحف"); time.sleep(4); shot("20-mushaf"); back()
+tap("المصحف"); time.sleep(4); shot("20-mushaf")
+tap("عن السورة"); time.sleep(2); shot("21-surah-info"); tap("إغلاق")
+tap("استكمل من صفحة", exact=False); time.sleep(3); shot("22-page"); back()
 adb("shell", "am", "start", "-n", ACT); time.sleep(2)
+fcm("R8")
 measure("نسخة التجربة (R8)")
 shot("30-reopen")
 for apk in apks[1:]:
-    install(apk); onboard(); measure("نسخة التطوير بلا R8")
+    install(apk); onboard(); fcm("بلا R8"); measure("نسخة التطوير بلا R8")
 crashed()
 print("سليم")
