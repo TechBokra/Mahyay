@@ -28,7 +28,7 @@ import com.mahyay.shared.ui.res.worship_hub_title
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorshipHubScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, initialTab: Int = 0, modifier: Modifier = Modifier) {
+fun WorshipHubScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, initialTab: Int = 0, modifier: Modifier = Modifier, onOpenPalm: () -> Unit = {}) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -48,7 +48,7 @@ fun WorshipHubScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, initialTab
             when (tabs[selected].first) {
                 0 -> GoalsScreen(platform, onBack = {}, embedded = true)
                 1 -> NawafilScreen(platform, onBack = {}, embedded = true)
-                else -> StatisticsScreen(platform, onBack = {}, embedded = true)
+                else -> StatisticsScreen(platform, onBack = {}, embedded = true, onOpenPalm = onOpenPalm)
             }
         }
     }

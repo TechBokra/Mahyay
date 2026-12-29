@@ -68,7 +68,7 @@ import com.mahyay.shared.ui.res.stats_title
 import kotlinx.datetime.LocalDate
 
 /** سجلات الضيف على الجهاز، مدموجة مع الحساب إن وُجد (الحساب يغلب في اليوم والصلاة نفسها). */
-private fun merged(platform: MahyayPlatform, profile: UserProfile?): Pair<Map<LocalDate, Map<String, String>>, Map<LocalDate, List<Int>>> {
+internal fun merged(platform: MahyayPlatform, profile: UserProfile?): Pair<Map<LocalDate, Map<String, String>>, Map<LocalDate, List<Int>>> {
     val localPrayers = LocalPrayerLog.decode(platform.readPref(PREF_PRAYER_LOG)).days
     // القراءة من مصدرين على الجهاز: خطة الختمة، وصفحات المصحف التي بقيت مفتوحة أو سُجّلت يدوياً.
     val khatmaLog = KhatmaStore.decode(platform.readPref(PREF_KHATMA))?.log.orEmpty()
@@ -82,7 +82,7 @@ private fun merged(platform: MahyayPlatform, profile: UserProfile?): Pair<Map<Lo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier, embedded: Boolean = false) {
+fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier, embedded: Boolean = false, onOpenPalm: () -> Unit = {}) {
     val user by platform.account.user.collectAsState()
     var profile by remember { mutableStateOf<UserProfile?>(null) }
     LaunchedEffect(user?.uid) { profile = if (user != null) platform.account.loadProfile() else null }
@@ -129,6 +129,7 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
                     }
                 }
                 NumbersExplained(platform)
+                PalmStatsCard(platform, today, onOpenPalm)
                 QuranStatsCard(platform, today, summary)
                 BarChart(stringResource(Res.string.stats_chart_prayers), summary.days, max = 5) { it.prayersDone }
                 BarChart(stringResource(Res.string.stats_chart_pages), summary.days, max = summary.days.maxOf { it.pages }.coerceAtLeast(1)) { it.pages }

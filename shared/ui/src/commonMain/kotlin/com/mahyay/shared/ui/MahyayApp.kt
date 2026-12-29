@@ -148,7 +148,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     onOpenReminders = { openFrom("settings") },
                 )
                 "account" -> AccountScreen(platform, onBack = ::back)
-                "palm" -> PalmScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") }, onOpenAdhkar = { selectTab(Tab.ADHKAR.route) }, onOpenPrayer = { selectTab(Tab.PRAYER.route) })
+                "palm" -> PalmScreen(platform, onBack = ::back, onOpenGoals = { open("goals") }, onOpenPrayer = { selectTab(Tab.PRAYER.route) }, onOpenAccount = { openFrom("account") })
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
                 "privacy" -> LegalScreen(terms = false, onBack = ::back)
@@ -200,7 +200,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     )
                     Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") }, onOpenNawafil = { open("nawafil") }, onOpenQada = { open("qada") }, onOpenHadith = { open("hadith") })
                     Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null)
-                    Tab.WORSHIP.route -> androidx.compose.runtime.key(worshipTab) { WorshipHubScreen(platform, onBack = null, initialTab = worshipTab) }
+                    Tab.WORSHIP.route -> androidx.compose.runtime.key(worshipTab) { WorshipHubScreen(platform, onBack = null, initialTab = worshipTab, onOpenPalm = { open("palm") }) }
                     Tab.MORE.route -> MoreHub(
                         platform,
                         onOpenAccount = { open("account") },
