@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.ic_person
 import com.mahyay.shared.ui.res.who_body
+import com.mahyay.shared.ui.res.who_body_adults
 import com.mahyay.shared.ui.res.who_child
 import com.mahyay.shared.ui.res.who_man
 import com.mahyay.shared.ui.res.who_qada_switch
@@ -50,8 +51,8 @@ internal object Who {
  * أو كانت له خطة قضاء محفوظة من قبل فلا تختفي عنه. ولا يظهر في وضع الطفل.
  */
 internal fun qadaVisible(platform: MahyayPlatform): Boolean = when (Who.get(platform)) {
-    Who.CHILD -> false
     Who.WOMAN -> true
+    Who.CHILD.takeIf { platform.kidsMode } -> false
     else -> platform.readPref(PREF_QADA_SHOW) == "1" || !platform.readPref(PREF_QADA).isNullOrBlank()
 }
 
@@ -65,9 +66,9 @@ internal fun WhoRow(platform: MahyayPlatform) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.who_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(Res.string.who_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (platform.kidsMode) Res.string.who_body else Res.string.who_body_adults), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(Who.MAN to Res.string.who_man, Who.WOMAN to Res.string.who_woman, Who.CHILD to Res.string.who_child).forEach { (v, label) ->
+                listOfNotNull(Who.MAN to Res.string.who_man, Who.WOMAN to Res.string.who_woman, (Who.CHILD to Res.string.who_child).takeIf { platform.kidsMode }).forEach { (v, label) ->
                     FilterChip(selected = who == v, onClick = { Who.set(platform, v) }, label = { Text(stringResource(label)) })
                 }
             }

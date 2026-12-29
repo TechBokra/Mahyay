@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.mahyay.core.domain.Cities
 import com.mahyay.core.domain.HijriCalendar
@@ -129,8 +130,15 @@ class WebPlatform : MahyayPlatform {
 
     override fun adhanStatus() = StatusLevel.OK
 
+    /** عودة إلى التبويب: تُعاد قراءة اليوم والسجل. */
     @Composable
-    override fun rememberResumeTick(): Int = 0
+    override fun rememberResumeTick(): Int = visits.value
+
+    @Composable
+    override fun rememberImagePicker(onPicked: (String?) -> Unit): (() -> Unit) {
+        val latest by rememberUpdatedState(onPicked)
+        return { pickImage(1600, 400_000) { latest(it.ifEmpty { null }) } }
+    }
 
     @Composable
     override fun rememberLocationRequester(onDone: (Boolean) -> Unit): () -> Unit = {
@@ -172,6 +180,23 @@ class WebPlatform : MahyayPlatform {
     @Composable
     override fun AdhanControls(refresh: Int, onChanged: () -> Unit) = WebAdhanNotice()
 
+    /** زر رجوع المتصفح: آخر من سجّل نفسه يُستدعى، كما في أندرويد. */
     @Composable
-    override fun BackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
+    override fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
+        val latest by rememberUpdatedState(onBack)
+        if (enabled) DisposableEffect(Unit) {
+            val entry = { latest() }
+            WebBack.add(entry)
+            onDispose { WebBack.remove(entry) }
+        }
+    }
+
+    override val kidsMode = true
+    override fun themeApplied(dark: Boolean) = pageTheme(dark)
+    override val account: com.mahyay.shared.ui.AccountService = WebAccount(::displayZoneOrBrowser)
+    private fun displayZoneOrBrowser(): TimeZone = zone
+
+    private companion object {
+        val visits = androidx.compose.runtime.mutableIntStateOf(0).also { s -> onVisible { s.intValue++ } }
+    }
 }

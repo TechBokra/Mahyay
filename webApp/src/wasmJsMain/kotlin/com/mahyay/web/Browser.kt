@@ -173,3 +173,60 @@ internal fun audioEndedCount(): Int = js("(window.__mahyayAudio && window.__mahy
 internal fun audioPositionMs(): Double = js("window.__mahyayAudio ? window.__mahyayAudio.currentTime * 1000 : 0")
 internal fun audioDurationMs(): Double =
     js("(window.__mahyayAudio && isFinite(window.__mahyayAudio.duration)) ? window.__mahyayAudio.duration * 1000 : 0")
+
+// ── الحساب (account.js) ──
+
+internal fun accountConfigured(): Boolean = js("!!window.MahyayAccount")
+internal fun accountGoogleAllowed(): Boolean = js("!!window.MahyayGoogleAllowed")
+internal fun accountWatch(onUser: (String) -> Unit) {
+    js("window.MahyayAccount.then((a) => a.watch((u) => onUser(JSON.stringify(u ?? null)))).catch((e) => console.warn('account', e))")
+}
+internal fun accountCall(op: String, args: String, onOk: (String) -> Unit, onFail: (String) -> Unit) {
+    js("window.MahyayAccount.then((a) => a.call(op, JSON.parse(args))).then((r) => onOk(JSON.stringify(r ?? null)), (e) => onFail(String((e && e.code) || e)))")
+}
+
+// ── سلوك المتصفح ──
+
+/** يستدعي [onBack] عند زر رجوع المتصفح. حالة واحدة في السجل تكفي ما دام في التطبيق ما يُرجع منه. */
+internal fun historyListen(onBack: () -> Unit) {
+    js("window.addEventListener('popstate', () => { if (window.__mahyaySkipPop) { window.__mahyaySkipPop = false; return; } onBack(); })")
+}
+internal fun historyArm() { js("history.pushState({ mahyay: 1 }, '')") }
+internal fun historyDisarm() { js("(() => { window.__mahyaySkipPop = true; history.back(); })()") }
+internal fun later(ms: Int, run: () -> Unit) { js("setTimeout(() => run(), ms)") }
+
+/** عودة المستخدم إلى الصفحة: تبويب صار ظاهراً. */
+internal fun onVisible(run: () -> Unit) { js("document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); })") }
+
+/** لون شريط المتصفح وخلفية الصفحة مع مظهر التطبيق. */
+internal fun pageTheme(dark: Boolean) {
+    js("(() => { const c = dark ? '#26483E' : '#F5F8F5'; document.documentElement.style.background = c; document.body.style.background = c; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#26483E' : '#0B4F38'; })()")
+}
+
+/** صورة من جهاز المستخدم، مصغّرة JPEG بصيغة data URL، أو نص فارغ إن تعذّرت. الحد كما في أندرويد. */
+internal fun pickImage(maxSide: Int, maxChars: Int, onPicked: (String) -> Unit) {
+    js(
+        """
+        const i = document.createElement('input');
+        i.type = 'file'; i.accept = 'image/*';
+        i.onchange = async () => {
+            const f = i.files && i.files[0]; if (!f) return;
+            try {
+                const b = await createImageBitmap(f);
+                let side = maxSide, url = '';
+                for (let n = 0; n < 5; n++) {
+                    const k = Math.min(1, side / Math.max(b.width, b.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+                    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
+                    url = c.toDataURL('image/jpeg', 0.8);
+                    if (url.length <= maxChars) break;
+                    side = Math.round(side * 0.75); url = '';
+                }
+                onPicked(url);
+            } catch (e) { onPicked(''); }
+        };
+        i.click();
+        """,
+    )
+}

@@ -20,7 +20,16 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.method !== 'GET') return;
+  // مكتبة الحساب من Google: رقم الإصدار في المسار، فالمحفوظ لا يتغيّر ويكفي بلا إنترنت.
+  if (req.url.startsWith('https://www.gstatic.com/firebasejs/')) {
+    e.respondWith(caches.match(req.url).then((hit) => hit || fetch(req.url, { mode: 'cors' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req.url, copy)); }
+      return res;
+    })));
+    return;
+  }
+  if (new URL(req.url).origin !== self.location.origin) return;
   // لوحة التحكم خارج التطبيق: لا تُحفظ ولا تُعرض بلا إنترنت.
   if (new URL(req.url).pathname.startsWith('/admin')) return;
   // ما ليس .wasm أسماؤه ثابتة بين النسخ (index، mahyay.js، ملفات النصوص والخطوط)،

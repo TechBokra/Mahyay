@@ -27,6 +27,7 @@ kotlin {
             implementation(compose.ui)
             implementation(compose.material3)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.serialization.json)
             // قاعدة المناطق الزمنية لـ kotlinx-datetime في المتصفح (التوقيت الصيفي في مصر وغيرها).
             implementation(npm("@js-joda/timezone", "2.22.0"))
         }

@@ -1,11 +1,11 @@
 // لوحة تحكم مَحيّاي (ويب فقط). Firebase JS SDK من gstatic، والصلاحية تفرضها قواعد Firestore (isAdmin).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut,
+  getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut, connectAuthEmulator,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, deleteDoc, deleteField,
-  serverTimestamp, Timestamp, query, orderBy, limit, runTransaction,
+  serverTimestamp, Timestamp, query, orderBy, limit, runTransaction, connectFirestoreEmulator,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 import * as Adhkar from "./adhkar.js";
@@ -35,6 +35,7 @@ if (!cfg.apiKey) {
 const app = initializeApp(cfg);
 const auth = getAuth(app);
 const db = getFirestore(app);
+if (cfg.emulator) { connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); connectFirestoreEmulator(db, "127.0.0.1", 8080); } // للاختبار الآلي وحده
 
 // ---------- الدخول ----------
 $("google").onclick = async () => {
@@ -56,15 +57,40 @@ onAuthStateChanged(auth, async (user) => {
   try { role = (await getDoc(doc(db, "users", user.uid))).data()?.role; } catch (_) {}
   if (role !== "admin") return show("denied");
   show("app");
-  openTab("stats");
+  openTab(loaders[location.hash.slice(1)] ? location.hash.slice(1) : "stats");
+  refreshBadges();
 });
 
 // ---------- الأقسام ----------
 const loaders = { stats: loadStats, push: loadPush, adhkar: loadAdhkar, occasions: loadOccasions, users: loadUsers, deletions: loadDeletions, feedback: loadFeedback };
 $("tabs").onclick = (e) => { const b = e.target.closest("button[data-tab]"); if (b) openTab(b.dataset.tab); };
+// التبويب في العنوان، فتحديث الصفحة يعيد إلى القسم نفسه وزر الرجوع ينتقل بين الأقسام.
+window.addEventListener("hashchange", () => { const n = location.hash.slice(1); if (loaders[n] && !$("app").hidden && n !== openTab.current) openTab(n); });
+// في الهاتف يتحوّل كل صف إلى بطاقة، فتحتاج الخلية اسم عمودها.
+new MutationObserver(() => {
+  for (const t of document.querySelectorAll("table:not([data-ready])")) {
+    if (!t.querySelector("td")) continue;
+    const heads = [...t.querySelectorAll("th")].map((h) => h.textContent);
+    for (const row of t.rows) [...row.cells].forEach((c, i) => { if (c.tagName === "TD" && heads[i]) c.dataset.label = heads[i]; });
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
+/** ما ينتظر المدير: عدّاد أحمر على التبويب. */
+async function refreshBadges() {
+  try {
+    const [del, fb] = await Promise.all([getDocs(collection(db, "account_deletion_requests")), getDocs(collection(db, "feedbacks"))]);
+    const set = (tab, n) => { const b = document.querySelector(`[data-tab=${tab}]`); b.querySelector(".badge")?.remove(); if (n) b.insertAdjacentHTML("beforeend", ` <span class="badge">${ar(n)}</span>`); };
+    set("deletions", del.docs.filter((d) => d.data().status === "pending").length);
+    set("feedback", fb.docs.filter((d) => d.data().status !== "handled").length);
+  } catch (_) { /* العدّاد إضافي */ }
+}
+
 function openTab(name) {
+  openTab.current = name;
+  if (location.hash.slice(1) !== name) location.hash = name;
   for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("active", b.dataset.tab === name);
   for (const k of Object.keys(loaders)) $("tab-" + k).hidden = k !== name;
+  document.querySelector(`[data-tab=${name}]`).scrollIntoView({ inline: "center", block: "nearest" });
   const sec = $("tab-" + name);
   sec.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
   loaders[name](sec).catch((e) => { sec.innerHTML = `<p class="error">تعذّر التحميل: ${esc(e.code || e.message)}</p>`; });
@@ -101,16 +127,25 @@ async function loadStats(sec) {
     getDoc(doc(db, "app_statistics", "global_stats")).catch(() => null),
   ]);
   const week = Date.now() - 7 * 864e5;
+  // نشاط كل يوم: كم مستخدماً سجّل فيه شيئاً. أعداد فقط، بلا أسماء ولا تفاصيل عبادة.
+  const days = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  const activity = days.map((d) => users.docs.filter((u) => { const x = u.data(); return [x.dailyPrayers, x.dailyQuran, x.dailyAzkar, x.dailyRewards].some((m) => m?.[d]); }).length);
+  const joined = days.map((d) => users.docs.filter((u) => { const t = u.data().createdAt?.toDate?.(); return t && `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}` === d; }).length);
+  const chart = (title, vals) => { const max = Math.max(1, ...vals); return `<figure class="chart"><figcaption>${esc(title)}</figcaption><div class="bars">${vals.map((v, i) => `<div title="${days[i]}: ${v}"><b>${v ? ar(v) : ""}</b><i style="height:${Math.round(v / max * 100)}%"></i><small>${ar(Number(days[i].slice(8)))}</small></div>`).join("")}</div></figure>`; };
+  const newFb = fb.docs.filter((d) => d.data().status !== "handled").length;
   const recent = users.docs.filter((d) => { const t = d.data().lastLoginAt || d.data().updatedAt; return t?.toMillis && t.toMillis() > week; }).length;
   const pending = del.docs.filter((d) => d.data().status === "pending").length;
   const admins = users.docs.filter((d) => d.data().role === "admin").length;
   const stat = (n, l) => `<div class="stat"><b>${ar(n)}</b>${esc(l)}</div>`;
-  sec.innerHTML = `<h2>نظرة عامة</h2><div class="grid">
+  const todo = [pending && ["deletions", `${ar(pending)} طلب حذف ينتظر`], newFb && ["feedback", `${ar(newFb)} ملاحظة جديدة`]].filter(Boolean);
+  sec.onclick = (e) => { const t = e.target.closest("[data-go]"); if (t) openTab(t.dataset.go); };
+  sec.innerHTML = `<h2>نظرة عامة</h2>
+  <div class="todo">${todo.length ? todo.map(([t, l]) => `<button class="btn" data-go="${t}">${l}</button>`).join("") : '<span class="muted">لا شيء ينتظرك الآن.</span>'}</div><div class="grid">
     ${stat(users.size, "مستخدم مسجّل")}${stat(recent, "نشطون آخر ٧ أيام")}${stat(admins, "مسؤول")}
     ${stat(occ.size, "مناسبة")}${stat(push.docs.filter((d) => d.data().active).length, "إشعار مجدول مفعّل")}
     ${stat(pending, "طلب حذف معلّق")}${stat(fb.size, "ملاحظة")}
     ${g?.exists() ? stat(g.data().totalUsers ?? "—", "إجمالي المستخدمين (عدّاد 1.3.1)") : ""}
-  </div>`;
+  </div>${chart("المستخدمون النشطون يومياً (آخر ١٤ يوماً)", activity)}${chart("حسابات جديدة (آخر ١٤ يوماً)", joined)}`;
 }
 
 // ---------- الإشعارات المجدولة ----------
@@ -125,14 +160,14 @@ async function loadPush(sec) {
     <table><tr><th>العنوان والنص</th><th>الموعد</th><th>التكرار</th><th>الحالة</th><th>آخر إرسال</th><th></th></tr>
     ${rows.map((r) => `<tr><td><b>${esc(r.title)}</b><div class="muted pre">${esc(r.body)}</div></td><td>${fmt(r.sendAt)}</td>
       <td>${esc((REPEAT.find((x) => x[0] === r.repeat) || [, r.repeat])[1])}</td>
-      <td><span class="pill ${r.active ? "on" : ""}">${r.active ? "مفعّل" : "متوقف"}</span></td><td>${fmt(r.lastSentAt)}</td>
-      <td class="row"><button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">لا إشعارات بعد.</td></tr>`}
+      <td><span class="pill ${r.active ? "on" : ""}">${r.active ? "مفعّل" : r.repeat === "none" && r.lastSentAt ? "أُرسل" : "متوقف"}</span></td><td>${fmt(r.lastSentAt)}</td>
+      <td class="row"><button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small" data-copy="${r.id}">نسخ</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">لا إشعارات بعد.</td></tr>`}
     </table>`;
-  const edit = (r, now = false) => form(r ? "تعديل الإشعار" : (now ? "إرسال إشعار الآن" : "إشعار مجدول جديد"), [
+  const edit = (r, now = false) => form(r?.id ? "تعديل الإشعار" : (now ? "إرسال إشعار الآن" : "إشعار مجدول جديد"), [
     { key: "title", label: "العنوان (حتى ٨٠ حرفاً)", value: r?.title, required: true, max: 80 },
     { key: "body", label: "النص (حتى ٤٠٠ حرف)", type: "textarea", value: r?.body, required: true, max: 400 },
     ...(now ? [] : [
-      { key: "sendAt", label: "الموعد", type: "datetime-local", value: localInput(r?.sendAt?.toDate() || new Date(Date.now() + 3600e3)), required: true },
+      { key: "sendAt", label: "الموعد", type: "datetime-local", value: localInput(r?.id && r.sendAt ? r.sendAt.toDate() : new Date(Date.now() + 3600e3)), required: true },
       { key: "repeat", label: "التكرار", type: "select", options: REPEAT, value: r?.repeat || "none" },
       { key: "active", label: "مفعّل", type: "checkbox", value: r ? r.active : true },
     ]),
@@ -143,13 +178,14 @@ async function loadPush(sec) {
       repeat: now ? "none" : v.repeat, active: now ? true : v.active,
       updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid,
     };
-    if (r) await setDoc(doc(db, "admin_push_schedule", r.id), data, { merge: true });
+    if (r?.id) await setDoc(doc(db, "admin_push_schedule", r.id), data, { merge: true });
     else await addDoc(collection(db, "admin_push_schedule"), { ...data, createdAt: serverTimestamp() });
     toast("حُفظ"); openTab("push");
   });
   $("pushAdd").onclick = () => edit(null);
   $("pushNow").onclick = () => edit(null, true);
   sec.onclick = (e) => {
+    if (e.target.dataset.copy) { const { title, body, repeat } = rows.find((x) => x.id === e.target.dataset.copy); return edit({ title, body, repeat, active: true }); }
     const id = e.target.dataset.edit || e.target.dataset.del; if (!id) return;
     const r = rows.find((x) => x.id === id);
     if (e.target.dataset.edit) edit(r);
@@ -326,22 +362,41 @@ async function loadUsers(sec) {
 // ---------- طلبات الحذف ----------
 async function loadDeletions(sec) {
   const snap = await getDocs(collection(db, "account_deletion_requests"));
-  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status !== "pending") - (b.status !== "pending") || (b.requestedAt?.toMillis?.() || 0) - (a.requestedAt?.toMillis?.() || 0));
+  // 1.3.1 تكتب requestedAt، و2.0 تكتب createdAt.
+  const when = (r) => r.requestedAt || r.createdAt;
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status !== "pending") - (b.status !== "pending") || (when(b)?.toMillis?.() || 0) - (when(a)?.toMillis?.() || 0));
   const label = { pending: "معلّق", completed: "نُفّذ", rejected: "مرفوض" };
   sec.innerHTML = `<h2>طلبات حذف الحسابات</h2>
-    <p class="muted">بعد حذف الحساب يدوياً من Firebase Authentication ومستنداته، علّم الطلب «نُفّذ». اللوحة لا تحذف الحساب نفسه.</p>
+    <p class="muted">لكل طلب خطوتان: احذف الدخول من <a href="https://console.firebase.google.com/project/${esc(cfg.projectId)}/authentication/users" target="_blank" rel="noopener">Firebase Authentication</a> (ابحث بالبريد)، ثم اضغط «احذف بياناته». المهلة المعلنة للمستخدم ٣٠ يوماً.</p>
     <table><tr><th>المستخدم</th><th>السبب</th><th>التاريخ</th><th>الحالة</th><th></th></tr>
-    ${rows.map((r) => `<tr><td>${esc(r.email || r.userEmail || "")}<div class="muted">${esc(r.userId)}</div></td><td class="pre">${esc(r.reason || "")}</td>
-      <td>${fmt(r.requestedAt)}</td><td><span class="pill ${r.status === "pending" ? "admin" : "on"}">${esc(label[r.status] || r.status)}</span></td>
-      <td class="row">${r.status === "pending" ? `<button class="btn small" data-done="${r.id}">نُفّذ</button><button class="btn small danger" data-reject="${r.id}">رفض</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">لا طلبات.</td></tr>`}
+    ${rows.map((r) => `<tr><td>${esc(r.userName || "")} ${esc(r.email || r.userEmail || "")}<div class="muted">${esc(r.userId)}</div></td><td class="pre">${esc(r.reason || "—")}</td>
+      <td>${fmt(when(r))}${r.status === "pending" && when(r)?.toMillis ? `<div class="${Date.now() - when(r).toMillis() > 20 * 864e5 ? "error" : "muted"}">باقٍ ${ar(Math.max(0, 30 - Math.floor((Date.now() - when(r).toMillis()) / 864e5)))} يوماً</div>` : ""}</td>
+      <td><span class="pill ${r.status === "pending" ? "admin" : "on"}">${esc(label[r.status] || r.status)}</span></td>
+      <td class="row">${r.status === "pending" ? `<button class="btn small danger" data-wipe="${r.id}">احذف بياناته</button><button class="btn small" data-reject="${r.id}">رفض</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">لا طلبات.</td></tr>`}
     </table>`;
+  const close = async (id, status) => {
+    await updateDoc(doc(db, "account_deletion_requests", id), { status, processedAt: serverTimestamp(), processedBy: auth.currentUser.uid });
+    openTab("deletions"); refreshBadges();
+  };
   sec.onclick = (e) => {
-    const id = e.target.dataset.done || e.target.dataset.reject; if (!id) return;
-    const status = e.target.dataset.done ? "completed" : "rejected";
-    confirmDo(status === "completed" ? "تعليم الطلب «نُفّذ»؟" : "رفض الطلب؟", async () => {
-      await updateDoc(doc(db, "account_deletion_requests", id), { status, processedAt: serverTimestamp(), processedBy: auth.currentUser.uid });
-      toast("تم"); openTab("deletions");
-    });
+    const d = e.target.dataset;
+    if (d.reject) confirmDo("رفض الطلب؟", async () => { await close(d.reject, "rejected"); toast("رُفض"); });
+    if (!d.wipe) return;
+    const r = rows.find((x) => x.id === d.wipe);
+    // حذف نهائي: يُكتب البريد للتأكيد، ولا يُحذف حساب مدير من هنا.
+    form("حذف بيانات المستخدم نهائياً", [
+      { key: "confirm", label: `اكتب بريد المستخدم للتأكيد: ${r.email || r.userEmail || r.userId}`, required: true },
+      { key: "auth", label: "حذفت دخوله من Firebase Authentication", type: "checkbox" },
+    ], async (v) => {
+      if (v.confirm.toLowerCase() !== String(r.email || r.userEmail || r.userId).toLowerCase()) throw new Error("البريد غير مطابق");
+      if (!v.auth) throw new Error("احذف الدخول أولاً، وإلا عاد مستنده عند أول فتح");
+      const ref = doc(db, "users", r.userId);
+      const u = await getDoc(ref);
+      if (u.data()?.role === "admin") throw new Error("هذا حساب مدير. أزل الإدارة عنه أولاً");
+      for (const g of (await getDocs(collection(db, "users", r.userId, "goals"))).docs) await deleteDoc(g.ref);
+      if (u.exists()) await deleteDoc(ref);
+      await close(r.id, "completed"); toast("حُذفت بياناته");
+    }, '<p class="error">يُحذف سجل عباداته وأهدافه ونقاطه، ولا يمكن التراجع.</p>');
   };
 }
 
@@ -355,13 +410,26 @@ async function loadFeedback(sec) {
   try { snap = await getDocs(query(collection(db, "feedbacks"), orderBy("createdAt", "desc"), limit(200))); }
   catch (_) { snap = await getDocs(collection(db, "feedbacks")); }
   const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  sec.innerHTML = `<h2>ملاحظات المستخدمين وبلاغات الأخطاء</h2>
-    <table><tr><th>الملاحظة</th><th>المرسل</th><th>التاريخ</th><th></th></tr>
-    ${rows.map((r) => `<tr><td class="pre">${r.type === "error_report" ? '<span class="pill admin">بلاغ خطأ</span>\n' : ""}${esc(r.message || r.text || "")}${reportImage(r.image)}</td><td>${esc(r.email || r.userEmail || r.userId || "")}</td><td>${fmt(r.createdAt)}</td>
-      <td><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">لا ملاحظات.</td></tr>`}
-    </table>`;
+  const mail = (r) => r.email || r.userEmail || "";
+  const render = (all) => {
+    const list = rows.filter((r) => all || r.status !== "handled");
+    $("fbRows").innerHTML = list.map((r) => `<tr><td class="pre">${r.type === "error_report" ? '<span class="pill admin">بلاغ خطأ</span>\n' : ""}${esc(r.message || r.text || "")}${reportImage(r.image)}</td>
+      <td>${esc(mail(r) || r.userId || "")}${r.appVersion ? `<div class="muted">${esc(r.appVersion)}</div>` : ""}</td><td>${fmt(r.createdAt)}</td>
+      <td class="row">${mail(r) ? `<a class="btn small" href="mailto:${encodeURIComponent(mail(r))}?subject=${encodeURIComponent("بخصوص ملاحظتك في مَحيّاي")}">رد بالبريد</a>` : ""}
+        <button class="btn small" data-handled="${r.id}">${r.status === "handled" ? "أعدها جديدة" : "عولجت"}</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("")
+      || `<tr><td colspan="4" class="muted">${rows.length ? "كل الملاحظات عولجت." : "لا ملاحظات."}</td></tr>`;
+  };
+  sec.innerHTML = `<div class="toolbar"><h2>ملاحظات المستخدمين وبلاغات الأخطاء</h2><label class="row"><input type="checkbox" id="fbAll" style="width:auto"> أظهر ما عولج</label></div>
+    <table><thead><tr><th>الملاحظة</th><th>المرسل</th><th>التاريخ</th><th></th></tr></thead><tbody id="fbRows"></tbody></table>`;
+  render(false);
+  $("fbAll").onchange = (e) => render(e.target.checked);
   sec.onclick = (e) => {
-    const id = e.target.dataset.del; if (!id) return;
-    confirmDo("حذف الملاحظة؟", async () => { await deleteDoc(doc(db, "feedbacks", id)); toast("حُذفت"); openTab("feedback"); });
+    const { handled, del } = e.target.dataset;
+    if (handled) {
+      const r = rows.find((x) => x.id === handled); const status = r.status === "handled" ? "new" : "handled";
+      updateDoc(doc(db, "feedbacks", handled), { status, handledAt: serverTimestamp(), handledBy: auth.currentUser.uid })
+        .then(() => { r.status = status; render($("fbAll").checked); refreshBadges(); toast("تم"); }).catch((x) => toast("تعذّر: " + (x.code || x.message)));
+    }
+    if (del) confirmDo("حذف الملاحظة نهائياً؟", async () => { await deleteDoc(doc(db, "feedbacks", del)); toast("حُذفت"); openTab("feedback"); refreshBadges(); });
   };
 }
