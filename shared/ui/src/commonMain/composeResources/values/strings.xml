@@ -1042,4 +1042,32 @@
     <string name="goal_unit_page">صفحة</string>
     <string name="goal_weight_once">تسجيله مرة يكمل هدف اليوم ١٠٠٪.</string>
     <string name="goal_weight_done">اكتمل هدف اليوم ١٠٠٪.</string>
+    <string name="who_body_adults">يظهر لك ما يخصك، مثل قضاء رمضان للنساء. يبقى على جهازك وحده.</string>
+    <string name="palm_row_body">انتظم بالتدريج: سعفة لكل عمل، وبستان لكل أسبوع</string>
+    <string name="palm_intro">نخلة تكبر معك كل يوم. اختر هدفاً تقدر عليه، ثم زده بالتدريج. ما فاتك لا يُنقص شيئاً.</string>
+    <string name="palm_goal">هدفي</string>
+    <string name="palm_goal_body">يوم تبلغ فيه عدد الصلوات ومعها عمل واحد على الأقل، تُثمر نخلته.</string>
+    <string name="palm_start">ابدأ</string>
+    <string name="palm_edit">عدّل الهدف</string>
+    <string name="palm_off">أخفها من الرئيسية</string>
+    <string name="palm_welcome_back">أهلاً برجوعك. ما فات لا يُنقص شيئاً، ونبدأ اليوم من جديد.</string>
+    <string name="palm_prayers">الصلوات: %1$d، والهدف %2$d</string>
+    <string name="palm_prayers_body">من سجل صلواتك في صفحة الصلاة.</string>
+    <string name="palm_deed">عمل اليوم</string>
+    <string name="palm_reached">بلغت هدفك هذا الأسبوع!</string>
+    <string name="palm_garden_body">الأسبوع يبدأ يوم السبت ببستان جديد. هذه الصفحة على جهازك وحده.</string>
+    <string-array name="palm_deeds">
+        <item>صِل رحمك بمكالمة</item>
+        <item>ابدأ بالسلام على من تلقاه</item>
+        <item>ساعد أحداً في بيتك أو عملك</item>
+        <item>قل ثلاث نِعَم تحمد الله عليها</item>
+        <item>تصدّق ولو بالقليل</item>
+        <item>توضأ قبل الأذان واستعد للصلاة</item>
+        <item>اترك الهاتف ساعة واجلس مع أهلك</item>
+        <item>سامح أحداً أخطأ في حقك</item>
+        <item>زُر مريضاً أو اسأل عنه</item>
+        <item>راجع شيئاً مما تحفظ</item>
+        <item>ادعُ لوالديك</item>
+        <item>اعتذر لمن أخطأت في حقه</item>
+    </string-array>
 </resources>

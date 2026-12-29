@@ -78,6 +78,10 @@ import com.mahyay.shared.ui.res.goals_sign_in
 import com.mahyay.shared.ui.res.goals_target_line
 import com.mahyay.shared.ui.res.goals_title
 import com.mahyay.shared.ui.res.goals_type_target
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.ic_moon
+import com.mahyay.shared.ui.res.ic_target
+import androidx.compose.foundation.layout.size
 import com.mahyay.shared.ui.res.goals_unit
 import kotlinx.coroutines.launch
 import kotlinx.datetime.plus
@@ -148,6 +152,19 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
     if (adding) NewGoalDialog(today, onDismiss = { adding = false }) { g -> adding = false; act { account.createGoal(g) } }
 }
 
+/** أيقونة من التطبيق بدل الرمز التعبيري: يظهر مربعاً فارغاً في الويب، ويختلف شكله من هاتف لآخر. */
+@Composable
+internal fun GoalIcon(g: Goal) = androidx.compose.material3.Icon(
+    org.jetbrains.compose.resources.painterResource(
+        when {
+            g.linkedToQuran -> com.mahyay.shared.ui.res.Res.drawable.ic_book
+            g.linkedToNawafil -> com.mahyay.shared.ui.res.Res.drawable.ic_moon
+            else -> com.mahyay.shared.ui.res.Res.drawable.ic_target
+        },
+    ),
+    contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp),
+)
+
 @Composable
 private fun linkLabel(g: Goal): String? = when {
     g.linkedToQuran -> stringResource(Res.string.goals_linked_khatma)
@@ -167,7 +184,10 @@ private fun GoalCard(g: Goal, today: kotlinx.datetime.LocalDate, quran: Pair<Int
     val doneToday = g.doneOn(today)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${g.icon} ${g.title}", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GoalIcon(g)
+                Text(g.title, style = MaterialTheme.typography.titleMedium)
+            }
             linkLabel(g)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
             g.endDate?.let {
                 Text(

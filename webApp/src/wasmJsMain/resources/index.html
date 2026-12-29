@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-    <title>مَحيّاي</title>
+    <title>مَحيّاي: مواقيت الصلاة والقرآن والأذكار</title>
+    <meta name="description" content="مواقيت الصلاة والقبلة، والمصحف مع التفسير، والأذكار بمصادرها، ومتابعة عباداتك. مجاني وبلا إعلانات.">
+    <meta property="og:title" content="مَحيّاي">
+    <meta property="og:description" content="مواقيت الصلاة والقرآن والأذكار، في مكان واحد وبلا إعلانات.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:image" content="https://mahyay.tech-bokra.com/icon-512.png">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,11 +18,47 @@
     <style>
         html, body { margin: 0; height: 100%; overflow: hidden; background: #F5F8F5; }
         #composeApp { width: 100%; height: 100%; }
+        /* شاشة التحميل: بلا نص حتى لا تختلط بواجهة التطبيق. */
+        #splash { position: fixed; inset: 0; background: #F5F8F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; pointer-events: none; transition: opacity .3s; }
+        #splash img { width: 128px; height: 128px; border-radius: 28px; background: #fff; }
+        #splash i { width: 120px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #0B4F38 40%, #D9A441 60%, #0B4F38 100%); background-size: 240px 4px; animation: slide 1.2s linear infinite; }
+        @keyframes slide { to { background-position: -240px 0; } }
+        @media (prefers-reduced-motion: reduce) { #splash i { animation: none; } }
       a[href^="mailto:"]{white-space:nowrap;unicode-bidi:isolate;direction:ltr;display:inline-block}
 </style>
 </head>
 <body>
 <div id="composeApp"></div>
+<div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""><i></i></div>
+<noscript>يحتاج مَحيّاي إلى تفعيل JavaScript في المتصفح.</noscript>
+<script>
+    // المظهر المحفوظ قبل أن يعمل التطبيق، فلا تومض الصفحة بيضاء.
+    (function () {
+        var t = null;
+        try { t = localStorage.getItem('mahyay.ui.ui.theme'); } catch (e) {}
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.style.background = document.body.style.background = document.getElementById('splash').style.background = '#26483E';
+        // تُزال حين ترسم الواجهة أول إطار.
+        var app = document.getElementById('composeApp'), splash = document.getElementById('splash');
+        var timer = setInterval(function () {
+            var root = app.shadowRoot || app;
+            if (!root.querySelector('canvas')) return;
+            clearInterval(timer);
+            setTimeout(function () { splash.style.opacity = 0; setTimeout(function () { splash.remove(); }, 350); }, 250);
+        }, 100);
+    })();
+</script>
+<script src="config.js"></script>
+<script>
+    // الحساب اختياري: يُحمَّل مع الصفحة إن كانت النسخة مضبوطة، ولا يوقف التطبيق إن تعذّر.
+    if (window.MAHYAY_FIREBASE && window.MAHYAY_FIREBASE.apiKey) {
+        window.MahyayAccount = import('./account.js').then(function (m) {
+            m.googleAllowed(window.MAHYAY_FIREBASE).then(function (ok) { window.MahyayGoogleAllowed = ok; }).catch(function () {});
+            return m.start(window.MAHYAY_FIREBASE);
+        });
+        window.MahyayAccount.catch(function () {});
+    }
+</script>
 <script type="application/javascript" src="mahyay.js"></script>
 <script>
     // العمل بلا إنترنت؛ بعض البيئات (إطار محمي) ترفضه، فلا يوقف شيئاً.

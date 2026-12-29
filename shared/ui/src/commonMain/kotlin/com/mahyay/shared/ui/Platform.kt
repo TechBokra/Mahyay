@@ -109,6 +109,14 @@ interface MahyayPlatform {
     @Composable
     fun BackHandler(enabled: Boolean, onBack: () -> Unit)
 
+    /**
+     * وضع الطفل. مقفول في نسخة Play حتى 2.1: التطبيق معلن هناك من 13 سنة، والوضع يحتاج شروط سياسة العائلات.
+     */
+    val kidsMode: Boolean get() = false
+
+    /** المظهر الفعلي تغيّر (لون شريط المتصفح في الويب). */
+    fun themeApplied(dark: Boolean) = Unit
+
     /** الحساب الاختياري. الافتراضي: غير متاح. */
     val account: AccountService get() = NoAccount
 

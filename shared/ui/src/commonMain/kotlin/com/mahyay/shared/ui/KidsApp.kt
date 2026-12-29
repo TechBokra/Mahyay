@@ -245,20 +245,7 @@ private fun KidsDayScreen(platform: MahyayPlatform, onOpenMushaf: () -> Unit, on
 
         // بستان الأسبوع والاتفاق
         SectionCard {
-            val fruit = palms.count { it.fruitful }
-            CardTitle(stringResource(Res.string.kids_garden), stringResource(Res.string.kids_garden_count, fruit, state.daysTarget))
-            val weekdays = stringArrayResource(Res.array.calendar_weekdays_short)
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                palms.forEachIndexed { i, p ->
-                    Column(
-                        Modifier.weight(1f).clip(MaterialTheme.shapes.small).background(if (p.date == date) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        PalmView(p, Modifier.fillMaxWidth().height(54.dp), future = p.date > date)
-                        Text(weekdays.getOrElse(i) { "" }, style = type.labelSmall, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
+            Garden(palms, state.daysTarget, date)
             val reached = state.reached(palms)
             if (reached) Text(stringResource(Res.string.kids_garden_reached), style = type.titleMedium, fontWeight = FontWeight.Bold, color = scheme.primary)
             if (state.promise.isNotBlank()) Text(stringResource(if (reached) Res.string.kids_promise_due else Res.string.kids_promise, state.promise), style = type.bodyLarge)
@@ -279,8 +266,29 @@ private fun KidsDayScreen(platform: MahyayPlatform, onOpenMushaf: () -> Unit, on
     }
 }
 
+/** سبع نخلات من السبت إلى الجمعة، ومعها كم أثمر من الهدف. */
 @Composable
-private fun KidTask(icon: DrawableResource, title: String, body: String, done: Boolean, enabled: Boolean = true, gold: Boolean = false, onOpen: (() -> Unit)?, onToggle: () -> Unit) {
+internal fun Garden(palms: List<Palm>, target: Int, date: LocalDate) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val fruit = palms.count { it.fruitful }
+    CardTitle(stringResource(Res.string.kids_garden), stringResource(Res.string.kids_garden_count, fruit, target))
+    val weekdays = stringArrayResource(Res.array.calendar_weekdays_short)
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        palms.forEachIndexed { i, p ->
+            Column(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.small).background(if (p.date == date) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PalmView(p, Modifier.fillMaxWidth().height(54.dp), future = p.date > date)
+                Text(weekdays.getOrElse(i) { "" }, style = type.labelSmall, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KidTask(icon: DrawableResource, title: String, body: String, done: Boolean, enabled: Boolean = true, gold: Boolean = false, onOpen: (() -> Unit)?, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         IconTile(icon, gold)
         Spacer(Modifier.width(12.dp))

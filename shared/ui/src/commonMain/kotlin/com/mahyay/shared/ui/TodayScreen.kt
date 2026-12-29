@@ -195,6 +195,7 @@ fun TodayScreen(
     onOpenListen: () -> Unit = {},
     onOpenGoals: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
+    onOpenPalm: () -> Unit = {},
 ) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -241,6 +242,7 @@ fun TodayScreen(
         )
         ContinueReading(platform, date, tick, onOpenMushaf, onOpenKhatma)
         TodayPrayers(platform, date, tick, now, onOpenPrayer)
+        PalmTodayCard(platform, date, tick, onOpenPalm)
         AdhkarTodayCard(platform, now, onOpenAdhkar)
         PointsStrip(platform, onOpenStats, onOpenAccount)
         MonthOccasionsCard(platform, date, tick, onOpenCalendar)
@@ -745,7 +747,7 @@ private fun GoalsTodayCard(platform: MahyayPlatform, date: LocalDate, tick: Int,
         visible.forEach { g ->
             val quran = if (g.linkedToQuran) quranGoalProgress(platform, g, date) else null
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(g.icon, style = MaterialTheme.typography.titleMedium)
+                GoalIcon(g)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(g.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)

@@ -137,7 +137,7 @@ internal fun KidsParentScreen(platform: MahyayPlatform, onOpenSettings: () -> Un
 }
 
 @Composable
-private fun Choice(label: String, range: IntRange, value: Int, onPick: (Int) -> Unit) {
+internal fun Choice(label: String, range: IntRange, value: Int, onPick: (Int) -> Unit) {
     Text(label, style = MaterialTheme.typography.titleSmall)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         range.forEach { n -> FilterChip(selected = n == value, onClick = { onPick(n) }, label = { Text(ar(n)) }) }

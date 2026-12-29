@@ -62,6 +62,9 @@ import com.mahyay.shared.ui.res.ic_person
 import com.mahyay.shared.ui.res.ic_settings
 import com.mahyay.shared.ui.res.ic_star
 import com.mahyay.shared.ui.res.ic_target
+import com.mahyay.shared.ui.res.ic_palm
+import com.mahyay.shared.ui.res.kids_palm_title
+import com.mahyay.shared.ui.res.palm_row_body
 import com.mahyay.shared.ui.res.tile_account
 import com.mahyay.shared.ui.res.tile_account_body
 import com.mahyay.shared.ui.res.tile_account_signed
@@ -317,6 +320,7 @@ fun MoreHub(
     onOpenQada: () -> Unit = {},
     onOpenHadith: () -> Unit = {},
     onOpenReport: () -> Unit = {},
+    onOpenPalm: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
     val qadaShown = remember { qadaVisible(platform) }
@@ -331,6 +335,7 @@ fun MoreHub(
             )
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
+            MoreRow(Res.drawable.ic_palm, stringResource(Res.string.kids_palm_title), stringResource(Res.string.palm_row_body), onClick = onOpenPalm)
             MoreRow(Res.drawable.ic_calendar, stringResource(Res.string.tile_calendar), stringResource(Res.string.tile_calendar_body), gold = true, onClick = onOpenCalendar)
             if (qadaShown) MoreRow(Res.drawable.ic_moon, stringResource(Res.string.more_qada), stringResource(Res.string.more_qada_body), onClick = onOpenQada)
             MoreRow(Res.drawable.ic_book, stringResource(Res.string.more_hadith), stringResource(Res.string.more_hadith_body), onClick = onOpenHadith)

@@ -67,7 +67,7 @@ internal fun Onboarding(platform: MahyayPlatform, onDone: () -> Unit) {
                     Title(stringResource(Res.string.onb_who_title), stringResource(Res.string.onb_who_body))
                     WhoCard(Res.drawable.ic_person, stringResource(Res.string.who_man), stringResource(Res.string.onb_man_body), false) { chosen = Who.MAN; step = "account" }
                     WhoCard(Res.drawable.ic_heart, stringResource(Res.string.who_woman), stringResource(Res.string.onb_woman_body), false) { chosen = Who.WOMAN; step = "account" }
-                    WhoCard(Res.drawable.ic_palm, stringResource(Res.string.who_child), stringResource(Res.string.onb_child_body), true) { chosen = Who.CHILD; step = "child" }
+                    if (platform.kidsMode) WhoCard(Res.drawable.ic_palm, stringResource(Res.string.who_child), stringResource(Res.string.onb_child_body), true) { chosen = Who.CHILD; step = "child" }
                 }
                 "account" -> {
                     Title(stringResource(Res.string.onb_account_title), null)

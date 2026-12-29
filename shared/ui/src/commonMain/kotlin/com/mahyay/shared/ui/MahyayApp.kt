@@ -62,7 +62,9 @@ private enum class Tab(val route: String, val label: StringResource, val icon: D
 @Composable
 fun MahyayApp(platform: MahyayPlatform) {
     if (ThemeMode.mode == null) ThemeMode.mode = platform.readPref(ThemeMode.PREF_THEME) ?: "system"
-    MahyayTheme(bundledFont = platform.isWeb, darkTheme = resolveDark(ThemeMode.mode)) {
+    val dark = resolveDark(ThemeMode.mode)
+    LaunchedEffect(dark) { platform.themeApplied(dark) }
+    MahyayTheme(bundledFont = platform.isWeb, darkTheme = dark) {
         var tab by rememberSaveable { mutableStateOf(Tab.TODAY.route) }
         var screen by rememberSaveable { mutableStateOf<String?>(null) }
         // شاشة فرعية تُفتح من شاشة فرعية أخرى (الحساب من الإعدادات، القبلة من الصلاة) ترجع إليها.
@@ -89,7 +91,7 @@ fun MahyayApp(platform: MahyayPlatform) {
             Onboarding(platform) { ready = true }
             return@MahyayTheme
         }
-        if (Who.get(platform) == Who.CHILD) {
+        if (platform.kidsMode && Who.get(platform) == Who.CHILD) {
             KidsApp(platform, requested = tab) { tab = Tab.TODAY.route }
             return@MahyayTheme
         }
@@ -145,6 +147,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     onOpenReminders = { openFrom("settings") },
                 )
                 "account" -> AccountScreen(platform, onBack = ::back)
+                "palm" -> PalmScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") }, onOpenAdhkar = { selectTab(Tab.ADHKAR.route) }, onOpenPrayer = { selectTab(Tab.PRAYER.route) })
                 "listen" -> ListenScreen(platform, onBack = ::back)
                 "calendar" -> CalendarScreen(platform, onBack = ::back)
                 "privacy" -> LegalScreen(terms = false, onBack = ::back)
@@ -209,6 +212,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenQada = { open("qada") },
                         onOpenHadith = { open("hadith") },
                         onOpenReport = { open("report") },
+                        onOpenPalm = { open("palm") },
                     )
                     else -> TodayScreen(
                         platform,
@@ -225,6 +229,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenListen = { open("listen") },
                         onOpenGoals = { open("goals") },
                         onOpenAccount = { open("account") },
+                        onOpenPalm = { open("palm") },
                     )
                 }
             }
