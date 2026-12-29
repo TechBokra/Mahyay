@@ -381,6 +381,12 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         ).await()
     }
 
+    override suspend fun saveDeviceSync(section: String, part: com.mahyay.core.domain.sync.SyncPart) = guarded {
+        val user = auth!!.currentUser ?: error("no user")
+        db!!.collection("users").document(user.uid)
+            .set(mapOf("deviceSync" to mapOf(section to mapOf("data" to part.data, "at" to part.at))), com.google.firebase.firestore.SetOptions.merge()).await()
+    }
+
     override suspend fun hideGoal(goalId: String) = guarded {
         goals().document(goalId).update(mapOf("isHidden" to true, "hiddenAt" to Timestamp.now())).await()
     }
