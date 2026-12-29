@@ -33,6 +33,7 @@ class AndroidQuranAudio(context: Context) : QuranAudio {
     private var controller: MediaController? = null
     private var pending: ((MediaController) -> Unit)? = null
     private var ticker: Job? = null
+    private var range: Job? = null
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish(player)
@@ -85,26 +86,51 @@ class AndroidQuranAudio(context: Context) : QuranAudio {
         ticker = scope.launch {
             while (isActive) {
                 _state.update { it.copy(positionMs = player.currentPosition.coerceAtLeast(0)) }
-                delay(500)
+                delay(200)
             }
         }
     }
 
+    private fun item(url: String, title: String, artist: String) = MediaItem.Builder()
+        .setUri(url.toUri())
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build())
+        .build()
+
     override fun play(url: String, title: String, artist: String) {
+        range?.cancel()
         _state.update { it.copy(error = false, url = url, buffering = true) }
         withController { c ->
-            val item = MediaItem.Builder()
-                .setUri(url.toUri())
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build())
-                .build()
-            c.setMediaItem(item)
+            c.setMediaItem(item(url, title, artist))
             c.prepare()
             c.play()
         }
     }
 
+    override fun playRange(url: String, title: String, artist: String, startMs: Long, endMs: Long?) {
+        range?.cancel()
+        _state.update { it.copy(error = false, url = url) }
+        withController { c ->
+            val same = c.currentMediaItem?.localConfiguration?.uri?.toString() == url && c.playbackState != Player.STATE_IDLE
+            if (same) c.seekTo(startMs) else { c.setMediaItem(item(url, title, artist), startMs); c.prepare() }
+            c.play()
+            if (endMs != null) range = scope.launch {
+                while (isActive) {
+                    delay(if (c.isPlaying) 30 else 120)
+                    if (c.currentMediaItem?.localConfiguration?.uri?.toString() != url) return@launch
+                    // نهاية الملف يعدّها المستمع نفسه.
+                    if (c.playbackState == Player.STATE_ENDED) return@launch
+                    if (c.isPlaying && c.currentPosition >= endMs) {
+                        c.pause()
+                        _state.update { it.copy(endedCount = it.endedCount + 1) }
+                        return@launch
+                    }
+                }
+            }
+        }
+    }
+
     override fun pause() = withController { it.pause() }
     override fun resume() = withController { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() }
-    override fun stop() = withController { it.stop(); it.clearMediaItems() }
+    override fun stop() = withController { range?.cancel(); it.stop(); it.clearMediaItems() }
     override fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs) }
 }

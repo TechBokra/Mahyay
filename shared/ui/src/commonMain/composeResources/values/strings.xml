@@ -403,7 +403,7 @@
     <string name="surah_info_goal">مقصدها</string>
     <string name="surah_info_open">افتح السورة</string>
     <string name="surah_info_source">المصدر: مركز تفسير للدراسات القرآنية (tafsir.net)</string>
-    <string name="mushaf_reader_hint">المس أي آية لتظليلها ثم اختر «التفسير» أو «علّم الآية»، والمس «عن السورة» لمعرفة ترتيبها ومقصدها</string>
+    <string name="mushaf_reader_hint">المس أي آية لتظليلها ثم اختر «استمع» أو «التفسير» أو «علّم الآية»، والمس «عن السورة» لمعرفة ترتيبها ومقصدها</string>
     <string name="surah_info_hint">المس اسم السورة لمعرفة ترتيبها ومقصدها</string>
     <string name="hifz_title">خطة الحفظ</string>
     <string name="hifz_edit_plan">تعديل الخطة</string>
@@ -1100,4 +1100,26 @@
     <string name="palm_stats_months">الأيام المثمرة في آخر ستة أشهر</string>
     <string name="palm_hadith">«الصَّلاَةُ عَلَى وَقْتِهَا»</string>
     <string name="palm_hadith_ref">جواب النبي ﷺ لمن سأله: أيُّ العمل أحبُّ إلى الله؟ رواه البخاري (٥٢٧) ومسلم (٨٥)</string>
+    <string name="ayah_listen">استمع من هذه الآية</string>
+    <string name="ayah_options">خيارات التلاوة</string>
+    <string name="ayah_stop">إيقاف التلاوة</string>
+    <string name="ayah_prev">الآية السابقة</string>
+    <string name="ayah_next">الآية التالية</string>
+    <string name="ayah_err_net">تعذّر التحميل. تحقّق من الإنترنت ثم أعد المحاولة.</string>
+    <string name="ayah_err_timing">توقيت هذه السورة غير دقيق عند هذا القارئ. اختر قارئاً آخر من الخيارات.</string>
+    <string name="ayah_finished">انتهى المقطع</string>
+    <string name="ayah_your_turn">ردّد الآن</string>
+    <string name="ayah_round">المرة %1$d من %2$d</string>
+    <string name="ayah_mode_recite">تلاوة متصلة</string>
+    <string name="ayah_mode_teach">تلقين</string>
+    <string name="ayah_recite_body">يتلو من هذه الآية وما بعدها، وتُظلَّل الآية الجارية.</string>
+    <string name="ayah_teach_body">يتلو كل آية ثم يسكت لتردّدها، ويكررها قبل أن ينتقل.</string>
+    <string name="ayah_range_one">هذه الآية</string>
+    <string name="ayah_range_page">حتى آخر الصفحة</string>
+    <string name="ayah_repeat">عدد التكرار</string>
+    <string name="ayah_pause">سكتة للترديد</string>
+    <string name="ayah_reciter">القارئ</string>
+    <string name="ayah_apply">ابدأ</string>
+    <string name="hifz_teach_me">لقّنّي هذا المقطع</string>
+    <string name="ayah_listen_short">استمع</string>
 </resources>

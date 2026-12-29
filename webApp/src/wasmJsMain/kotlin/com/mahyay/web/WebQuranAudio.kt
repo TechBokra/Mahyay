@@ -28,12 +28,14 @@ object WebQuranAudio : QuranAudio {
                     endedCount = audioEndedCount(),
                     error = audioErrored(),
                 )
-                delay(330)
+                delay(150)
             }
         }
     }
 
     override fun play(url: String, title: String, artist: String) = audioPlay(url, title, artist)
+    override fun playRange(url: String, title: String, artist: String, startMs: Long, endMs: Long?) =
+        audioPlayRange(url, title, artist, startMs.toDouble(), (endMs ?: 0L).toDouble(), false)
     override fun pause() = audioPause()
     override fun resume() = audioResume()
     override fun stop() = audioStop()

@@ -26,6 +26,12 @@ interface QuranAudio {
     fun stop()
     fun seekTo(positionMs: Long)
 
+    /**
+     * يشغّل من [startMs]، ويقف عند [endMs] إن أُعطي ويزيد [AudioState.endedCount] كأن المقطع انتهى.
+     * الملف المفتوح نفسه لا يُحمّل من جديد، فالتكرار فوري.
+     */
+    fun playRange(url: String, title: String, artist: String, startMs: Long, endMs: Long? = null)
+
     /** السور المحفوظة على الجهاز، أو null حيث لا تنزيل (الويب). */
     val offline: OfflineAudio? get() = null
 }

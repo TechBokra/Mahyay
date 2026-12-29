@@ -88,6 +88,9 @@ import com.mahyay.shared.ui.res.hifz_fresh
 import com.mahyay.shared.ui.res.hifz_fresh_hint
 import com.mahyay.shared.ui.res.hifz_hidden_ayah
 import com.mahyay.shared.ui.res.hifz_hide_text
+import com.mahyay.shared.ui.res.hifz_teach_me
+import androidx.compose.foundation.background
+import androidx.compose.runtime.collectAsState
 import com.mahyay.shared.ui.res.hifz_juz_word
 import com.mahyay.shared.ui.res.hifz_mastered
 import com.mahyay.shared.ui.res.hifz_memorized
@@ -243,6 +246,7 @@ fun HifzScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier 
             LaunchedEffect(part) { open = null }
         } else {
             ReciteDialog(
+            platform,
                 part = part,
                 refs = refs,
                 onRate = { rating ->
@@ -478,6 +482,7 @@ private fun PartCard(
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 private fun ReciteDialog(
+    platform: MahyayPlatform,
     part: Part,
     refs: List<AyahRef>,
     onRate: (Rating) -> Unit,
@@ -509,6 +514,11 @@ private fun ReciteDialog(
                 OutlinedButton(onClick = { hidden = !hidden; revealed = emptySet() }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(if (hidden) Res.string.hifz_show_text else Res.string.hifz_hide_text))
                 }
+                val playing by AyahPlayer.now.collectAsState()
+                androidx.compose.runtime.DisposableEffect(refs) { onDispose { AyahPlayer.stop(platform) } }
+                if (playing == null) OutlinedButton(onClick = { AyahPlayer.teach(platform, refs.map { com.mahyay.core.content.AyahRef(it.surah, it.ayah) }, names) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(Res.string.hifz_teach_me))
+                } else AyahPlayerPanel(platform, names, fixedRange = true)
                 val loaded = text
                 if (loaded == null) {
                     Text(stringResource(Res.string.mushaf_loading))
@@ -525,7 +535,7 @@ private fun ReciteDialog(
                             if (show) ayah + ayahMarker(ref.ayah) else stringResource(Res.string.hifz_hidden_ayah) + ayahMarker(ref.ayah),
                             style = if (show) TextStyle(fontFamily = font, fontSize = 24.sp, lineHeight = 44.sp) else MaterialTheme.typography.bodyMedium,
                             color = if (show) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().clickable(enabled = hidden, role = Role.Button) { revealed = revealed + ref },
+                            modifier = Modifier.fillMaxWidth().then(if (playing?.ref?.surah == ref.surah && playing?.ref?.ayah == ref.ayah) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) else Modifier).clickable(enabled = hidden, role = Role.Button) { revealed = revealed + ref },
                         )
                     }
                 }
