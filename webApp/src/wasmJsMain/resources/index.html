@@ -14,7 +14,6 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#0B4F38">
-    <meta name="claude:search" content="Mahyay web app preview: Arabic prayer times, next prayer countdown, Hijri date, city picker and Qibla direction. A right-to-left Material app with a sand background and green accents, like a Muslim prayer companion app.">
     <style>
         html, body { margin: 0; height: 100%; overflow: hidden; background: #F5F8F5; }
         #composeApp { width: 100%; height: 100%; }
@@ -31,40 +30,9 @@
 <div id="composeApp"></div>
 <div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""><i></i></div>
 <noscript>يحتاج مَحيّاي إلى تفعيل JavaScript في المتصفح.</noscript>
-<script>
-    // المظهر المحفوظ قبل أن يعمل التطبيق، فلا تومض الصفحة بيضاء.
-    (function () {
-        var t = null;
-        try { t = localStorage.getItem('mahyay.ui.ui.theme'); } catch (e) {}
-        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.style.background = document.body.style.background = document.getElementById('splash').style.background = '#26483E';
-        // تُزال حين ترسم الواجهة أول إطار.
-        var app = document.getElementById('composeApp'), splash = document.getElementById('splash');
-        var timer = setInterval(function () {
-            var root = app.shadowRoot || app;
-            if (!root.querySelector('canvas')) return;
-            clearInterval(timer);
-            setTimeout(function () { splash.style.opacity = 0; setTimeout(function () { splash.remove(); }, 350); }, 250);
-        }, 100);
-    })();
-</script>
+<script src="boot.js"></script>
 <script src="config.js"></script>
-<script>
-    // الحساب اختياري: يُحمَّل مع الصفحة إن كانت النسخة مضبوطة، ولا يوقف التطبيق إن تعذّر.
-    if (window.MAHYAY_FIREBASE && window.MAHYAY_FIREBASE.apiKey) {
-        window.MahyayAccount = import('./account.js').then(function (m) {
-            m.googleAllowed(window.MAHYAY_FIREBASE).then(function (ok) { window.MahyayGoogleAllowed = ok; }).catch(function () {});
-            return m.start(window.MAHYAY_FIREBASE);
-        });
-        window.MahyayAccount.catch(function () {});
-    }
-</script>
+<script src="boot-account.js"></script>
 <script type="application/javascript" src="mahyay.js"></script>
-<script>
-    // العمل بلا إنترنت؛ بعض البيئات (إطار محمي) ترفضه، فلا يوقف شيئاً.
-    try {
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    } catch (e) {}
-</script>
 </body>
 </html>

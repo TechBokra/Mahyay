@@ -161,7 +161,7 @@ async function loadPush(sec) {
     ${rows.map((r) => `<tr><td><b>${esc(r.title)}</b><div class="muted pre">${esc(r.body)}</div></td><td>${fmt(r.sendAt)}</td>
       <td>${esc((REPEAT.find((x) => x[0] === r.repeat) || [, r.repeat])[1])}</td>
       <td><span class="pill ${r.active ? "on" : ""}">${r.active ? "مفعّل" : r.repeat === "none" && r.lastSentAt ? "أُرسل" : "متوقف"}</span></td><td>${fmt(r.lastSentAt)}</td>
-      <td class="row"><button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small" data-copy="${r.id}">نسخ</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">لا إشعارات بعد.</td></tr>`}
+      <td class="row"><button class="btn small" data-edit="${esc(r.id)}">تعديل</button><button class="btn small" data-copy="${esc(r.id)}">نسخ</button><button class="btn small danger" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">لا إشعارات بعد.</td></tr>`}
     </table>`;
   // صندوق الإشعارات في التطبيق: ما أُرسل فعلاً. السحب يخفيه عن الجميع، ولا يلغي إشعاراً وصل للهاتف.
   const INBOX = doc(db, "appSettings", "v2_inbox");
@@ -242,7 +242,7 @@ async function loadAdhkar(sec) {
         <button class="chip warn ${adhkarView.stopped ? "active" : ""}" data-stopped="1">موقوفة <small>${ar(stoppedCount)}</small></button></div>
       ${ordered ? `<div class="row" style="margin-bottom:10px"><button class="btn small" data-chapter-edit="${adhkarView.chapter}">تعديل اسم الباب</button><button class="btn small danger" data-chapter-del="${adhkarView.chapter}">حذف الباب</button></div>` : ""}
       ${rows.map((e) => `<article class="dhikr ${e.hidden ? "stopped" : ""}">
-        ${ordered ? `<div class="order"><button data-up="${e.id}" aria-label="لأعلى">▲</button><b>${ar(e.order)}</b><button data-down="${e.id}" aria-label="لأسفل">▼</button></div>` : ""}
+        ${ordered ? `<div class="order"><button data-up="${esc(e.id)}" aria-label="لأعلى">▲</button><b>${ar(e.order)}</b><button data-down="${esc(e.id)}" aria-label="لأسفل">▼</button></div>` : ""}
         <div class="body">
           ${e.title ? `<b>${esc(e.title)}</b>` : ""}${ordered ? "" : `<span class="muted">${esc(chapterName(e.chapterNumber))}</span>`}
           <div class="text ${e.text.sourceId === "tanzil" ? "quran" : ""}">${esc(e.text.text)}</div>
@@ -250,7 +250,7 @@ async function loadAdhkar(sec) {
           <div class="muted">التخريج: ${esc(e.takhrij || "—")}${e.narrator ? " — الراوي: " + esc(e.narrator) : ""}${e.grade ? " — " + esc(e.grade) : ""}</div>
           ${e.hidden ? `<div class="error">موقوف: ${esc(e.hidden)}</div>` : ""}
         </div>
-        <div class="acts"><button class="btn small" data-edit="${e.id}">تعديل</button><button class="btn small danger" data-del="${e.id}">حذف</button></div>
+        <div class="acts"><button class="btn small" data-edit="${esc(e.id)}">تعديل</button><button class="btn small danger" data-del="${esc(e.id)}">حذف</button></div>
       </article>`).join("") || '<p class="muted">لا أذكار هنا.</p>'}`;
   }
 
@@ -310,7 +310,7 @@ async function loadOccasions(sec) {
       <td><b>${esc(r.name)}</b><div class="muted pre">${esc(r.description)}</div></td>
       <td class="pre">${esc(r.evidence || "")}${r.evidenceSource ? `<div class="muted">— ${esc(r.evidenceSource)}</div>` : ""}</td>
       <td>${r.remindDaysBefore != null ? ar(r.remindDaysBefore) + " يوم" : "—"}</td>
-      <td class="row"><button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("")}
+      <td class="row"><button class="btn small" data-edit="${esc(r.id)}">تعديل</button><button class="btn small danger" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("")}
     </table>`;
   const edit = (r) => form(r ? "تعديل المناسبة" : "مناسبة جديدة", [
     { key: "name", label: "الاسم", value: r?.name, required: true },
@@ -355,7 +355,7 @@ async function loadUsers(sec) {
     $("userRows").innerHTML = rows.map((u) => `<tr><td><b>${esc(u.displayName || "—")}</b><div class="muted">${esc(u.email || "")}</div></td>
       <td><span class="pill ${u.role === "admin" ? "admin" : ""}">${u.role === "admin" ? "مسؤول" : "مستخدم"}</span></td>
       <td>${ar(u.stats?.points ?? 0)}</td><td>${fmt(u.createdAt)}</td><td>${fmt(u.lastLoginAt || u.updatedAt)}</td>
-      <td>${u.id === auth.currentUser.uid ? '<span class="muted">أنت</span>' : `<button class="btn small" data-role="${u.id}">${u.role === "admin" ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>`}</td></tr>`).join("");
+      <td>${u.id === auth.currentUser.uid ? '<span class="muted">أنت</span>' : `<button class="btn small" data-role="${esc(u.id)}">${u.role === "admin" ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>`}</td></tr>`).join("");
   };
   sec.innerHTML = `<div class="toolbar"><h2>المستخدمون (${ar(all.length)})</h2><input id="userSearch" placeholder="بحث بالاسم أو البريد" style="max-width:280px"></div>
     <table><tr><th>المستخدم</th><th>الدور</th><th>النقاط</th><th>التسجيل</th><th>آخر نشاط</th><th></th></tr><tbody id="userRows"></tbody></table>`;
@@ -379,12 +379,12 @@ async function loadDeletions(sec) {
   const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status !== "pending") - (b.status !== "pending") || (when(b)?.toMillis?.() || 0) - (when(a)?.toMillis?.() || 0));
   const label = { pending: "معلّق", completed: "نُفّذ", rejected: "مرفوض" };
   sec.innerHTML = `<h2>طلبات حذف الحسابات</h2>
-    <p class="muted">لكل طلب خطوتان: احذف الدخول من <a href="https://console.firebase.google.com/project/${esc(cfg.projectId)}/authentication/users" target="_blank" rel="noopener">Firebase Authentication</a> (ابحث بالبريد)، ثم اضغط «احذف بياناته». المهلة المعلنة للمستخدم ٣٠ يوماً.</p>
+    <p class="muted">لكل طلب خطوتان: احذف الدخول من <a href="https://console.firebase.google.com/project/${esc(cfg.projectId)}/authentication/users" target="_blank" rel="noopener">Firebase Authentication</a> (ابحث بالمعرّف المكتوب تحت الاسم، فالبريد في الطلب يكتبه صاحبه ولا يُعتمد عليه)، ثم اضغط «احذف بياناته». المهلة المعلنة للمستخدم ٣٠ يوماً.</p>
     <table><tr><th>المستخدم</th><th>السبب</th><th>التاريخ</th><th>الحالة</th><th></th></tr>
     ${rows.map((r) => `<tr><td>${esc(r.userName || "")} ${esc(r.email || r.userEmail || "")}<div class="muted">${esc(r.userId)}</div></td><td class="pre">${esc(r.reason || "—")}</td>
       <td>${fmt(when(r))}${r.status === "pending" && when(r)?.toMillis ? `<div class="${Date.now() - when(r).toMillis() > 20 * 864e5 ? "error" : "muted"}">باقٍ ${ar(Math.max(0, 30 - Math.floor((Date.now() - when(r).toMillis()) / 864e5)))} يوماً</div>` : ""}</td>
       <td><span class="pill ${r.status === "pending" ? "admin" : "on"}">${esc(label[r.status] || r.status)}</span></td>
-      <td class="row">${r.status === "pending" ? `<button class="btn small danger" data-wipe="${r.id}">احذف بياناته</button><button class="btn small" data-reject="${r.id}">رفض</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">لا طلبات.</td></tr>`}
+      <td class="row">${r.status === "pending" ? `<button class="btn small danger" data-wipe="${esc(r.id)}">احذف بياناته</button><button class="btn small" data-reject="${esc(r.id)}">رفض</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">لا طلبات.</td></tr>`}
     </table>`;
   const close = async (id, status) => {
     await updateDoc(doc(db, "account_deletion_requests", id), { status, processedAt: serverTimestamp(), processedBy: auth.currentUser.uid });
@@ -395,12 +395,12 @@ async function loadDeletions(sec) {
     if (d.reject) confirmDo("رفض الطلب؟", async () => { await close(d.reject, "rejected"); toast("رُفض"); });
     if (!d.wipe) return;
     const r = rows.find((x) => x.id === d.wipe);
-    // حذف نهائي: يُكتب البريد للتأكيد، ولا يُحذف حساب مدير من هنا.
+    // حذف نهائي: يُكتب المعرّف للتأكيد (البريد في الطلب من صاحبه)، ولا يُحذف حساب مدير من هنا.
     form("حذف بيانات المستخدم نهائياً", [
-      { key: "confirm", label: `اكتب بريد المستخدم للتأكيد: ${r.email || r.userEmail || r.userId}`, required: true },
+      { key: "confirm", label: `اكتب معرّف المستخدم للتأكيد: ${r.userId}`, required: true },
       { key: "auth", label: "حذفت دخوله من Firebase Authentication", type: "checkbox" },
     ], async (v) => {
-      if (v.confirm.toLowerCase() !== String(r.email || r.userEmail || r.userId).toLowerCase()) throw new Error("البريد غير مطابق");
+      if (v.confirm !== String(r.userId)) throw new Error("المعرّف غير مطابق");
       if (!v.auth) throw new Error("احذف الدخول أولاً، وإلا عاد مستنده عند أول فتح");
       const ref = doc(db, "users", r.userId);
       const u = await getDoc(ref);
@@ -428,7 +428,7 @@ async function loadFeedback(sec) {
     $("fbRows").innerHTML = list.map((r) => `<tr><td class="pre">${r.type === "error_report" ? '<span class="pill admin">بلاغ خطأ</span>\n' : ""}${esc(r.message || r.text || "")}${reportImage(r.image)}</td>
       <td>${esc(mail(r) || r.userId || "")}${r.appVersion ? `<div class="muted">${esc(r.appVersion)}</div>` : ""}</td><td>${fmt(r.createdAt)}</td>
       <td class="row">${mail(r) ? `<a class="btn small" href="mailto:${encodeURIComponent(mail(r))}?subject=${encodeURIComponent("بخصوص ملاحظتك في مَحيّاي")}">رد بالبريد</a>` : ""}
-        <button class="btn small" data-handled="${r.id}">${r.status === "handled" ? "أعدها جديدة" : "عولجت"}</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("")
+        <button class="btn small" data-handled="${esc(r.id)}">${r.status === "handled" ? "أعدها جديدة" : "عولجت"}</button><button class="btn small danger" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("")
       || `<tr><td colspan="4" class="muted">${rows.length ? "كل الملاحظات عولجت." : "لا ملاحظات."}</td></tr>`;
   };
   sec.innerHTML = `<div class="toolbar"><h2>ملاحظات المستخدمين وبلاغات الأخطاء</h2><label class="row"><input type="checkbox" id="fbAll" style="width:auto"> أظهر ما عولج</label></div>
