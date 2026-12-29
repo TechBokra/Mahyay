@@ -97,8 +97,15 @@ def sign_in_wrong():
 
 
 def fcm(name):
-    log = adb("logcat", "-d", "-s", "FirebaseMessaging", "Announcements", "FirebaseInstallations")
-    print(f"FCM {name}: {[l for l in log.splitlines() if 'opic' in l or 'ok=' in l or ' E ' in l][:4]}", flush=True)
+    """الاشتراك في إعلانات الإدارة. خدمات Google تتأخر على محاكٍ جديد، فتُعاد المحاولة مع كل فتح."""
+    for n in range(1, 9):
+        log = adb("logcat", "-d", "-s", "FirebaseMessaging", "Announcements")
+        if "ok=true" in log:
+            print(f"FCM {name}: اشترك، المحاولة {n}", flush=True)
+            return
+        print(f"FCM {name} {n}: {[l[31:200] for l in log.splitlines() if ' E ' in l or 'ok=' in l][-1:]}", flush=True)
+        time.sleep(15); start(); time.sleep(8)
+    raise SystemExit("لم يشترك في الإعلانات")
 
 
 def measure(name):
