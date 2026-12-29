@@ -52,15 +52,15 @@ object PrayerTracking {
 
 /** السلسلة كما في 1.3.1 (StreakCalculator): أيام متتالية تنتهي اليوم أو أمس. */
 object Streak {
-    fun calculate(days: Set<LocalDate>, today: LocalDate): Int {
+    /** [excused]: أيام عذر تُتجاوز فلا تقطع السلسلة ولا تزيدها. */
+    fun calculate(days: Set<LocalDate>, today: LocalDate, excused: Set<LocalDate> = emptySet()): Int {
         if (days.isEmpty()) return 0
-        val yesterday = today.minus(1, DateTimeUnit.DAY)
-        val latest = days.max()
-        if (latest != today && latest != yesterday) return 0
+        var expected = today
+        // اليوم لم ينتهِ بعد، فغيابه لا يقطع.
+        if (expected !in days) expected = expected.minus(1, DateTimeUnit.DAY)
         var n = 0
-        var expected = latest
-        while (expected in days) {
-            n++
+        while (expected in days || expected in excused) {
+            if (expected in days) n++
             expected = expected.minus(1, DateTimeUnit.DAY)
         }
         return n

@@ -65,7 +65,7 @@ import kotlin.io.encoding.Base64
 private const val REPORT_EMAIL = "mahyay@tech-bokra.com"
 
 /** ترميز نسبة مئوية لـ UTF-8 (لرابط mailto) بلا مكتبات منصّة. */
-private fun percentEncode(s: String): String = buildString {
+internal fun percentEncode(s: String): String = buildString {
     s.encodeToByteArray().forEach { b ->
         val c = b.toInt() and 0xFF
         if (c in 0x30..0x39 || c in 0x41..0x5A || c in 0x61..0x7A || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) append(c.toChar())

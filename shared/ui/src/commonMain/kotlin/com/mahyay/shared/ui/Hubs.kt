@@ -65,6 +65,8 @@ import com.mahyay.shared.ui.res.ic_target
 import com.mahyay.shared.ui.res.ic_palm
 import com.mahyay.shared.ui.res.ic_bell
 import com.mahyay.shared.ui.res.inbox_title
+import com.mahyay.shared.ui.res.faq_title
+import com.mahyay.shared.ui.res.faq_row_body
 import com.mahyay.shared.ui.res.inbox_unread
 import com.mahyay.shared.ui.res.inbox_row_body
 import com.mahyay.shared.ui.res.kids_palm_title
@@ -323,6 +325,7 @@ fun MoreHub(
     onOpenSettingsHub: () -> Unit = {},
     onOpenQada: () -> Unit = {},
     onOpenHadith: () -> Unit = {},
+    onOpenFaq: () -> Unit = {},
     onOpenReport: () -> Unit = {},
     onOpenPalm: () -> Unit = {},
     onOpenInbox: () -> Unit = {},
@@ -348,6 +351,7 @@ fun MoreHub(
             MoreRow(Res.drawable.ic_book, stringResource(Res.string.more_hadith), stringResource(Res.string.more_hadith_body), onClick = onOpenHadith)
         }
         MoreSection(stringResource(Res.string.more_section_about)) {
+            MoreRow(Res.drawable.ic_info, stringResource(Res.string.faq_title), stringResource(Res.string.faq_row_body), gold = true, onClick = onOpenFaq)
             MoreRow(Res.drawable.ic_info, stringResource(Res.string.report_title), stringResource(Res.string.report_row_body), onClick = onOpenReport)
             MoreRow(Res.drawable.ic_heart, stringResource(Res.string.dev_message_title), stringResource(Res.string.dev_message_waqf), gold = true, onClick = onOpenDevMessage)
             MoreRow(Res.drawable.ic_info, stringResource(Res.string.privacy_policy), null, onClick = { onOpenLegal(false) })

@@ -156,6 +156,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "dev-message" -> DeveloperMessageScreen(onBack = ::back, onOpenHadith = { openFrom("hadith") })
                 "hadith" -> HadithCollectionScreen(onBack = ::back)
                 "report" -> ReportScreen(platform, onBack = ::back)
+                "faq" -> FaqScreen(platform, onBack = ::back, onOpenReport = { openFrom("report") })
                 "inbox" -> InboxScreen(
                     platform, onBack = ::back, onOpenSettings = { openFrom("notifications") },
                     onOpen = { t -> when (t) { "adhkar" -> selectTab(Tab.ADHKAR.route); "prayer" -> selectTab(Tab.PRAYER.route); in OPENABLE -> openFrom(t) } },
@@ -217,6 +218,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenQada = { open("qada") },
                         onOpenHadith = { open("hadith") },
                         onOpenReport = { open("report") },
+                        onOpenFaq = { open("faq") },
                         onOpenPalm = { open("palm") },
                         onOpenInbox = { open("inbox") },
                     )

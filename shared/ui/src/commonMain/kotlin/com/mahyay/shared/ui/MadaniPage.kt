@@ -43,6 +43,9 @@ import com.mahyay.shared.ui.res.mushaf_juz_word
 import com.mahyay.shared.ui.res.mushaf_juz
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 
@@ -114,6 +117,7 @@ internal fun MadaniPage(
                 lineHeight = with(density) { lineHeight.roundToPx() },
                 centered = lines.map { it !is MadaniLayout.Line.Words || it.centered },
                 gap = with(density) { (size.value * 0.25f).dp.roundToPx() },
+                band = accent.copy(alpha = 0.18f),
                 modifier = Modifier.width(pageWidth).fillMaxHeight(),
             ) {
                 lines.forEachIndexed { i, line ->
@@ -127,8 +131,7 @@ internal fun MadaniPage(
                         }
                         MadaniLayout.Line.Basmala -> Text(basmala, style = style, maxLines = 1, softWrap = false, modifier = Modifier.layoutId(Slot(i, block = false)))
                         is MadaniLayout.Line.Words -> tokens[i].forEach { t ->
-                            val hl = if (t.ayah == selected) Modifier.background(accent.copy(alpha = 0.16f), RoundedCornerShape(6.dp)) else Modifier
-                            val mod = Modifier.layoutId(Slot(i, block = false)).then(hl).clickable(role = Role.Button) { onAyah(t.ayah) }
+                            val mod = Modifier.layoutId(Slot(i, block = false, lit = t.ayah == selected)).clickable(role = Role.Button) { onAyah(t.ayah) }
                             when (t) {
                                 is MadaniLayout.Token.Word -> Text(
                                     t.text,
@@ -205,7 +208,8 @@ private fun hizbMarkOnPage(page: Int): String? {
     }
 }
 
-private data class Slot(val line: Int, val block: Boolean)
+/** [lit]: من الآية المظللة. */
+private data class Slot(val line: Int, val block: Boolean, val lit: Boolean = false)
 
 /**
  * أسطر الصفحة كلها في تخطيط واحد: تُقاس الكلمات بحجم أساسي، ثم يُحسب تصغير واحد للصفحة كلها بحيث يتسع أطول سطر
@@ -218,10 +222,17 @@ private fun MadaniLines(
     lineHeight: Int,
     centered: List<Boolean>,
     gap: Int,
+    band: androidx.compose.ui.graphics.Color,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    Layout(content, modifier) { measurables, constraints ->
+    // تظليل الآية شريط متصل بارتفاع السطر كله، يغطي ما بين كلماتها، ولا يمسّ الآية المجاورة في السطر نفسه.
+    var bands by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(emptyList<androidx.compose.ui.geometry.Rect>()) }
+    val drawn = modifier.drawBehind {
+        val r = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+        bands.forEach { drawRoundRect(band, it.topLeft, it.size, r) }
+    }
+    Layout(content, drawn) { measurables, constraints ->
         val width = constraints.maxWidth
         val slots = measurables.map { it.layoutId as Slot }
         val placeables = measurables.mapIndexed { i, m ->
@@ -240,8 +251,11 @@ private fun MadaniLines(
             placeables.forEachIndexed { i, p ->
                 if (slots[i].block) p.place((width - p.width) / 2, top + slots[i].line * lineHeight + (lineHeight - p.height) / 2)
             }
+            val lit = mutableListOf<androidx.compose.ui.geometry.Rect>()
             byLine.forEachIndexed { line, idx ->
                 if (idx.isEmpty()) return@forEachIndexed
+                var from = Float.NaN
+                var to = 0f
                 val words = idx.sumOf { placeables[it].width } * scale
                 val spacing = if (centered[line] || idx.size < 2) gap * scale else (width - words) / (idx.size - 1)
                 var x = if (centered[line] || idx.size < 2) (width - words - spacing * (idx.size - 1)) / 2f else 0f
@@ -255,9 +269,19 @@ private fun MadaniLines(
                         scaleY = scale
                         transformOrigin = TransformOrigin(0f, 0f)
                     }
+                    if (slots[k].lit) {
+                        // نصف الفراغ من كل جانب، وعند طرف السطر الكامل حتى حافته.
+                        if (from.isNaN()) from = if (k == idx.first()) (if (centered[line]) x - spacing / 2 else 0f) else x - spacing / 2
+                        to = if (k == idx.last()) (if (centered[line]) x + w + spacing / 2 else width.toFloat()) else x + w + spacing / 2
+                    }
                     x += w + spacing
                 }
+                if (!from.isNaN()) {
+                    val y = (top + line * lineHeight).toFloat()
+                    lit += androidx.compose.ui.geometry.Rect(if (rtl) width - to else from, y, if (rtl) width - from else to, y + lineHeight)
+                }
             }
+            if (lit != bands) bands = lit
         }
     }
 }

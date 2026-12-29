@@ -54,6 +54,9 @@ import com.mahyay.shared.ui.res.prayer_hub_hadith
 import com.mahyay.shared.ui.res.more_qada
 import com.mahyay.shared.ui.res.tile_nawafil
 import com.mahyay.shared.ui.res.quick_qibla
+import com.mahyay.shared.ui.res.quick_mosque
+import com.mahyay.shared.ui.res.mosque_query
+import com.mahyay.shared.ui.res.ic_mosque
 import com.mahyay.shared.ui.res.ic_book
 import com.mahyay.shared.ui.res.ic_calendar
 import com.mahyay.shared.ui.res.ic_moon
@@ -153,11 +156,20 @@ fun PrayerScreen(
             ) {
                 TodayTimes(platform, refresh, onOpenQibla)
                 // صفحة الصلاة محور: اختصارات لما يتصل بالصلاة والصيام.
-                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f).fillMaxHeight(), onOpenQibla)
-                    if (showNawafil) QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f).fillMaxHeight(), onOpenNawafil)
-                    if (qadaVisible(platform)) QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f).fillMaxHeight(), onOpenQada)
-                    QuickAction(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), true, Modifier.weight(1f).fillMaxHeight(), onOpenHadith)
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                val mosqueQuery = stringResource(Res.string.mosque_query)
+                val quick = buildList<Triple<org.jetbrains.compose.resources.DrawableResource, String, () -> Unit>> {
+                    add(Triple(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), onOpenQibla))
+                    // رابط بحث في الخرائط، بلا إرسال موقع المستخدم منّا: تطبيق الخرائط يعرف موقعه بنفسه.
+                    add(Triple(Res.drawable.ic_mosque, stringResource(Res.string.quick_mosque)) { runCatching { uri.openUri("https://www.google.com/maps/search/?api=1&query=" + percentEncode(mosqueQuery)) } })
+                    if (showNawafil) add(Triple(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), onOpenNawafil))
+                    if (qadaVisible(platform)) add(Triple(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), onOpenQada))
+                    add(Triple(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), onOpenHadith))
+                }
+                quick.chunked(if (quick.size > 4) 3 else 4).forEachIndexed { r, row ->
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEachIndexed { i, (icon, label, open) -> QuickAction(icon, label, (r * 3 + i) % 2 == 1, Modifier.weight(1f).fillMaxHeight(), open) }
+                    }
                 }
                 PrayerTrackingCard(platform, refresh)
                 PrayerSettingsEntry(platform, refresh, onOpenSettings)

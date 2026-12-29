@@ -90,7 +90,7 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
     val today = remember { khatmaDate(platform) }
     val summary = remember(profile, range) {
         val (p, q) = merged(platform, profile)
-        Statistics.summarize(today, range, p, q)
+        Statistics.summarize(today, range, p, q, excusedDays(platform))
     }
 
     Scaffold(
@@ -117,7 +117,12 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(Res.string.stats_points_total, p.points), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(Res.string.stats_points_month, p.monthlyHijriPoints[platform.hijriKeyOf(today)] ?: 0))
-                            Text(stringResource(Res.string.stats_streak, p.streak, p.maxStreak))
+                            // أيام العذر على الجهاز وحده، فتُحسب السلسلة المعروضة هنا ولا تُرسل.
+                            val streak = maxOf(p.streak, excusedDays(platform).takeIf { it.isNotEmpty() }?.let { ex ->
+                                val (pr, qu) = merged(platform, p)
+                                com.mahyay.core.domain.tracking.Streak.calculate(pr.filterValues { it.isNotEmpty() }.keys + qu.filterValues { it.isNotEmpty() }.keys + p.dailyAzkar.keys + p.dailyRewards.keys, today, ex)
+                            } ?: 0)
+                            Text(stringResource(Res.string.stats_streak, streak, maxOf(streak, p.maxStreak)))
                         }
                     }
                 }
@@ -125,7 +130,7 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(Res.string.stats_prayers_done, summary.prayersDone), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(Res.string.stats_on_time, summary.onTimeRate))
-                        Text(stringResource(Res.string.stats_active_days, summary.activeDays, range))
+                        Text(stringResource(Res.string.stats_active_days, summary.activeDays, summary.countedDays))
                     }
                 }
                 NumbersExplained(platform)
