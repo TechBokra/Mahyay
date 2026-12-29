@@ -1043,33 +1043,6 @@
     <string name="goal_weight_once">تسجيله مرة يكمل هدف اليوم ١٠٠٪.</string>
     <string name="goal_weight_done">اكتمل هدف اليوم ١٠٠٪.</string>
     <string name="who_body_adults">يظهر لك ما يخصك، مثل قضاء رمضان للنساء. يبقى على جهازك وحده.</string>
-    <string name="palm_row_body">انتظم بالتدريج: سعفة لكل عمل، وبستان لكل أسبوع</string>
-    <string name="palm_intro">نخلة تكبر معك كل يوم. اختر هدفاً تقدر عليه، ثم زده بالتدريج. ما فاتك لا يُنقص شيئاً.</string>
-    <string name="palm_goal">هدفي</string>
-    <string name="palm_goal_body">يوم تبلغ فيه عدد الصلوات ومعها عمل واحد على الأقل، تُثمر نخلته.</string>
-    <string name="palm_start">ابدأ</string>
-    <string name="palm_edit">عدّل الهدف</string>
-    <string name="palm_off">أخفها من الرئيسية</string>
-    <string name="palm_welcome_back">أهلاً برجوعك. ما فات لا يُنقص شيئاً، ونبدأ اليوم من جديد.</string>
-    <string name="palm_prayers">الصلوات: %1$d، والهدف %2$d</string>
-    <string name="palm_prayers_body">من سجل صلواتك في صفحة الصلاة.</string>
-    <string name="palm_deed">عمل اليوم</string>
-    <string name="palm_reached">بلغت هدفك هذا الأسبوع!</string>
-    <string name="palm_garden_body">الأسبوع يبدأ يوم السبت ببستان جديد. هذه الصفحة على جهازك وحده.</string>
-    <string-array name="palm_deeds">
-        <item>صِل رحمك بمكالمة</item>
-        <item>ابدأ بالسلام على من تلقاه</item>
-        <item>ساعد أحداً في بيتك أو عملك</item>
-        <item>قل ثلاث نِعَم تحمد الله عليها</item>
-        <item>تصدّق ولو بالقليل</item>
-        <item>توضأ قبل الأذان واستعد للصلاة</item>
-        <item>اترك الهاتف ساعة واجلس مع أهلك</item>
-        <item>سامح أحداً أخطأ في حقك</item>
-        <item>زُر مريضاً أو اسأل عنه</item>
-        <item>راجع شيئاً مما تحفظ</item>
-        <item>ادعُ لوالديك</item>
-        <item>اعتذر لمن أخطأت في حقه</item>
-    </string-array>
     <string name="inbox_title">الإشعارات</string>
     <string name="inbox_unread">إشعارات جديدة: %1$d</string>
     <string name="inbox_row_body">ما وصلك من إعلانات وتذكيرات</string>
@@ -1084,4 +1057,47 @@
     <string name="inbox_delete_all_title">حذف كل الإشعارات؟</string>
     <string name="inbox_delete_all_body">تُحذف من هذا الجهاز وحده.</string>
     <string name="inbox_today">اليوم</string>
+    <string name="palm_row_body">صلاة في أول وقتها، وأهدافك، وبستان لكل شهر</string>
+    <string name="palm_start_day">سجّل صلواتك وأهدافك، وانظر إلى نخلتك تكبر.</string>
+    <string name="palm_growing">نخلتك تكبر. ما الخطوة التالية؟</string>
+    <string name="palm_trunk_only">جذعك ثابت بالصلوات الخمس. غداً صلِّ في أول الوقت لتُثمر.</string>
+    <string name="palm_one_goal">بقي هدف واحد من أهدافك لتُثمر نخلتك.</string>
+    <string name="palm_fruit">أثمرت نخلتك اليوم. أحسنت!</string>
+    <string name="palm_full">اكتملت نخلتك بكل سعفها. ما شاء الله!</string>
+    <string name="palm_line">أول الوقت: %1$d، والأهداف: %2$d</string>
+    <string name="palm_of">%1$d من %2$d</string>
+    <string name="palm_desc">نخلة اليوم: الصلوات %1$d من ٥، وفي أول الوقت %2$d، وأهداف منجزة %3$d</string>
+    <string name="palm_part_trunk">صلواتي</string>
+    <string name="palm_part_early">في أول الوقت</string>
+    <string name="palm_part_goals">أهدافي</string>
+    <string name="palm_early_title">الصلاة في أول وقتها</string>
+    <string name="palm_early_body">الصلوات الخمس أساس ثابت. التحدي أن تصلي منها في أول الوقت، وتزيد بالتدريج.</string>
+    <string name="palm_challenge">التحدي: كم صلاة في أول وقتها كل يوم؟</string>
+    <string name="palm_log_prayer">سجّل صلاتك</string>
+    <string name="palm_logged">مسجّلة</string>
+    <string name="palm_not_logged">لم تُسجَّل</string>
+    <string name="palm_goals_title">أهدافي اليوم</string>
+    <string name="palm_goals_body">هي أهدافك من صفحة «أهدافي» نفسها. ما تنجزه هنا يُسجَّل هناك.</string>
+    <string name="palm_goals_none">لا أهداف متكررة بعد.</string>
+    <string name="palm_manage_goals">أضف أو عدّل أهدافك</string>
+    <string name="palm_goals_guest">الأهداف تُحفظ في حسابك. سجّل الدخول لتصير سعفاً في نخلتك.</string>
+    <string name="palm_sign_in">سجّل الدخول</string>
+    <string name="palm_month">بستان %1$s</string>
+    <string name="palm_month_fruit">المثمرة: %1$d</string>
+    <string name="palm_month_body">كل شهر هجري بستان جديد، والشهور السابقة محفوظة. ما فاتك لا يُنقص شيئاً.</string>
+    <string name="palm_prev">الشهر السابق</string>
+    <string name="palm_next">الشهر التالي</string>
+    <string name="palm_how">كيف تكبر النخلة؟</string>
+    <string name="palm_how_1">• الجذع: صلواتك الخمس.</string>
+    <string name="palm_how_2">• السعف: كل صلاة في أول وقتها، وكل هدف تنجزه (خمسة أهداف على الأكثر).</string>
+    <string name="palm_how_3">• الثمر: يوم تتم الخمس، وتبلغ تحدّي أول الوقت، وتنجز هدفاً واحداً على الأقل إن كانت لك أهداف.</string>
+    <string name="palm_how_4">• كل شيء من سجل الصلاة وصفحة «أهدافي»، فلا تسجّل مرتين.</string>
+    <string name="palm_show_home">أظهرها في الرئيسية</string>
+    <string name="palm_stats_title">نخلتي</string>
+    <string name="palm_stats_fruit">يوم مثمر</string>
+    <string name="palm_stats_early">في أول الوقت</string>
+    <string name="palm_stats_goals">هدف منجز</string>
+    <string name="palm_stats_months">الأيام المثمرة في آخر ستة أشهر</string>
+    <string name="palm_hadith">«الصَّلاَةُ عَلَى وَقْتِهَا»</string>
+    <string name="palm_hadith_ref">جواب النبي ﷺ لمن سأله: أيُّ العمل أحبُّ إلى الله؟ رواه البخاري (٥٢٧) ومسلم (٨٥)</string>
 </resources>
