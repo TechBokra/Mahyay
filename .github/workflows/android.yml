@@ -128,6 +128,9 @@ jobs:
       - name: Admin adhkar logic
         run: node --test tools/admin/adhkar.test.mjs
 
+      - name: Push sender tests
+        run: python3 -m pip install --quiet requests && python3 tools/push/test_scheduled_push.py
+
       - name: Smoke test the local web distribution
         working-directory: webApp/smoke
         timeout-minutes: 6

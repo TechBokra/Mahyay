@@ -32,6 +32,7 @@ internal val MahyayGoldLight = Color(0xFFF2C24B)
 private val MahyayMist = Color(0xFFF5F8F5)
 
 private val LightColors = lightColorScheme(
+    inversePrimary = Color(0xFFEBCB86),
     primary = MahyayGreen,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDDEFE4),
@@ -63,6 +64,7 @@ private val LightColors = lightColorScheme(
  */
 private val DarkGold = Color(0xFFEDCE84)
 private val DarkColors = darkColorScheme(
+    inversePrimary = Color(0xFF0E4F38),
     primary = DarkGold,
     onPrimary = Color(0xFF2B1F00),
     primaryContainer = Color(0xFF3F6B5D),

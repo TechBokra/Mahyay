@@ -58,7 +58,7 @@
     <string name="more_reminders">التذكيرات ورمضان</string>
     <string name="more_reminders_body">تذكير الأذكار، والإمساك</string>
     <string name="more_prayer_body">الموقع، وطريقة الحساب، وصوت الأذان</string>
-    <string name="notif_title">الإشعارات</string>
+    <string name="notif_title">إعدادات الإشعارات</string>
     <string name="notif_row_body">الأذان وتذكير الأذكار في مكان واحد</string>
     <string name="notif_web_note">الإشعارات والأذان تعمل في تطبيق أندرويد فقط.</string>
     <string name="notif_adhan_title">الأذان</string>
@@ -1070,4 +1070,18 @@
         <item>ادعُ لوالديك</item>
         <item>اعتذر لمن أخطأت في حقه</item>
     </string-array>
+    <string name="inbox_title">الإشعارات</string>
+    <string name="inbox_unread">إشعارات جديدة: %1$d</string>
+    <string name="inbox_row_body">ما وصلك من إعلانات وتذكيرات</string>
+    <string name="inbox_empty">لا إشعارات الآن</string>
+    <string name="inbox_empty_body">ستجد هنا إعلانات مَحيّاي وتذكيرات الصيام والمناسبات والورد.</string>
+    <string name="inbox_empty_web">ستجد هنا إعلانات مَحيّاي. تذكيرات الأذان والصيام في تطبيق أندرويد.</string>
+    <string name="inbox_note">يبقى الإشعار هنا ٣٠ يوماً. الأذان لا يُسجَّل هنا.</string>
+    <string name="inbox_delete_all">احذف الكل</string>
+    <string name="inbox_delete_one">حذف: %1$s</string>
+    <string name="inbox_deleted">حُذف</string>
+    <string name="inbox_undo">تراجع</string>
+    <string name="inbox_delete_all_title">حذف كل الإشعارات؟</string>
+    <string name="inbox_delete_all_body">تُحذف من هذا الجهاز وحده.</string>
+    <string name="inbox_today">اليوم</string>
 </resources>
