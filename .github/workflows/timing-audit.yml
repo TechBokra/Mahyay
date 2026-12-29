@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: pip install numpy
       - run: python3 tools/audio/timing_audit.py
       - uses: actions/upload-artifact@v4
         with:

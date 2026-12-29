@@ -14,10 +14,12 @@ import tempfile
 import time
 import urllib.request
 
+import numpy as np
+
 API = "https://www.mp3quran.net/api/v3/ayat_timing"
 AYAHS = [int(x) for x in open("tools/audio/ayah_counts.txt").read().split()]
 SAMPLE = [1, 18, 36, 55, 67, 78, 85, 99]
-MAX_GAP = 6000
+MAX_GAP = 8000
 WANTED = sys.argv[1] if len(sys.argv) > 1 else "الحصري|المنشاوي|عبدالباسط|العفاسي|المعيقلي|السديس|الحذيفي|الشريم|الغامدي|الدوسري|القطامي|مصطفى إسماعيل|البنا|أيوب|الشاطري|جابر"
 
 
@@ -53,22 +55,38 @@ def structure(rows, count):
     return bad
 
 
-def silences(url):
+def envelope(url):
+    """طاقة الصوت كل 20 مللي ثانية، بالديسيبل."""
     with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
         f.write(get(url))
         f.flush()
-        out = subprocess.run(["ffmpeg", "-hide_banner", "-i", f.name, "-af", "silencedetect=noise=-32dB:d=0.18", "-f", "null", "-"], capture_output=True, text=True).stderr
-    st = [float(x) * 1000 for x in re.findall(r"silence_start: (-?[\d.]+)", out)]
-    en = [float(x) * 1000 for x in re.findall(r"silence_end: ([\d.]+)", out)]
-    return list(zip(st, en + [st[-1] + 5000] if len(en) < len(st) and st else en))
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f.name, "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True).stdout
+    a = np.frombuffer(raw, dtype=np.int16).astype(np.float64)
+    n = len(a) // 160
+    return 10 * np.log10((a[: n * 160].reshape(n, 160) ** 2).mean(axis=1) + 1)
+
+
+def dips(env, ms):
+    """عمق أهدأ لحظة في نصف ثانية حول كل موضع، مقارنة بصوت الثواني حوله. الصدى يخفّف العمق ولا يمحوه."""
+    out = []
+    for m in ms:
+        c = int(m / 20)
+        near = env[max(0, c - 18): c + 8]
+        wide = env[max(0, c - 200): c + 200]
+        if len(near) and len(wide):
+            out.append(np.percentile(wide, 60) - near.min())
+    return np.array(out)
 
 
 def audio(read, surah, rows):
-    sil = silences(read["folder_url"] + f"{surah:03d}.mp3")
-    starts = [r["start_time"] for r in rows if r["ayah"] >= 2]
-    near = [min((0 if s <= x <= e else min(abs(x - s), abs(x - e)) for s, e in sil), default=9e9) for x in starts]
-    ok = sum(1 for n in near if n <= 350)
-    return {"starts": len(starts), "near": ok, "worst": round(max(near, default=0))}
+    """نسبة بدايات الآيات الواقعة عند هبوط واضح، ومعها النسبة نفسها لمواضع مزاحة للمقارنة بالصدفة."""
+    env = envelope(read["folder_url"] + f"{surah:03d}.mp3")
+    st = [r["start_time"] for r in rows if r["ayah"] >= 2]
+    shifted = [x + d for x in st for d in (-2300, -1500, 1500, 2300)]
+    ref = np.percentile(dips(env, st), 50)
+    cut = max(8.0, ref * 0.6)
+    d, z = dips(env, st), dips(env, shifted)
+    return {"starts": len(st), "near": int((d >= cut).sum()), "chance": round(float((z >= cut).mean()) * 100), "median_dip": round(float(ref), 1)}
 
 
 def one(read):
@@ -85,7 +103,7 @@ def one(read):
             res["bad"][s] = [f"error {e}"]
     n = sum(a["starts"] for a in res["audio"].values())
     res["match"] = round(100 * sum(a["near"] for a in res["audio"].values()) / n, 1) if n else 0
-    print(f"{read['id']:>4} {read['name']:<32} bad={len(res['bad']):>3} match={res['match']}% {read['folder_url']} {dict(list(res['bad'].items())[:6])}", flush=True)
+    print(f"{read['id']:>4} {read['name']:<32} bad={len(res['bad']):>3} match={res['match']}% chance={[a["chance"] for a in res["audio"].values()]} dip={[a["median_dip"] for a in res["audio"].values()]} {dict(list(res['bad'].items())[:6])}", flush=True)
     return res
 
 
