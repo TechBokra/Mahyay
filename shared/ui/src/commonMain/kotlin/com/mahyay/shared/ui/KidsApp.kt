@@ -247,15 +247,15 @@ private fun KidsDayScreen(platform: MahyayPlatform, onOpenMushaf: () -> Unit, on
         SectionCard {
             val fruit = palms.count { it.fruitful }
             CardTitle(stringResource(Res.string.kids_garden), stringResource(Res.string.kids_garden_count, fruit, state.daysTarget))
-            val weekdays = stringArrayResource(Res.array.weekdays)
+            val weekdays = stringArrayResource(Res.array.calendar_weekdays_short)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                palms.forEach { p ->
+                palms.forEachIndexed { i, p ->
                     Column(
                         Modifier.weight(1f).clip(MaterialTheme.shapes.small).background(if (p.date == date) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         PalmView(p, Modifier.fillMaxWidth().height(54.dp), future = p.date > date)
-                        Text(weekdays.getOrElse(p.date.dayOfWeek.ordinal) { "" }, style = type.labelSmall, maxLines = 1, softWrap = false)
+                        Text(weekdays.getOrElse(i) { "" }, style = type.labelSmall, maxLines = 1, softWrap = false)
                     }
                 }
             }

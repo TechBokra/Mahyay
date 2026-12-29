@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.domain.tracking.Goal
@@ -24,6 +27,7 @@ import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.domain.tracking.percent
 import com.mahyay.shared.ui.res.*
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.painterResource
 
 /** «كيف تُحسب الأرقام؟»: كل رقم ومن أين يأتي وبكم يزيد. القيم من الكود نفسه الذي يحسبها، لا مكتوبة هنا. */
 @Composable
@@ -38,7 +42,7 @@ internal fun NumbersExplained(platform: MahyayPlatform) {
                 Text(stringResource(Res.string.num_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(stringResource(Res.string.num_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(if (open) "⌃" else "⌄", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Icon(painterResource(Res.drawable.ic_chevron_back), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp).rotate(if (open) -90f else 90f))
         }
         if (!open) return@SectionCard
         Part(stringResource(Res.string.num_points))

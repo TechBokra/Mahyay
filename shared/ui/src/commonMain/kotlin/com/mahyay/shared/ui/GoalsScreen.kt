@@ -124,6 +124,7 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                     goals == null -> CircularProgressIndicator()
                     else -> {
                         Button(onClick = { adding = true }) { Text(stringResource(Res.string.goals_add)) }
+                        NumbersExplained(platform)
                         goals!!.filter { !it.isHidden && it.status == "active" }.sortedBy { it.expired(today) }.forEach { g ->
                             GoalCard(
                                 g, today,
@@ -139,7 +140,6 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                                 onHide = { act { account.hideGoal(g.id) } },
                             )
                         }
-                        NumbersExplained(platform)
                     }
                 }
             }

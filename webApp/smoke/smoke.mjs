@@ -89,6 +89,8 @@ async function check(page, url) {
     localStorage.setItem('mahyay.lat', '30.0444');
     localStorage.setItem('mahyay.lng', '31.2357');
     localStorage.setItem('mahyay.country', 'EG');
+    // بعد شاشة البداية: الفحص على الرئيسية نفسها.
+    localStorage.setItem('mahyay.ui.onboard.done', '1');
   });
   const expected = [appName, todayTimes];
   const cdp = await page.context().newCDPSession(page);
