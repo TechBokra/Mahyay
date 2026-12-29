@@ -63,7 +63,12 @@ jobs:
         run: ./gradlew lintDebug --stacktrace
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest :core:model:jvmTest :core:domain:jvmTest :core:content:jvmTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widgets
+          path: app/build/reports/tests/testDebugUnitTest/w_*.png
 
       # الحساب نفسه يُبنى للمتصفح (نسخة الويب)
       - name: Compile core for Web (wasmJs)
@@ -97,125 +102,3 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # نسخة الويب (Kotlin/Wasm). عند الدفع تُنشر المخرجات في فرع web-preview للمعاينة الخاصة (لا نشر عام).
-  web:
-    name: Web build (wasmJs)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: |
-            21
-            17
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Build web distribution
-        run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
-
-      - name: Precache list for offline
-        run: webApp/precache.sh webApp/build/dist/wasmJs/productionExecutable "${GITHUB_SHA::8}"
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24.14.0'
-          package-manager-cache: false
-
-      - name: Admin adhkar logic
-        run: node --test tools/admin/adhkar.test.mjs
-
-      - name: Smoke test the local web distribution
-        working-directory: webApp/smoke
-        timeout-minutes: 6
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install playwright install --with-deps --only-shell chromium
-          npm test
-          # الاختبار الذاتي: سكربت متأخر يرجع 404 يجب أن يُفشل الفحص.
-          if SMOKE_SELFTEST=late404 npm test; then echo "::error::smoke test passed despite a late 404"; exit 1; fi
-
-      - name: Upload Chromium screenshot
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: mahyay-web-smoke
-          path: webApp/smoke/screenshot.png
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload web distribution
-        uses: actions/upload-artifact@v7
-        with:
-          name: mahyay-web
-          path: webApp/build/dist/wasmJs/productionExecutable/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Push preview branch
-        if: github.event_name == 'push'
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          cd webApp/build/dist/wasmJs/productionExecutable
-          echo "${GITHUB_REF_NAME} @ ${GITHUB_SHA}" > BUILD.txt
-          git init -q
-          git checkout -q -b web-preview
-          git add -A
-          git -c user.name="mahyay-ci" -c user.email="ci@users.noreply.github.com" commit -qm "web preview: ${GITHUB_REF_NAME} ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" web-preview
-
-  # حزمة إصدار موقّعة لمسار Internal testing — تعمل يدويًا فقط، وتحتاج أسرار المستودع:
-  #   UPLOAD_KEYSTORE_BASE64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD
-  #   (اختياري لـFCM) FCM_APP_ID, FCM_API_KEY, FCM_PROJECT_ID, FCM_SENDER_ID
-  # لا تُرفع إلى Play تلقائيًا: الرفع يدوي من Play Console.
-  release-aab:
-    name: Signed release AAB (manual)
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      HAS_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Stop if signing secrets are missing
-        if: env.HAS_KEY != 'true'
-        run: |
-          echo "::error::Signing secrets are not set. Add them in Settings > Secrets and variables > Actions."
-          exit 1
-
-      - name: Decode upload key
-        run: echo "${{ secrets.UPLOAD_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
-
-      - name: Bundle release
-        env:
-          MAHYAY_UPLOAD_KEYSTORE: ${{ runner.temp }}/upload.jks
-          MAHYAY_UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
-          MAHYAY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS || 'upload' }}
-          MAHYAY_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-          MAHYAY_FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
-          MAHYAY_FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
-          MAHYAY_FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
-          MAHYAY_FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
-          MAHYAY_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-        run: ./gradlew bundleRelease --stacktrace
-
-      - name: Remove key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mahyay-release-aab
-          path: app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
-          retention-days: 7

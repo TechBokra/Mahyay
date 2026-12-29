@@ -92,6 +92,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -134,6 +135,7 @@ dependencies {
     implementation(libs.media3.session)
 
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.16")
 }
 
 // adhan2 (عبر core:domain) مبنية لـ Java 21، فاختبارات الوحدة تعمل على Java 21.
