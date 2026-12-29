@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أصوات الأذان تُطلب بالاسم (getIdentifier)، فلا يراها حاذف الموارد. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*" />

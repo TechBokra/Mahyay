@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * «الأحاديث الواردة في التطبيق»: تجميع للنصوص الموجودة أصلاً في محتوى التطبيق كما هي حرفياً،

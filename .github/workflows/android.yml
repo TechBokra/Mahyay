@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build, lint, Debug APK
+    name: Build, lint, try-out APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -34,7 +34,7 @@ jobs:
 
       # يتحقق أيضًا من سلامة gradle-wrapper.jar
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       # وحدات النموذج والحساب والمحتوى تبقى Kotlin خالصة.
       - name: Check pure-Kotlin core modules
@@ -49,8 +49,9 @@ jobs:
           echo "FCM/Auth configured: ${{ secrets.FCM_APP_ID != '' && secrets.FCM_API_KEY != '' && secrets.FCM_PROJECT_ID != '' && secrets.FCM_SENDER_ID != '' }}"
           echo "Google web client id set: ${{ secrets.GOOGLE_WEB_CLIENT_ID != '' }}"
 
-      - name: Assemble Debug
-        run: ./gradlew assembleDebug --stacktrace
+      # النسخة التي تُجرَّب على الهاتف هي بناء الإصدار نفسه (R8) باسم حزمة التطوير.
+      - name: Assemble try-out APK
+        run: ./gradlew assembleTryout --stacktrace
         env:
           # قرار صاحب المنتج (2026-12-22): التجربة على مشروع Firebase نفسه (الإنتاج)، بلا مشروع منفصل.
           MAHYAY_FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
@@ -80,11 +81,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Upload Debug APK
+      - name: Upload try-out APK
         uses: actions/upload-artifact@v7
         with:
           name: mahyay-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/tryout/*.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -112,7 +113,7 @@ jobs:
           java-version: |
             21
             17
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Build web distribution
         run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
@@ -188,7 +189,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Stop if signing secrets are missing
         if: env.HAS_KEY != 'true'

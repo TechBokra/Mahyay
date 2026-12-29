@@ -86,7 +86,7 @@ class AndroidPlatform(
     private val context = activity.applicationContext
 
     override val account: com.mahyay.shared.ui.AccountService by lazy {
-        (activity as? android.app.Activity)?.let { com.mahyay.app.account.FirebaseAccount(it) } ?: com.mahyay.shared.ui.NoAccount
+        (activity as? android.app.Activity)?.let { com.mahyay.shared.ui.CachedAccount(com.mahyay.app.account.FirebaseAccount(it)) } ?: com.mahyay.shared.ui.NoAccount
     }
     private val store = AdhanStore(context)
 

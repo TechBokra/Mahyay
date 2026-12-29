@@ -192,7 +192,7 @@ class WebPlatform : MahyayPlatform {
     }
 
     override fun themeApplied(dark: Boolean) = pageTheme(dark)
-    override val account: com.mahyay.shared.ui.AccountService = WebAccount(::displayZoneOrBrowser)
+    override val account: com.mahyay.shared.ui.AccountService = com.mahyay.shared.ui.CachedAccount(WebAccount(::displayZoneOrBrowser))
     private fun displayZoneOrBrowser(): TimeZone = zone
 
     private companion object {
