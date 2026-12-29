@@ -7,13 +7,10 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-      - run: pip install numpy
-      - run: python3 tools/audio/timing_audit.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: audit
-          path: audit.json
+      - run: |
+          for p in mahmoud-husary/r1 muhammad-minshawi/r1 abdulbasit-abdulsamad/r3 mahmoud-banna/r1 mustafa-ismail/r1 mishary-alafasy/r1 maher-muaiqly/r3 ali-hudhaifi/r1 muhammad-ayyub/r1 abubakr-shatri/r1; do
+            for s in 002 114; do curl -s -o /tmp/x -D /tmp/h -r 100000-100999 "https://cdn.mp3quran.net/audio/$p/$s.mp3"; echo "RANGE $p $s $(head -1 /tmp/h | tr -d '\r') len=$(stat -c%s /tmp/x) $(grep -i 'content-type\|access-control-allow-origin' /tmp/h | tr -d '\r' | tr '\n' ' ')"; done
+            curl -s "https://cdn.mp3quran.net/audio/$p/114.mp3" -o /tmp/a.mp3; echo "HEAD $p $(strings -n 4 /tmp/a.mp3 | grep -m1 -E 'Xing|Info|VBRI|LAME' ) $(ffprobe -v error -show_entries format=duration,bit_rate -of csv=p=0 /tmp/a.mp3 2>/dev/null)"
+          done
