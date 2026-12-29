@@ -41,6 +41,7 @@ object DailyReminders {
     const val PREF_OCCASIONS = "remind.occasions"
     const val PREF_KHATMA = "remind.khatma"
     const val CHANNEL = "daily_reminders"
+    private const val PREF_INBOX = "inbox.local"
     private const val EXTRA_SLOT = "mahyay.v2.dailySlot"
     private const val UI_PREFS = AdhkarReminders.UI_PREFS
 
@@ -134,7 +135,7 @@ object DailyReminders {
                         // قضاء رمضان: إن كان الغد من المواعيد المقترحة في خطة المستخدم.
                         com.mahyay.core.domain.fasting.QadaPlan.decode(prefs(context).getString("qada.state", null))?.takeIf { it.remaining > 0 }?.let { plan ->
                             val s = plan.schedule({ d -> FastingScheduler(AndroidHijriCalendar, store.hijriOffset, com.mahyay.core.domain.fasting.FastingSettings(automaticDays = d)) }, tomorrow)
-                            if (s.dates.firstOrNull() == tomorrow) notify(context, 1312, context.getString(R.string.qada_tomorrow_title), context.getString(R.string.qada_tomorrow_body, plan.remaining), "qada")
+                            if (s.dates.firstOrNull() == tomorrow) notify(context, 1313, context.getString(R.string.qada_tomorrow_title), context.getString(R.string.qada_tomorrow_body, plan.remaining), "qada")
                         }
                     }
                     if (on(context, PREF_OCCASIONS)) {
@@ -162,7 +163,16 @@ object DailyReminders {
         if (slotEnabled(context, slot)) schedule(context, slot, Instant.now())
     }
 
+    /** نسخة في صندوق الإشعارات داخل التطبيق، ولو كانت إشعارات النظام مقفولة. */
+    private fun keep(context: Context, id: Int, title: String, body: String, open: String) {
+        val now = System.currentTimeMillis()
+        val item = com.mahyay.core.domain.inbox.InboxItem("local-$id-${now / 86_400_000}", title, body, now, com.mahyay.core.domain.inbox.InboxItem.REMINDER, open)
+        val p = prefs(context)
+        p.edit().putString(PREF_INBOX, com.mahyay.core.domain.inbox.Inbox.add(p.getString(PREF_INBOX, null), item)).apply()
+    }
+
     private fun notify(context: Context, id: Int, title: String, body: String, open: String) {
+        keep(context, id, title, body, open)
         val tap = PendingIntent.getActivity(
             context, id,
             AppIntents.launch(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

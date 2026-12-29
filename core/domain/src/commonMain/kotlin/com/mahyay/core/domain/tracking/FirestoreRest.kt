@@ -37,6 +37,9 @@ object FirestoreRest {
     /** كتالوج الأذكار الذي ينشره المدير من لوحة الويب: مستند واحد فيه الملف كله (قراءة واحدة لكل فحص). */
     const val ADHKAR_URL = "$BASE/azkar/v2_catalog"
 
+    /** صندوق إشعارات 2.0: آخر ما أُرسل من لوحة الإدارة، يكتبه tools/push/scheduled_push.py. */
+    const val INBOX_URL = "$BASE/appSettings/v2_inbox"
+
     /** حقل json من مستند الكتالوج، أو null. */
     fun adhkarCatalog(rawDoc: String): String? = runCatching {
         (fields(kotlinx.serialization.json.Json.parseToJsonElement(rawDoc).jsonObject)["json"] as? JsonPrimitive)?.takeIf { it.isString }?.content

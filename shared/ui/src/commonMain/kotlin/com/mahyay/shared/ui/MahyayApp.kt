@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 
 private const val PREF_NAV_OPEN = "nav.open"
-private val OPENABLE = setOf("adhkar", "khatma", "prayer", "settings", "calendar", "qada")
+private val OPENABLE = setOf("inbox", "adhkar", "khatma", "prayer", "settings", "calendar", "qada")
 
 /** أقسام الشريط السفلي الخمسة. */
 private enum class Tab(val route: String, val label: StringResource, val icon: DrawableResource) {
@@ -72,6 +72,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         var parent by rememberSaveable { mutableStateOf("") }
         val tick = platform.rememberResumeTick()
         LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform); refreshAdhkar(platform); refreshOccasions(platform) }
+        LaunchedEffect(tick) { refreshInbox(platform) }
         val accountUser by platform.account.user.collectAsState()
         LaunchedEffect(accountUser?.uid) { if (accountUser != null) { syncLocalToAccount(platform); refreshOccasions(platform, force = true) } }
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
@@ -155,6 +156,10 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "dev-message" -> DeveloperMessageScreen(onBack = ::back, onOpenHadith = { openFrom("hadith") })
                 "hadith" -> HadithCollectionScreen(onBack = ::back)
                 "report" -> ReportScreen(platform, onBack = ::back)
+                "inbox" -> InboxScreen(
+                    platform, onBack = ::back, onOpenSettings = { openFrom("notifications") },
+                    onOpen = { t -> when (t) { "adhkar" -> selectTab(Tab.ADHKAR.route); "prayer" -> selectTab(Tab.PRAYER.route); in OPENABLE -> openFrom(t) } },
+                )
                 "notifications" -> NotificationsScreen(
                     platform, onBack = ::back,
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
@@ -213,6 +218,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenHadith = { open("hadith") },
                         onOpenReport = { open("report") },
                         onOpenPalm = { open("palm") },
+                        onOpenInbox = { open("inbox") },
                     )
                     else -> TodayScreen(
                         platform,
@@ -230,6 +236,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenGoals = { open("goals") },
                         onOpenAccount = { open("account") },
                         onOpenPalm = { open("palm") },
+                        onOpenInbox = { open("inbox") },
                     )
                 }
             }

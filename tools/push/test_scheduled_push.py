@@ -1,0 +1,68 @@
+"""python3 -m unittest tools/push/test_scheduled_push.py — بلا شبكة."""
+import datetime as dt
+import json
+import pathlib
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import scheduled_push as p
+
+
+class R:
+    def __init__(self, code, body=None):
+        self.status_code, self.body, self.ok = code, body, code < 400
+
+    def json(self):
+        return self.body
+
+
+class Store:
+    """مستند واحد بشرط updateTime كما في Firestore."""
+
+    def __init__(self, conflicts=0):
+        self.doc, self.conflicts, self.patches = None, conflicts, 0
+
+    def get(self, url, timeout):
+        return R(200, self.doc) if self.doc else R(404)
+
+    def post(self, url, json, timeout):
+        self.patches += 1
+        w = json["writes"][0]
+        assert w["update"]["name"].startswith("projects/") and w["update"]["name"].endswith(p.INBOX)
+        if self.conflicts:
+            self.conflicts -= 1
+            return R(409)
+        assert w["currentDocument"] == ({"updateTime": self.doc["updateTime"]} if self.doc else {"exists": False})
+        self.doc = {"fields": w["update"]["fields"], "updateTime": str(self.patches)}
+        return R(200)
+
+
+class InboxTest(unittest.TestCase):
+    now = dt.datetime(2026, 12, 29, 12, tzinfo=dt.timezone.utc)
+
+    def items(self, s):
+        return json.loads(s.doc["fields"]["json"]["stringValue"])
+
+    def test_creates_then_prepends(self):
+        s = Store()
+        self.assertTrue(p.add_to_inbox(s, "a", "أول", "نص", self.now))
+        self.assertTrue(p.add_to_inbox(s, "b", "ثان", "نص", self.now + dt.timedelta(hours=1)))
+        self.assertEqual([x["title"] for x in self.items(s)], ["ثان", "أول"])
+        self.assertEqual(set(self.items(s)[0]), {"id", "title", "body", "at"})
+
+    def test_retries_on_conflict_and_gives_up(self):
+        self.assertTrue(p.add_to_inbox(Store(conflicts=2), "a", "t", "b", self.now))
+        self.assertFalse(p.add_to_inbox(Store(conflicts=9), "a", "t", "b", self.now))
+
+    def test_caps_by_count_and_age(self):
+        ms = 100 * 24 * 3600 * 1000
+        old = [{"id": str(i), "at": ms - i} for i in range(60)] + [{"id": "z", "at": 0}]
+        out = p.inbox_items(json.dumps(old), {"id": "n", "at": ms}, ms)
+        self.assertEqual(len(out), p.INBOX_MAX)
+        self.assertNotIn("z", [x["id"] for x in out])
+        self.assertEqual(p.inbox_items("{bad", {"id": "n", "at": ms}, ms), [{"id": "n", "at": ms}])
+
+
+if __name__ == "__main__":
+    unittest.main()

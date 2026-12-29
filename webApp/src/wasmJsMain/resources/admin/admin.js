@@ -163,6 +163,11 @@ async function loadPush(sec) {
       <td><span class="pill ${r.active ? "on" : ""}">${r.active ? "مفعّل" : r.repeat === "none" && r.lastSentAt ? "أُرسل" : "متوقف"}</span></td><td>${fmt(r.lastSentAt)}</td>
       <td class="row"><button class="btn small" data-edit="${r.id}">تعديل</button><button class="btn small" data-copy="${r.id}">نسخ</button><button class="btn small danger" data-del="${r.id}">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">لا إشعارات بعد.</td></tr>`}
     </table>`;
+  // صندوق الإشعارات في التطبيق: ما أُرسل فعلاً. السحب يخفيه عن الجميع، ولا يلغي إشعاراً وصل للهاتف.
+  const INBOX = doc(db, "appSettings", "v2_inbox");
+  const inbox = JSON.parse((await getDoc(INBOX)).data()?.json || "[]");
+  sec.insertAdjacentHTML("beforeend", `<h2 style="margin-top:28px">صندوق الإشعارات في التطبيق</h2><p class="muted">آخر ما أُرسل، كما يراه المستخدم في صفحة «الإشعارات» ٣٠ يوماً. السحب يخفيه عن الجميع.</p>
+    <table><tr><th>الإشعار</th><th>أُرسل</th><th></th></tr>${inbox.map((x) => `<tr><td><b>${esc(x.title)}</b><div class="muted pre">${esc(x.body)}</div></td><td>${fmt(x.at)}</td><td><button class="btn small danger" data-pull="${esc(x.id)}">اسحبه</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">لم يُرسل شيء بعد.</td></tr>'}</table>`);
   const edit = (r, now = false) => form(r?.id ? "تعديل الإشعار" : (now ? "إرسال إشعار الآن" : "إشعار مجدول جديد"), [
     { key: "title", label: "العنوان (حتى ٨٠ حرفاً)", value: r?.title, required: true, max: 80 },
     { key: "body", label: "النص (حتى ٤٠٠ حرف)", type: "textarea", value: r?.body, required: true, max: 400 },
@@ -185,6 +190,13 @@ async function loadPush(sec) {
   $("pushAdd").onclick = () => edit(null);
   $("pushNow").onclick = () => edit(null, true);
   sec.onclick = (e) => {
+    if (e.target.dataset.pull) return confirmDo("سحب الإشعار من صندوق كل المستخدمين؟", async () => {
+      await runTransaction(db, async (tx) => {
+        const cur = JSON.parse((await tx.get(INBOX)).data()?.json || "[]");
+        tx.set(INBOX, { json: JSON.stringify(cur.filter((x) => x.id !== e.target.dataset.pull)) }, { merge: true });
+      });
+      toast("سُحب"); openTab("push");
+    });
     if (e.target.dataset.copy) { const { title, body, repeat } = rows.find((x) => x.id === e.target.dataset.copy); return edit({ title, body, repeat, active: true }); }
     const id = e.target.dataset.edit || e.target.dataset.del; if (!id) return;
     const r = rows.find((x) => x.id === id);

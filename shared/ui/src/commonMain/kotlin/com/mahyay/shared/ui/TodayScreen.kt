@@ -196,6 +196,7 @@ fun TodayScreen(
     onOpenGoals: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     onOpenPalm: () -> Unit = {},
+    onOpenInbox: () -> Unit = {},
 ) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -211,7 +212,7 @@ fun TodayScreen(
     val scroll = androidx.compose.foundation.rememberScrollState()
     // الشريط العلوي ثابت فوق المحتوى، ويظهر تحته فاصل خفيف بعد بدء التمرير.
     Column(modifier.fillMaxSize().statusBarsPadding()) {
-        TodayHeader(platform, scrolled = scroll.value > 0, onOpenPrayer = onOpenPrayer, onOpenSettings = onOpenSettings)
+        TodayHeader(platform, scrolled = scroll.value > 0, onOpenPrayer = onOpenPrayer, onOpenInbox = onOpenInbox, tick = tick)
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -254,7 +255,7 @@ fun TodayScreen(
 }
 
 @Composable
-private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPrayer: () -> Unit, onOpenSettings: () -> Unit) {
+private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPrayer: () -> Unit, onOpenInbox: () -> Unit, tick: Int) {
     val scheme = MaterialTheme.colorScheme
     val line by androidx.compose.animation.core.animateFloatAsState(if (scrolled) 1f else 0f)
     Column(Modifier.fillMaxWidth().background(scheme.background), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -291,9 +292,10 @@ private fun TodayHeader(platform: MahyayPlatform, scrolled: Boolean, onOpenPraye
                     shape = RoundedCornerShape(18.dp),
                 )
             }
+            InboxBell(platform, tick, onOpenInbox)
             // تبديل سريع بين الفاتح والداكن؛ «تلقائي» يبقى في المزيد ← المظهر.
             val dark = LocalDarkTheme.current
-            androidx.compose.material3.IconButton(onClick = {
+            androidx.compose.material3.IconButton(modifier = Modifier.size(42.dp), onClick = {
                 val next = if (dark) "light" else "dark"
                 ThemeMode.mode = next
                 platform.writePref(ThemeMode.PREF_THEME, next)

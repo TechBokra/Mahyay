@@ -12,14 +12,15 @@ import json
 import os
 import sys
 
-import google.auth.transport.requests
 import requests
-from google.oauth2 import service_account
 
 PROJECT = "mahyay-445fd"
 COLLECTION = "admin_push_schedule"
 TOPIC = "all_users"
 CHANNEL = "announcements_v2"
+INBOX = "appSettings/v2_inbox"
+INBOX_MAX = 40
+INBOX_KEEP_MS = 30 * 24 * 3600 * 1000
 MAX_LATE = dt.timedelta(hours=6)
 PERIOD = {"daily": dt.timedelta(days=1), "weekly": dt.timedelta(days=7)}
 SCOPES = ["https://www.googleapis.com/auth/datastore", "https://www.googleapis.com/auth/firebase.messaging"]
@@ -27,6 +28,9 @@ DOCS = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(defau
 
 
 def session():
+    import google.auth.transport.requests
+    from google.oauth2 import service_account
+
     creds = service_account.Credentials.from_service_account_file(os.environ["GOOGLE_APPLICATION_CREDENTIALS"], scopes=SCOPES)
     creds.refresh(google.auth.transport.requests.Request())
     s = requests.Session()
@@ -56,11 +60,48 @@ def send(s, title, text):
     msg = {"message": {
         "topic": TOPIC,
         "notification": {"title": title, "body": text},
+        # يصل مع اللمسة إلى MainActivity فيفتح صندوق الإشعارات.
+        "data": {"nav.open": "inbox"},
         "android": {"priority": "high", "notification": {"channel_id": CHANNEL, "default_sound": True}},
     }}
     r = s.post(f"https://fcm.googleapis.com/v1/projects/{PROJECT}/messages:send", json=msg, timeout=30)
     r.raise_for_status()
     return r.json().get("name")
+
+
+def inbox_items(raw, item, now_ms):
+    """آخر ما أُرسل أولاً: ٤٠ إشعاراً و٣٠ يوماً على الأكثر."""
+    try:
+        old = json.loads(raw) if raw else []
+    except ValueError:
+        old = []
+    keep = [x for x in old if x.get("id") != item["id"] and now_ms - x.get("at", 0) < INBOX_KEEP_MS]
+    return ([item] + keep)[:INBOX_MAX]
+
+
+def add_to_inbox(s, doc_id, title, text, now):
+    """يضيف الإعلان إلى المستند العام الذي يقرؤه صندوق التطبيق. لا يمنع الإرسال إن تعذّر."""
+    ms = int(now.timestamp() * 1000)
+    url = f"{DOCS}/{INBOX}"
+    for _ in range(3):
+        r = s.get(url, timeout=30)
+        if r.status_code not in (200, 404):
+            break
+        cur = r.json() if r.status_code == 200 else {}
+        raw = cur.get("fields", {}).get("json", {}).get("stringValue")
+        items = inbox_items(raw, {"id": f"{doc_id}-{ms}", "title": title, "body": text, "at": ms}, ms)
+        # الشرط في جسم commit: لو كتب غيرنا المستند بين القراءة والكتابة يُعاد من جديد.
+        w = s.post(f"{DOCS}:commit", json={"writes": [{
+            "update": {"name": url.split("/v1/", 1)[1], "fields": {"json": {"stringValue": json.dumps(items, ensure_ascii=False)}}},
+            "updateMask": {"fieldPaths": ["json"]},
+            "currentDocument": {"updateTime": cur["updateTime"]} if cur else {"exists": False},
+        }]}, timeout=30)
+        if w.ok:
+            return True
+        if w.status_code not in (400, 409, 412):
+            break
+    print("  warning: inbox not updated", file=sys.stderr)
+    return False
 
 
 def update(s, doc, fields):
@@ -123,6 +164,7 @@ def main():
             continue
         if fire:
             name = send(s, title, text)
+            add_to_inbox(s, doc_id, title, text, now)
             sent += 1
             print(f"  sent: {name}")
     print(f"done: {sent} sent")

@@ -63,6 +63,10 @@ import com.mahyay.shared.ui.res.ic_settings
 import com.mahyay.shared.ui.res.ic_star
 import com.mahyay.shared.ui.res.ic_target
 import com.mahyay.shared.ui.res.ic_palm
+import com.mahyay.shared.ui.res.ic_bell
+import com.mahyay.shared.ui.res.inbox_title
+import com.mahyay.shared.ui.res.inbox_unread
+import com.mahyay.shared.ui.res.inbox_row_body
 import com.mahyay.shared.ui.res.kids_palm_title
 import com.mahyay.shared.ui.res.palm_row_body
 import com.mahyay.shared.ui.res.tile_account
@@ -321,6 +325,7 @@ fun MoreHub(
     onOpenHadith: () -> Unit = {},
     onOpenReport: () -> Unit = {},
     onOpenPalm: () -> Unit = {},
+    onOpenInbox: () -> Unit = {},
 ) {
     val user by platform.account.user.collectAsState()
     val qadaShown = remember { qadaVisible(platform) }
@@ -333,6 +338,8 @@ fun MoreHub(
                 user?.let { stringResource(Res.string.tile_account_signed, it.email ?: it.displayName ?: "") } ?: stringResource(Res.string.settings_hub_body_guest),
                 gold = true, onClick = onOpenSettingsHub,
             )
+            val unread = remember(InboxStore.version) { InboxStore.unread(platform) }
+            MoreRow(Res.drawable.ic_bell, stringResource(Res.string.inbox_title), if (unread > 0) stringResource(Res.string.inbox_unread, unread) else stringResource(Res.string.inbox_row_body), onClick = onOpenInbox)
         }
         MoreSection(stringResource(Res.string.more_section_worship)) {
             MoreRow(Res.drawable.ic_palm, stringResource(Res.string.kids_palm_title), stringResource(Res.string.palm_row_body), onClick = onOpenPalm)

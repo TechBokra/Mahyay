@@ -41,6 +41,8 @@ object Announcements {
 class AnnouncementsService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val n = message.notification ?: return
+        // يُجلب الصندوق عند أول عودة للتطبيق دون انتظار ربع الساعة.
+        getSharedPreferences("mahyay_ui", MODE_PRIVATE).edit().putString("content.inbox.checkedAt", "0").apply()
         if (!AdhanNotifications.canPost(this)) return
         val notification = NotificationCompat.Builder(this, AdhanNotifications.CHANNEL_ANNOUNCEMENTS)
             .setSmallIcon(com.mahyay.core.notifications.R.drawable.ic_stat_adhan)
@@ -48,6 +50,13 @@ class AnnouncementsService : FirebaseMessagingService() {
             .setContentText(n.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(n.body))
             .setAutoCancel(true)
+            .setContentIntent(
+                android.app.PendingIntent.getActivity(
+                    this, 7801,
+                    com.mahyay.app.adhan.AppIntents.launch(this).putExtra(com.mahyay.app.adhan.AdhkarReminders.PREF_OPEN, "inbox"),
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
             .build()
         try {
             NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt(), notification)
