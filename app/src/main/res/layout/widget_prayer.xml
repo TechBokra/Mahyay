@@ -19,12 +19,12 @@
 
         <LinearLayout style="@style/WidgetHalf">
             <TextView android:id="@+id/w_next_title" style="@style/WidgetSmall" android:gravity="start|center_vertical" android:text="@string/widget_next" />
-            <TextView android:id="@+id/w_next_name" style="@style/WidgetBig" android:gravity="start|center_vertical" android:text="—" android:textColor="#FFFFFFFF" />
+            <TextView android:id="@+id/w_next_name" style="@style/WidgetBig" android:gravity="start|center_vertical" android:text="—" android:textColor="@color/widget_text" />
         </LinearLayout>
 
         <LinearLayout style="@style/WidgetHalf">
             <TextView android:id="@+id/w_next_left" style="@style/WidgetSmall" android:gravity="end|center_vertical" />
-            <TextView android:id="@+id/w_next_time" style="@style/WidgetBig" android:gravity="end|center_vertical" android:text="—" android:textColor="@color/widget_gold" />
+            <TextView android:id="@+id/w_next_time" style="@style/WidgetBig" android:gravity="end|center_vertical" android:text="—" android:textColor="@color/widget_accent" />
         </LinearLayout>
     </LinearLayout>
 

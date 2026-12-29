@@ -22,31 +22,43 @@ import androidx.compose.ui.unit.dp
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.ic_person
 import com.mahyay.shared.ui.res.who_body
+import com.mahyay.shared.ui.res.who_child
 import com.mahyay.shared.ui.res.who_man
 import com.mahyay.shared.ui.res.who_qada_switch
 import com.mahyay.shared.ui.res.who_title
 import com.mahyay.shared.ui.res.who_woman
 import org.jetbrains.compose.resources.stringResource
 
-/** «رجل» أو «امرأة»: على الجهاز وحده، لا يُرسل إلى الحساب ولا إلى الإحصاءات. فارغ = لم يُختر. */
-internal const val PREF_WHO = "profile.who"
+/** «رجل» أو «امرأة» أو «طفل»: على الجهاز وحده، لا يُرسل إلى الحساب ولا إلى الإحصاءات. فارغ = لم يُختر. */
+private const val PREF_WHO = "profile.who"
 private const val PREF_QADA_SHOW = "qada.show"
-private const val WOMAN = "woman"
-private const val MAN = "man"
 
-internal fun whoChosen(platform: MahyayPlatform): Boolean = !platform.readPref(PREF_WHO).isNullOrBlank()
+internal object Who {
+    const val MAN = "man"
+    const val WOMAN = "woman"
+    const val CHILD = "child"
+
+    /** null = لم يُقرأ بعد. حالة Compose ليتبدّل التطبيق كله لحظة الاختيار. */
+    private var state by mutableStateOf<String?>(null)
+
+    fun get(platform: MahyayPlatform): String = state ?: platform.readPref(PREF_WHO).orEmpty().also { state = it }
+    fun set(platform: MahyayPlatform, who: String) { platform.writePref(PREF_WHO, who); state = who }
+}
 
 /**
  * «قضاء رمضان» يظهر للنساء (قرار صاحب المنتج 2026-12-29). ويظهر لغيرهن إن فعّله (سفر أو مرض)،
- * أو كانت له خطة قضاء محفوظة من قبل فلا تختفي عنه.
+ * أو كانت له خطة قضاء محفوظة من قبل فلا تختفي عنه. ولا يظهر في وضع الطفل.
  */
-internal fun qadaVisible(platform: MahyayPlatform): Boolean =
-    platform.readPref(PREF_WHO) == WOMAN || platform.readPref(PREF_QADA_SHOW) == "1" || !platform.readPref(PREF_QADA).isNullOrBlank()
+internal fun qadaVisible(platform: MahyayPlatform): Boolean = when (Who.get(platform)) {
+    Who.CHILD -> false
+    Who.WOMAN -> true
+    else -> platform.readPref(PREF_QADA_SHOW) == "1" || !platform.readPref(PREF_QADA).isNullOrBlank()
+}
 
-/** اختيار «أنا»، ومعه للرجل مفتاح القضاء. [onChanged] ليعيد من حوله قراءة ما يظهر. */
+/** اختيار «أنا» في الإعدادات، ومعه للرجل مفتاح القضاء. */
 @Composable
-internal fun WhoRow(platform: MahyayPlatform, onChanged: () -> Unit = {}) {
-    var who by remember { mutableStateOf(platform.readPref(PREF_WHO).orEmpty()) }
+internal fun WhoRow(platform: MahyayPlatform) {
+    val who = Who.get(platform)
     var show by remember { mutableStateOf(platform.readPref(PREF_QADA_SHOW) == "1") }
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         IconTile(Res.drawable.ic_person, false)
@@ -55,13 +67,13 @@ internal fun WhoRow(platform: MahyayPlatform, onChanged: () -> Unit = {}) {
             Text(stringResource(Res.string.who_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.who_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(MAN to Res.string.who_man, WOMAN to Res.string.who_woman).forEach { (v, label) ->
-                    FilterChip(selected = who == v, onClick = { who = v; platform.writePref(PREF_WHO, v); onChanged() }, label = { Text(stringResource(label)) })
+                listOf(Who.MAN to Res.string.who_man, Who.WOMAN to Res.string.who_woman, Who.CHILD to Res.string.who_child).forEach { (v, label) ->
+                    FilterChip(selected = who == v, onClick = { Who.set(platform, v) }, label = { Text(stringResource(label)) })
                 }
             }
-            if (who == MAN) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (who == Who.MAN) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.who_qada_switch), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(checked = show, onCheckedChange = { show = it; platform.writePref(PREF_QADA_SHOW, if (it) "1" else "0"); onChanged() })
+                Switch(checked = show, onCheckedChange = { show = it; platform.writePref(PREF_QADA_SHOW, if (it) "1" else "0") })
             }
         }
     }

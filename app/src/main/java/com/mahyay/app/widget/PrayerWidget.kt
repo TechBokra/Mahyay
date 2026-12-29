@@ -42,7 +42,6 @@ class PrayerWidget : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_REFRESH = "com.mahyay.app.widget.REFRESH"
-        private const val DARK = 0xFF073323.toInt()
         private val ROWS = listOf(
             Row(AdhanPrayer.FAJR, R.id.w_fajr, R.id.w_fajr_label, R.id.w_fajr_cell),
             Row(AdhanPrayer.DHUHR, R.id.w_dhuhr, R.id.w_dhuhr_label, R.id.w_dhuhr_cell),
@@ -70,6 +69,11 @@ class PrayerWidget : AppWidgetProvider() {
             }.getOrNull()
 
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
+            val skin = WidgetSkin(context)
+            skin.root(views, R.id.w_root)
+            skin.text(views, R.color.widget_text, R.id.w_next_name)
+            skin.text(views, R.color.widget_soft, R.id.w_next_title, R.id.w_next_left)
+            skin.text(views, R.color.widget_accent, R.id.w_next_time)
             if (next != null) {
                 views.setTextViewText(R.id.w_next_name, next.first.arabicName)
                 views.setTextViewText(R.id.w_next_time, clock(next.second, zone))
@@ -79,11 +83,11 @@ class PrayerWidget : AppWidgetProvider() {
             ROWS.forEach { r ->
                 views.setTextViewText(r.labelId, r.prayer.arabicName)
                 views.setTextViewText(r.timeId, today?.get(r.prayer)?.let { clock(it, zone, withPeriod = false) } ?: "—")
-                // الصلاة القادمة في خانة ذهبية كاملة، فتُرى من بعيد.
+                // الصلاة القادمة في خانة بلون بارز كاملة، فتُرى من بعيد.
                 val highlight = next?.first == r.prayer
-                views.setInt(r.cellId, "setBackgroundResource", if (highlight) R.drawable.widget_cell_next else R.drawable.widget_cell)
-                views.setTextColor(r.timeId, if (highlight) DARK else 0xFFFFFFFF.toInt())
-                views.setTextColor(r.labelId, if (highlight) DARK else 0xD9FFFFFF.toInt())
+                if (highlight) skin.highlight(views, r.cellId) else skin.cell(views, r.cellId)
+                skin.text(views, if (highlight) R.color.widget_on_accent else R.color.widget_text, r.timeId)
+                skin.text(views, if (highlight) R.color.widget_on_accent_soft else R.color.widget_soft, r.labelId)
             }
             val open = PendingIntent.getActivity(context, 0, AppIntents.launch(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             views.setOnClickPendingIntent(R.id.w_root, open)

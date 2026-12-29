@@ -57,29 +57,36 @@ private val LightColors = lightColorScheme(
     outlineVariant = Color(0xFFDCE6DF),
 )
 
+/*
+ * الداكن أهدأ وأفتح درجة (ملاحظة صاحب المنتج 2026-12-29: كان غامقاً زيادة). الخلفية أخضر رمادي، والبطاقات أفتح منها،
+ * والذهب مخفّف. التباين محسوب: النص على البطاقة 7.2، والنص الثانوي 5.9، والذهب 5.4 (الحد المطلوب 4.5).
+ */
+private val DarkGold = Color(0xFFEDCE84)
 private val DarkColors = darkColorScheme(
-    primary = MahyayGoldLight,
+    primary = DarkGold,
     onPrimary = Color(0xFF2B1F00),
-    primaryContainer = Color(0xFF2A6450),
-    onPrimaryContainer = Color(0xFFFBE7B0),
-    secondary = Color(0xFFF0CE78),
+    primaryContainer = Color(0xFF3F6B5D),
+    onPrimaryContainer = Color(0xFFFBEBC4),
+    secondary = Color(0xFFEBD396),
     onSecondary = Color(0xFF2B1F00),
-    secondaryContainer = Color(0xFF55501F),
-    onSecondaryContainer = Color(0xFFF7E3AC),
-    tertiary = MahyayGoldLight,
-    background = Color(0xFF123D30),
-    onBackground = Color(0xFFF1F6F2),
-    surface = Color(0xFF123D30),
-    onSurface = Color(0xFFF1F6F2),
-    surfaceVariant = Color(0xFF285A4A),
-    onSurfaceVariant = Color(0xFFBFD3C8),
-    surfaceContainerLowest = Color(0xFF0E3328),
-    surfaceContainerLow = Color(0xFF194B3C),
-    surfaceContainer = Color(0xFF194B3C),
-    surfaceContainerHigh = Color(0xFF205545),
-    surfaceContainerHighest = Color(0xFF194B3C),
-    outline = Color(0xFF4A7D6B),
-    outlineVariant = Color(0xFF2C6150),
+    secondaryContainer = Color(0xFF55563A),
+    onSecondaryContainer = Color(0xFFF7E8BF),
+    tertiary = DarkGold,
+    background = Color(0xFF26483E),
+    onBackground = Color(0xFFEAF1ED),
+    surface = Color(0xFF26483E),
+    onSurface = Color(0xFFEAF1ED),
+    surfaceVariant = Color(0xFF3C6558),
+    onSurfaceVariant = Color(0xFFCFDDD5),
+    surfaceContainerLowest = Color(0xFF213F36),
+    surfaceContainerLow = Color(0xFF30564A),
+    surfaceContainer = Color(0xFF30564A),
+    surfaceContainerHigh = Color(0xFF386154),
+    surfaceContainerHighest = Color(0xFF30564A),
+    error = Color(0xFFFFBDB3),
+    onError = Color(0xFF4A0F08),
+    outline = Color(0xFF6C9385),
+    outlineVariant = Color(0xFF45705F),
 )
 
 /** هل الواجهة الآن داكنة (حسب اختيار المستخدم في «المظهر» أو النظام). */
@@ -100,7 +107,11 @@ internal fun resolveDark(mode: String?): Boolean = when (mode) {
 
 /** لون بطاقة «الصلاة القادمة» البارزة. */
 @Composable
-internal fun heroColor(): Color = if (LocalDarkTheme.current) Color(0xFF0A2C21) else MahyayGreen
+internal fun heroColor(): Color = if (LocalDarkTheme.current) Color(0xFF1B3A30) else MahyayGreen
+
+/** في المظهر الداكن تُفتَّح التدرجات العميقة قليلاً لتجاور الخلفية بهدوء؛ النص فوقها أبيض. */
+@Composable
+internal fun calm(c: Color): Color = if (LocalDarkTheme.current) androidx.compose.ui.graphics.lerp(c, Color(0xFF3F7564), 0.30f) else c
 
 @Composable
 private fun arabicFamily(): FontFamily = FontFamily(

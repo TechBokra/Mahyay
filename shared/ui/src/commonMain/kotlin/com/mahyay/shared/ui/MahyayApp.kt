@@ -83,6 +83,16 @@ fun MahyayApp(platform: MahyayPlatform) {
             }
             if (platform.readPref(PREF_NAV_OPEN).orEmpty().isNotEmpty()) platform.writePref(PREF_NAV_OPEN, "")
         }
+        // أول فتح (ولو كان ترقية): من أنت؟ وحساب أو ضيف. ثم للطفل واجهته.
+        var ready by remember { mutableStateOf(onboarded(platform)) }
+        if (!ready) {
+            Onboarding(platform) { ready = true }
+            return@MahyayTheme
+        }
+        if (Who.get(platform) == Who.CHILD) {
+            KidsApp(platform, requested = tab) { tab = Tab.TODAY.route }
+            return@MahyayTheme
+        }
         // «عباداتي» قسم في الشريط: الأهداف والنوافل والإحصائيات تفتحه على القسم المطلوب.
         var worshipTab by rememberSaveable { mutableStateOf(0) }
         fun open(target: String) {
@@ -214,6 +224,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenHifz = { open("hifz") },
                         onOpenListen = { open("listen") },
                         onOpenGoals = { open("goals") },
+                        onOpenAccount = { open("account") },
                     )
                 }
             }
@@ -222,10 +233,16 @@ fun MahyayApp(platform: MahyayPlatform) {
 }
 
 @Composable
-private fun MahyayNavBar(selected: String, onSelect: (String) -> Unit) {
+private fun MahyayNavBar(selected: String, onSelect: (String) -> Unit) =
+    NavBar(Tab.entries.map { NavItem(it.route, it.label, it.icon) }, selected, onSelect)
+
+internal class NavItem(val route: String, val label: StringResource, val icon: DrawableResource)
+
+@Composable
+internal fun NavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     NavigationBar(containerColor = scheme.surfaceContainerHighest, tonalElevation = 0.dp) {
-        Tab.entries.forEach { t ->
+        items.forEach { t ->
             NavigationBarItem(
                 selected = selected == t.route,
                 onClick = { onSelect(t.route) },

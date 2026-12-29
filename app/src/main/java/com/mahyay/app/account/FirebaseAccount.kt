@@ -166,7 +166,7 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
             ?.mapNotNull { (it as? Number)?.toInt() }?.toSet().orEmpty()
         val fresh = pages.filter { it in 1..604 && it !in existing }.distinct()
         if (fresh.isEmpty()) return@guarded
-        val points = 5L * fresh.size
+        val points = com.mahyay.core.domain.tracking.Points.QURAN_PAGE.toLong() * fresh.size
         val updates = mutableMapOf<String, Any>(
             "dailyQuran.$key" to FieldValue.arrayUnion(*fresh.toTypedArray()),
             "dailyRewards.$key" to FieldValue.arrayUnion(*fresh.map { "quran_page_$it" }.toTypedArray()),
@@ -450,7 +450,7 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
     private companion object {
         const val TAG = "FirebaseAccount"
         /** النقاط الافتراضية للذكر في 1.3.1 (rewardPoints غائب في كل الأذكار المنشورة ← 5). */
-        const val ADHKAR_POINTS = 5L
+        const val ADHKAR_POINTS = com.mahyay.core.domain.tracking.Points.DHIKR.toLong()
     }
 }
 

@@ -915,7 +915,7 @@
     <string name="stats_quran_hifz">محفوظك في الخطة: %1$s آية</string>
     <string name="stats_quran_empty">افتح المصحف واقرأ، وستظهر صفحاتك هنا وحدها.</string>
     <string name="who_title">أنا</string>
-    <string name="who_body">ليظهر لك ما يخصك، مثل قضاء رمضان للنساء. يبقى على جهازك وحده.</string>
+    <string name="who_body">يظهر لك ما يخصك: قضاء رمضان للنساء، وواجهة خاصة للطفل. يبقى على جهازك وحده.</string>
     <string name="who_man">رجل</string>
     <string name="who_woman">امرأة</string>
     <string name="who_qada_switch">عليّ أيام أقضيها (سفر أو مرض)</string>
@@ -924,4 +924,122 @@
     <string name="listen_downloading">%1$s٪</string>
     <string name="listen_saved">محفوظة ✓</string>
     <string name="listen_delete">حذفها؟</string>
+    <string name="who_child">طفل</string>
+    <string name="onb_who_title">أهلاً بك في مَحيّاي</string>
+    <string name="onb_who_body">من سيستخدم التطبيق على هذا الجهاز؟ يمكنك التغيير لاحقاً من الإعدادات.</string>
+    <string name="onb_man_body">الصلاة والقرآن والأذكار والأهداف</string>
+    <string name="onb_woman_body">ومعها متابعة قضاء رمضان</string>
+    <string name="onb_child_body">واجهة للأشبال: نخلة اليوم، وبستان الأسبوع، واتفاق مع الوالدين</string>
+    <string name="onb_account_title">احفظ تقدّمك</string>
+    <string name="onb_benefit_keep">صلواتك وقراءتك ونقاطك تبقى معك لو غيّرت هاتفك</string>
+    <string name="onb_benefit_goals">الأهداف اليومية مرتبطة بنوافلك وقراءتك</string>
+    <string name="onb_benefit_old">يعود إليك رصيدك وسجلك من الإصدار السابق</string>
+    <string name="onb_benefit_private">الحساب اختياري، والأذان والقرآن والأذكار تعمل بدونه</string>
+    <string name="onb_sign_in">سجّل الدخول أو أنشئ حساباً</string>
+    <string name="onb_guest">المتابعة كضيف</string>
+    <string name="onb_guest_note">يمكنك الدخول في أي وقت، وينتقل ما سجّلته ضيفاً إلى حسابك.</string>
+    <string name="onb_child_title">أهلاً بالشبل</string>
+    <string name="onb_child_intro">هذه الخطوة للوالد أو الوالدة.</string>
+    <string name="onb_child_private">الطفل بلا حساب ولا بريد، وكل ما يسجّله يبقى على هذا الجهاز وحده. الرقم يحمي صفحة الوالدين والإعدادات.</string>
+    <string name="onb_start">ابدأ</string>
+    <string name="guest_card_title">أنت تستخدم مَحيّاي كضيف</string>
+    <string name="guest_card_body">سجّل الدخول لتبقى صلواتك وقراءتك ونقاطك محفوظة لو غيّرت هاتفك.</string>
+    <string name="kids_nick">اسم التدليل (اختياري)</string>
+    <string name="kids_pin_new">رقم سري للوالدين من ٤ أرقام (اختياري)</string>
+    <string name="kids_nav_day">يومي</string>
+    <string name="kids_nav_parent">الوالدان</string>
+    <string name="kids_hello">أهلاً يا %1$s</string>
+    <string name="kids_hello_plain">أهلاً بالشبل</string>
+    <string name="kids_palm_title">نخلة اليوم</string>
+    <string name="kids_palm_count">%1$d من ٨</string>
+    <string name="kids_palm_start">كل عمل تعمله يُنبت سعفة. ابدأ بأول واحدة.</string>
+    <string name="kids_palm_grow">نخلتك تكبر. ما العمل التالي؟</string>
+    <string name="kids_palm_fruit">أثمرت نخلتك اليوم. أحسنت!</string>
+    <string name="kids_palm_full">اكتملت نخلتك بكل سعفاتها. ما شاء الله!</string>
+    <string name="kids_palm_desc">نخلة عليها %1$d من ٨ سعفات</string>
+    <string name="kids_welcome_back">سعيدون برجوعك. ما فات لا يُنقص شيئاً، ونبدأ اليوم من جديد.</string>
+    <string name="kids_prayers">صلواتي</string>
+    <string name="kids_prayers_hint">المس الصلاة بعد أن تصليها. المسها ثانية للتراجع.</string>
+    <string name="kids_prayer_done">%1$s: صليتها</string>
+    <string name="kids_prayer_todo">%1$s: لم تُسجَّل</string>
+    <string name="kids_prayer_wait">%1$s: لم يحن وقتها</string>
+    <string name="kids_quran">قرأت من القرآن</string>
+    <string name="kids_quran_hint">تُحسب وحدها من المصحف هنا.</string>
+    <string name="kids_adhkar">قلت أذكاري</string>
+    <string name="kids_adhkar_hint">أذكار الصباح أو المساء أو النوم.</string>
+    <string name="kids_deed">مهمة اليوم</string>
+    <string name="kids_open">افتح</string>
+    <string name="kids_garden">بستان الأسبوع</string>
+    <string name="kids_garden_count">%1$d من %2$d</string>
+    <string name="kids_garden_body">كل يوم تحقق فيه اتفاقك تُثمر نخلته. الأسبوع يبدأ يوم السبت ببستان جديد.</string>
+    <string name="kids_garden_reached">وصلت إلى ما اتفقتم عليه هذا الأسبوع!</string>
+    <string name="kids_promise">الوعد: %1$s</string>
+    <string name="kids_promise_due">حان وقت الوفاء بالوعد: %1$s</string>
+    <string name="kids_note_title">رسالة من والديك</string>
+    <string name="kids_hadith_tree">«إِنَّ مِنَ الشَّجَرِ شَجَرَةً لاَ يَسْقُطُ وَرَقُهَا، وَإِنَّهَا مَثَلُ الْمُسْلِمِ … هِيَ النَّخْلَةُ»</string>
+    <string name="kids_hadith_tree_ref">رواه البخاري (٦١)</string>
+    <string name="kids_hadith_steady">«أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ»</string>
+    <string name="kids_hadith_steady_ref">رواه مسلم (٧٨٣)</string>
+    <string name="kids_gate_title">صفحة الوالدين</string>
+    <string name="kids_gate_pin">اكتب الرقم السري</string>
+    <string name="kids_gate_math">سؤال للكبار: كم حاصل %1$d × %2$d؟</string>
+    <string name="kids_gate_enter">دخول</string>
+    <string name="kids_gate_wrong">غير صحيح، حاول مرة أخرى.</string>
+    <string name="kids_gate_forgot">نسيت الرقم</string>
+    <string name="kids_report">هذا الأسبوع</string>
+    <string name="kids_report_fruit">أيام تحقق فيها الاتفاق: %1$d</string>
+    <string name="kids_report_prayers">صلوات مسجّلة: %1$d، منها في وقتها: %2$d</string>
+    <string name="kids_report_quran">أيام القرآن: %1$d</string>
+    <string name="kids_report_adhkar">أيام الأذكار: %1$d</string>
+    <string name="kids_report_deeds">مهام أنجزها: %1$d</string>
+    <string name="kids_report_note">هذا ما سجّله الطفل بنفسه. اسأله عنه بلطف، فالمقصود أن يعتاد لا أن يُحاسَب.</string>
+    <string name="kids_agreement">اتفاق الأسبوع</string>
+    <string name="kids_agreement_body">اجلس مع طفلك واتفقا معاً. ابدأ بعدد يقدر عليه، ثم زده بالتدريج.</string>
+    <string name="kids_agree_prayers">صلوات في اليوم</string>
+    <string name="kids_agree_days">أيام في الأسبوع</string>
+    <string name="kids_agree_promise">الوعد إذا وصل للهدف (نزهة، كتاب…)</string>
+    <string name="kids_agree_note">رسالة تشجيع تظهر له في صفحته</string>
+    <string name="kids_save">حفظ</string>
+    <string name="kids_saved">حُفظ</string>
+    <string name="kids_pin_change">غيّر الرقم السري أو أضفه</string>
+    <string name="kids_settings">إعدادات التطبيق</string>
+    <string name="kids_settings_body">الأذان والموقع والمظهر، والتبديل إلى رجل أو امرأة</string>
+    <string-array name="kids_deeds">
+        <item>رتّب سريرك بنفسك</item>
+        <item>ساعد في تجهيز السفرة</item>
+        <item>اسقِ زرعة في البيت</item>
+        <item>اتصل بجدك أو جدتك</item>
+        <item>ابدأ بالسلام على أهل بيتك</item>
+        <item>قل ثلاث نِعَم تحمد الله عليها</item>
+        <item>شارك غيرك شيئاً تحبه</item>
+        <item>ضع القمامة في مكانها</item>
+        <item>أسمع والديك شيئاً تحفظه من القرآن</item>
+        <item>نظّف مكانك بعد الأكل</item>
+        <item>ضع ماءً لطائر أو قطة</item>
+        <item>توضأ قبل الأذان واستعد للصلاة</item>
+        <item>اترك الشاشة ساعة واجلس مع أهلك</item>
+        <item>ساعد أخاك أو صديقك في شيء يحتاجه</item>
+    </string-array>
+    <string name="num_title">كيف تُحسب الأرقام؟</string>
+    <string name="num_body">من أين يأتي كل رقم، وبكم يزيد.</string>
+    <string name="num_points">النقاط</string>
+    <string name="num_prayer_early">صلاة في أول وقتها</string>
+    <string name="num_prayer_on_time">صلاة في وقتها</string>
+    <string name="num_prayer_late">صلاة متأخرة</string>
+    <string name="num_quran_page">كل صفحة تقرؤها من القرآن</string>
+    <string name="num_dhikr">كل ذكر تسجّله</string>
+    <string name="num_sunnah">السنة الراتبة</string>
+    <string name="num_nafila">النافلة</string>
+    <string name="num_range">+%1$d إلى +%2$d</string>
+    <string name="num_points_note">تُحسب النقاط لمن سجّل الدخول، ولكل عمل مرة في اليوم. وهي للتشجيع والمتابعة وحدها، وليست تقديراً للأجر.</string>
+    <string name="num_goal">نسبة الهدف</string>
+    <string name="num_goal_body">وزن كل خطوة = ١٠٠٪ ÷ المطلوب. هدف ٤ صفحات: كل صفحة ٢٥٪. هدف ٣ أيام في الأسبوع: كل يوم نحو ٣٣٪. هدف القراءة يزيد وحده من المصحف، وهدف النافلة يكتمل حين تسجّلها. إنجاز الهدف نفسه لا يضيف نقاطاً؛ النقاط من العمل.</string>
+    <string name="num_stats">الإحصائيات</string>
+    <string name="num_stats_body">الصلوات: ما سجّلته في «صلوات اليوم»، والعمود الكامل ٥ صلوات. نسبة الوقت: ما صليته في أول الوقت أو في وقته من كل ما سجّلت. الصفحات: كل صفحة بقيت مفتوحة في المصحف ٣٠ ثانية، أو سجّلتها في ورد القراءة. يوم النشاط: يوم فيه صلاة أو قراءة مسجّلة. السلسلة: أيام متتالية فيها عمل مسجّل.</string>
+    <string name="goal_weight">وصلت إلى %1$d٪. كل %2$s تزيد نحو %3$d٪.</string>
+    <string name="goal_unit_one">خطوة</string>
+    <string name="goal_unit_day">مرة</string>
+    <string name="goal_unit_page">صفحة</string>
+    <string name="goal_weight_once">تسجيله مرة يكمل هدف اليوم ١٠٠٪.</string>
+    <string name="goal_weight_done">اكتمل هدف اليوم ١٠٠٪.</string>
 </resources>
