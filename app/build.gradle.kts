@@ -11,6 +11,9 @@ fun secret(name: String): String? =
 
 val uploadKeystorePath = secret("MAHYAY_UPLOAD_KEYSTORE")
 
+/** تطبيق Firebase المسجّل لـ com.mahyay.app.dev (معرّف عام). */
+val DEV_FCM_APP = "\"1:219652706812:android:8a4bafe8969d5a285d6279\""
+
 android {
     namespace = "com.mahyay.app"
     compileSdk = 36
@@ -61,15 +64,27 @@ android {
             // تطبيق Firebase المسجّل لـ com.mahyay.app.dev (معرّف التطبيق ليس سراً). بدونه تسجّل نسخة التجربة
             // في FCM بمعرّف التطبيق المنشور مع اسم حزمة مختلف، فلا تصلها إعلانات الإدارة.
             if (!secret("MAHYAY_FCM_APP_ID").isNullOrBlank()) {
-                buildConfigField("String", "FCM_APP_ID", "\"1:219652706812:android:8a4bafe8969d5a285d6279\"")
+                buildConfigField("String", "FCM_APP_ID", DEV_FCM_APP)
             }
         }
         release {
-            isMinifyEnabled = false
+            // R8: يحذف ما لا يُستعمل ويسرّع الفتح. ملفات الأذان تُطلب بالاسم، فتحميها res/raw/keep.xml.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // يُوقَّع بمفتاح الرفع فقط إذا مُرِّر من الخارج (CI بأسرار المستودع).
             if (uploadKeystorePath != null) {
                 signingConfig = signingConfigs.getByName("upload")
             }
+        }
+        // نسخة التجربة على الهاتف: بناء الإصدار نفسه (R8) باسم حزمة نسخة التطوير ومفتاحها، فما يُجرَّب هو ما يُنشر.
+        create("tryout") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("debug")
+            if (!secret("MAHYAY_FCM_APP_ID").isNullOrBlank()) buildConfigField("String", "FCM_APP_ID", DEV_FCM_APP)
         }
     }
 
@@ -77,6 +92,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    sourceSets.getByName("tryout").res.srcDir("src/debug/res")
 
     buildFeatures {
         compose = true

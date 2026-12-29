@@ -24,8 +24,8 @@
 [scheduler]: ../../core/notifications/src/main/java/com/mahyay/app/adhan/AdhanScheduler.kt
 [legacy]: ../../core/notifications/src/main/java/com/mahyay/app/adhan/LegacyMigration.kt
 [platform]: ../../app/src/main/java/com/mahyay/app/platform/AndroidPlatform.kt
-[qibla]: ../../shared/ui/src/commonMain/kotlin/com/mahyay/shared/ui/QiblaScreen.kt
-[prayer]: ../../shared/ui/src/commonMain/kotlin/com/mahyay/shared/ui/PrayerScreen.kt
+[qibla]: ../../shared/ui/src/commonMain/kotlin/com/mahyay/shared/ui/prayer/QiblaScreen.kt
+[prayer]: ../../shared/ui/src/commonMain/kotlin/com/mahyay/shared/ui/prayer/PrayerScreen.kt
 [build]: ../../app/build.gradle.kts
 [init]: ../../app/src/main/java/com/mahyay/app/MahyayApp.kt
 [push]: ../../app/src/main/java/com/mahyay/app/push/Announcements.kt

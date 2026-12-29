@@ -29,7 +29,6 @@ import com.mahyay.shared.ui.res.ic_beads
 import com.mahyay.shared.ui.res.nav_adhkar
 import com.mahyay.shared.ui.res.ic_target
 import com.mahyay.shared.ui.res.ic_book
-import com.mahyay.shared.ui.res.ic_heart
 import com.mahyay.shared.ui.res.ic_home
 import com.mahyay.shared.ui.res.ic_more
 import com.mahyay.shared.ui.res.ic_mosque

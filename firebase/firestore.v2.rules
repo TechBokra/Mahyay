@@ -2,7 +2,7 @@ rules_version = '2';
 
 // =====================================================================
 // مَحيّاي — قواعد أمان Firestore المصحّحة (المشروع mahyay-445fd)
-// النسخة: 2026-12-28-r5  (r4 المنشورة منذ 2026-12-26 + CHANGE 15: بيانات المستخدم لصاحبها وحده) — مرشحة، لم تُنشر
+// النسخة: 2026-12-29-r6  (r5 المنشورة منذ 2026-12-29 + CHANGE 16: حدود ما يكتبه المستخدم للإدارة)
 //
 // الهدف: سد ثغرات الإنتاج مع بقاء النسخة 1.3.1 (versionCode 27) تعمل
 // كما هي، دون أي تحديث للتطبيق.
@@ -34,6 +34,14 @@ service cloud.firestore {
       return isAuthenticated()
         && exists(userDoc(request.auth.uid))
         && get(userDoc(request.auth.uid)).data.get('role', 'user') == 'admin';
+    }
+
+    // [CHANGE 16 — r6] ما يكتبه المستخدم وتعرضه لوحة الإدارة (طلبات الحذف والملاحظات): معرّف
+    // مستند عادي كالذي تولّده المكتبة، ونصوص بحد أقصى. اللوحة تنظّف ما تعرضه أصلاً؛ هذا حاجز ثانٍ.
+    function autoId(id) { return id.matches('^[A-Za-z0-9_-]{1,64}$'); }
+    function inboxText(field, max) {
+      return request.resource.data.get(field, null) == null
+        || (request.resource.data[field] is string && request.resource.data[field].size() <= max);
     }
 
     // الحقول التي تغيّرت في عملية update
@@ -218,7 +226,9 @@ service cloud.firestore {
         && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isAuthenticated()
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && autoId(requestId) && request.resource.data.size() <= 12
+        && inboxText('email', 320) && inboxText('userName', 200) && inboxText('reason', 2000);
       allow update, delete: if isAdmin();
     }
 
@@ -339,7 +349,9 @@ service cloud.firestore {
     // الملاحظات — بدون تغيير
     // ------------------------------------------------------------------
     match /feedbacks/{feedbackId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid
+        && autoId(feedbackId) && request.resource.data.size() <= 20
+        && inboxText('email', 320) && inboxText('message', 8000) && inboxText('text', 8000) && inboxText('image', 900000);
       allow read, update, delete: if isAdmin();
     }
 

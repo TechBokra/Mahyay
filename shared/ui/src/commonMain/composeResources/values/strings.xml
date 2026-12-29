@@ -4,22 +4,11 @@
     <string name="app_name">مَحيّاي</string>
 
     <!-- اليوم -->
-    <string name="today_title">اليوم</string>
-    <string name="today_greeting">السلام عليكم</string>
-    <string name="today_subtitle">رفيقك في عبادتك اليومية</string>
     <string name="dev_build_badge">نسخة تطوير</string>
     <string name="web_badge">نسخة الويب</string>
-    <string name="coming_soon">قريبًا</string>
-    <string name="section_adhkar_title">الأذكار</string>
-    <string name="section_adhkar_body">أذكار الصباح والمساء وما بعد الصلاة.</string>
-    <string name="section_wird_title">الورد اليومي</string>
-    <string name="section_wird_body">ابدأ خطة حفظ: حفظ جديد كل يوم مع مراجعة قريبة وبعيدة.</string>
-    <string name="section_log_title">سجلّي</string>
-    <string name="section_log_body">سجل استخدامك الشخصي على جهازك.</string>
     <string name="adhan_card_warn">الأذان مضبوط، وهناك ما قد يؤخره. اضغط للتفاصيل.</string>
     <string name="adhan_card_bad">هناك ما يمنع الأذان. اضغط لإصلاحه.</string>
     <string name="next_prayer">الصلاة القادمة</string>
-    <string name="next_prayer_line">%1$s %2$s</string>
     <string name="next_prayer_remaining">متبقٍّ %1$s</string>
     <string name="count_and">%1$s و%2$s</string>
     <string name="less_than_minute">أقل من دقيقة</string>
@@ -37,7 +26,6 @@
     <string name="minute_many">%1$s دقيقة</string>
     <string name="prayer_settings_open">الموقع وطريقة الحساب وصوت الأذان</string>
     <string name="index_bookmark_at">علامة الوقوف: صفحة %1$d</string>
-    <string name="occasions_upcoming_title">المناسبات القادمة</string>
     <string name="occasion_in">بعد %1$s</string>
     <string name="occasions_open_calendar">التقويم الهجري</string>
     <string name="whole_month">شهر</string>
@@ -79,7 +67,6 @@
     <string name="notif_khatma_body">ما بقي من ورد اليوم وأول صفحة فيه.</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="today_my_location">موقعي</string>
-    <string name="today_open_settings">الإعدادات</string>
     <string name="hijri_date">%1$d %2$s %3$d هـ</string>
     <string name="gregorian_date">%1$s، %2$d %3$s %4$d</string>
     <string name="time_am">ص</string>
@@ -208,8 +195,6 @@
     </string-array>
 
     <!-- M05: الاستماع -->
-    <string name="section_listen_title">الاستماع</string>
-    <string name="section_listen_body">تلاوات القرّاء سورةً سورة، مع التشغيل في الخلفية.</string>
     <string name="listen_title">الاستماع</string>
     <string name="listen_loading">جارٍ تحميل قائمة القرّاء…</string>
     <string name="listen_error">تعذّر تحميل القرّاء. تحقّق من الاتصال بالإنترنت.</string>
@@ -230,7 +215,6 @@
     <string name="listen_prev">السورة السابقة</string>
     <string name="listen_audio_error">تعذّر تشغيل التلاوة. تحقّق من الاتصال ثم أعد المحاولة.</string>
     <string name="listen_source">التلاوات من موقع MP3Quran</string>
-    <string name="surah_number_name">%1$d. %2$s</string>
     <string-array name="surah_names">
         <item>الفاتحة</item>
         <item>البقرة</item>
@@ -349,11 +333,8 @@
     </string-array>
 
     <!-- M05: المصحف -->
-    <string name="section_mushaf_title">المصحف</string>
-    <string name="section_mushaf_body">604 صفحة برواية حفص، مع الفهرس واستكمال القراءة.</string>
     <string name="mushaf_title">المصحف</string>
     <string name="mushaf_loading">جارٍ تحميل المصحف…</string>
-    <string name="mushaf_page">صفحة %1$d</string>
     <string name="mushaf_page_word">صفحة</string>
     <string name="mushaf_juz_word">الجزء</string>
     <string name="mushaf_juz">الجزء %1$d</string>
@@ -412,7 +393,6 @@
     <string name="hifz_scope_tabarak">جزء تبارك</string>
     <string name="hifz_scope_juz">أجزاء محددة</string>
     <string name="hifz_scope_whole">المصحف كاملاً</string>
-    <string name="hifz_juz_word">الجزء</string>
     <string name="hifz_unit">بالوحدة</string>
     <string name="hifz_unit_ayah">آيات</string>
     <string name="hifz_unit_page">أوجه (صفحات)</string>
@@ -447,8 +427,6 @@
     <string name="hifz_hidden_ayah">آية مخفية — المسها لإظهارها</string>
     <string name="hifz_memorized">المحفوظ</string>
     <string name="hifz_debt">متأخر</string>
-    <string name="hifz_card_left">الباقي اليوم: %1$d من 3</string>
-    <string name="hifz_card_all_done">أتممت ورد اليوم. بارك الله فيك.</string>
     <string name="hifz_complete">أتممت حفظ النطاق. تستمر المراجعة.</string>
     <!-- من السبت إلى الجمعة؛ الرقم بجانب كل يوم هو رقمه في ISO (الإثنين 1). -->
     <string-array name="hifz_weekdays_sat_first">
@@ -482,7 +460,6 @@
     <string name="ramadan_countdown">بقي %1$d يوماً على رمضان تقديراً</string>
     <string name="ramadan_countdown_note">بحسب التقويم المحسوب، وبداية الشهر تثبت بإعلان الجهة الرسمية في بلدك.</string>
     <string name="khatma_title">ورد القراءة</string>
-    <string name="khatma_card_none">خطة لختم القرآن بورد يومي يتكيّف مع تأخرك</string>
     <string name="khatma_card_left">بقي من ورد اليوم %1$d صفحة</string>
     <string name="khatma_card_done">أتممت ورد اليوم</string>
     <string name="khatma_card_finished">أتممت الختمة، تقبّل الله</string>
@@ -509,7 +486,6 @@
     <string name="khatma_up_to">قرأت حتى صفحة</string>
     <string name="khatma_up_to_save">سجّل</string>
     <string name="adhkar_remind_toggle">ذكّرني بأذكار الصباح بعد الفجر والمساء بعد العصر</string>
-    <string name="settings_title">الإعدادات</string>
     <string name="settings_adhkar_section">تذكير الأذكار</string>
     <string name="settings_adhkar_web_note">التذكير بالإشعارات متاح في تطبيق أندرويد.</string>
     <string name="settings_morning">أذكار الصباح</string>
@@ -555,8 +531,6 @@
     <string name="account_err_invalid_email">صيغة البريد غير صحيحة.</string>
     <string name="account_err_network">لا يوجد اتصال بالإنترنت.</string>
     <string name="account_err_other">حدث خطأ. حاول مرة أخرى.</string>
-    <string name="settings_account_section">الحساب</string>
-    <string name="settings_account_open">الحساب واستعادة بيانات الإصدار السابق</string>
     <string name="track_title">سجّل صلواتك اليوم</string>
     <string name="track_early">في أول الوقت</string>
     <string name="track_on_time">في وقتها</string>
@@ -568,12 +542,10 @@
     <string name="track_save_failed">تعذّر الحفظ في حسابك. حُفظ على الجهاز، وأعد المحاولة عند الاتصال.</string>
     <string name="track_completed">أدّيت %1$d من 5</string>
     <string name="stats_title">إحصائياتي</string>
-    <string name="stats_card_body">صلواتك وقراءتك ونقاطك في آخر 30 يوماً</string>
     <string name="stats_range_7">7 أيام</string>
     <string name="stats_range_30">30 يوماً</string>
     <string name="stats_prayers_done">صلوات أدّيتها: %1$d</string>
     <string name="stats_on_time">في أول الوقت أو في وقتها: %1$d٪ مما سجّلت</string>
-    <string name="stats_pages">صفحات قرآن: %1$d</string>
     <string name="stats_active_days">أيام فيها نشاط: %1$d من %2$d</string>
     <string name="stats_points_total">مجموع نقاطك: %1$d</string>
     <string name="stats_points_month">نقاط هذا الشهر الهجري: %1$d</string>
@@ -583,7 +555,6 @@
     <string name="stats_day_bar">%1$d/%2$d: %3$d</string>
     <string name="stats_guest_note">هذه بيانات هذا الجهاز. سجّل الدخول لترى بيانات حسابك كاملة مع النقاط.</string>
     <string name="goals_title">أهدافي</string>
-    <string name="goals_card_body">أهدافك اليومية وأهداف التقدم من حسابك</string>
     <string name="goals_sign_in">الأهداف محفوظة في حسابك. سجّل الدخول من الإعدادات لتراها وتضيف إليها.</string>
     <string name="goals_failed">تعذّر تحميل أهدافك. تحقق من الاتصال.</string>
     <string name="goals_done_today">أنجزته اليوم</string>
@@ -592,7 +563,6 @@
     <string name="goals_target_line">%1$d %2$s يومياً</string>
     <string name="goals_add">هدف جديد</string>
     <string name="goals_new_title">عنوان الهدف</string>
-    <string name="goals_type_daily">يومي</string>
     <string name="goals_type_target">تقدم حتى رقم</string>
     <string name="goals_amount">الكمية</string>
     <string name="goals_unit">الوحدة (مثل: صفحة، ركعة)</string>
@@ -612,7 +582,6 @@
     <string name="muta_more">وغيرها (%1$d)</string>
     <string name="muta_show_all">عرض كل المواضع</string>
     <string name="similar_title">آيات قريبة اللفظ</string>
-    <string name="muta_ref">%1$s %2$s</string>
     <string name="muta_portion">متشابهات في هذا الورد</string>
     <string name="muta_source">المتشابهات والآيات القريبة: Quranic Universal Library (qul.tarteel.ai)، CC BY 4.0.</string>
     <string name="mushaf_bookmark_set">ضع علامة</string>
@@ -636,7 +605,6 @@
     <string name="account_delete_sent">وصل طلب الحذف، ويُنفَّذ خلال 30 يوماً. يمكنك الاستمرار في استخدام التطبيق بلا حساب.</string>
     <string name="account_delete_failed">تعذّر إرسال الطلب. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="nawafil_title">النوافل</string>
-    <string name="nawafil_card_body">الوتر والضحى وقيام الليل، والصيام والصدقة والذكر</string>
     <string name="nawafil_intro">أعمال صالحة زيادةً على الفرائض. سجّل ما أنجزته اليوم.</string>
     <string name="nawafil_tab_prayer">الصلاة</string>
     <string name="nawafil_tab_fasting">الصيام</string>
@@ -658,8 +626,6 @@
     <string name="quick_qibla">القبلة</string>
     <string name="quick_adhkar">الأذكار</string>
     <string name="quick_khatma">ورد القراءة</string>
-    <string name="today_white_days">اليوم من الأيام البيض</string>
-    <string name="today_monday_thursday">اليوم من أيام صيام الاثنين والخميس</string>
     <string name="today_voluntary_fast">صيام تطوع</string>
     <string name="today_ramadan_label">بداية شهر رمضان %1$d</string>
     <string name="today_ramadan_in">بعد %1$d يوماً</string>
@@ -667,7 +633,6 @@
     <string name="today_continue_start">لم تضع علامة وقوف بعد. افتح المصحف وابدأ من حيث تريد.</string>
     <string name="today_continue_open">افتح الصفحة %1$s</string>
     <string name="today_juz">الجزء %1$s — صفحة %2$s من ٦٠٤</string>
-    <string name="today_continue_page">صفحة %1$s</string>
     <string name="today_prayers_title">صلوات اليوم</string>
     <string name="today_prayers_count">%1$s من ٥</string>
     <string name="today_points">نقطة</string>
@@ -682,31 +647,16 @@
     <string name="nav_more">المزيد</string>
     <string name="hub_quran_title">القرآن الكريم</string>
     <string name="hub_quran_subtitle">المصحف بصفحاته ٦٠٤ — طبعة المدينة</string>
-    <string name="hub_worship_title">العبادات</string>
-    <string name="hub_worship_subtitle">الأذكار والنوافل وأهدافك</string>
     <string name="hub_more_title">المزيد</string>
     <string name="hub_more_subtitle">الحساب والإعدادات والتقويم</string>
     <string name="tile_mushaf">المصحف</string>
-    <string name="tile_mushaf_body">الصفحات والتفسير والمتشابهات</string>
     <string name="tile_listen">الاستماع</string>
-    <string name="tile_listen_body">تلاوات القرّاء</string>
     <string name="tile_hifz">الحفظ</string>
-    <string name="tile_hifz_body">الخطة والتسميع</string>
     <string name="tile_khatma">ورد القراءة</string>
-    <string name="tile_khatma_body">وردك على الصلوات</string>
-    <string name="tile_adhkar">الأذكار</string>
-    <string name="tile_adhkar_body">الصباح والمساء وبعد الصلاة</string>
     <string name="tile_nawafil">النوافل</string>
-    <string name="tile_nawafil_body">الصلاة والصيام والصدقة والذكر</string>
-    <string name="tile_stats">الإحصائيات</string>
-    <string name="tile_stats_body">نقاطك وسلسلتك</string>
     <string name="tile_goals">أهدافي</string>
-    <string name="tile_goals_body">أهداف يومية وطويلة</string>
     <string name="tile_account">الحساب</string>
-    <string name="tile_account_body">سجّل الدخول لحفظ تقدّمك ونقاطك</string>
     <string name="tile_account_signed">مسجّل: %1$s</string>
-    <string name="tile_settings">الإعدادات</string>
-    <string name="tile_settings_body">الأذان والتذكيرات والعرض</string>
     <string name="tile_calendar">التقويم الهجري</string>
     <string name="tile_calendar_body">الشهور والمناسبات</string>
     <string name="calendar_title">التقويم الهجري</string>
@@ -726,7 +676,6 @@
         <item>جمعة</item>
     </string-array>
     <string name="sunnah_section">السنن الرواتب</string>
-    <string name="fadl_title">فضل الصلاة</string>
     <string name="prayer_settings_title">إعدادات الصلاة والأذان</string>
     <string name="sunnah_chip_pre">قبلية: %1$s</string>
     <string name="sunnah_chip_post">بعدية: %1$s</string>
@@ -817,7 +766,6 @@
     <string name="nawafil_add_goal">أضفها إلى أهدافي</string>
     <string name="nawafil_is_goal">ضمن أهدافك</string>
     <string name="worship_hub_title">عباداتي</string>
-    <string name="worship_hub_body">الأهداف، والنوافل، والإحصائيات في مكان واحد</string>
     <string name="hifz_scope_surah">سور</string>
     <string name="hifz_juz_pick">اختر جزءاً أو أكثر (متتالية أو متفرقة)</string>
     <string name="hifz_surah_pick">اختر سورة أو أكثر</string>
