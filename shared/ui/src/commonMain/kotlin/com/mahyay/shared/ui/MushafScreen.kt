@@ -182,9 +182,9 @@ private const val PREF_MADANI = "mushaf.madani"
 private const val PREF_PAGE = "mushaf.page"
 internal const val PREF_MUSHAF_DIRECT = "mushaf.direct"
 /** علامة الوقوف: صفحة يضعها القارئ بنفسه، مستقلة عن آخر صفحة فُتحت. */
-private const val PREF_BOOKMARK = "mushaf.bookmark"
+internal const val PREF_BOOKMARK = "mushaf.bookmark"
 private const val PREF_SIZE = "mushaf.size"
-private const val PREF_MARKS = "mushaf.marks"
+internal const val PREF_MARKS = "mushaf.marks"
 private const val PREF_TAFSIR_OPENS = "mushaf.tafsirOpens"
 /** يبقى التلميح ظاهراً حتى يفتح المستخدم التفسير هذا العدد من المرات. */
 private const val HINT_UNTIL = 3

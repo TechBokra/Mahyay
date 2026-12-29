@@ -129,7 +129,7 @@ import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
 import kotlin.time.Clock
 
-private const val PREF_HIFZ = "hifz.state"
+internal const val PREF_HIFZ = "hifz.state"
 
 /** ترتيب عرض الأيام من السبت إلى الجمعة، بأرقام ISO (الإثنين 1 … الأحد 7). */
 private val SAT_FIRST_ISO = listOf(6, 7, 1, 2, 3, 4, 5)

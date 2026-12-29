@@ -75,6 +75,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         LaunchedEffect(tick) { refreshInbox(platform) }
         val accountUser by platform.account.user.collectAsState()
         LaunchedEffect(accountUser?.uid) { if (accountUser != null) { syncLocalToAccount(platform); refreshOccasions(platform, force = true) } }
+        DeviceSyncEffect(platform, accountUser?.uid, tick)
         // شاشة طلبها إشعار (مثل تذكير الأذكار): تُقرأ مرة عند كل استئناف ثم تُمسح.
         LaunchedEffect(tick) {
             platform.readPref(PREF_NAV_OPEN)?.takeIf { it in OPENABLE }?.let { target ->
@@ -130,7 +131,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 bottomBar = { if (withBar) MahyayNavBar(tab, ::selectTab) },
             ) { barPadding ->
             Box(Modifier.padding(barPadding).consumeWindowInsets(barPadding)) {
-            when (current) {
+            androidx.compose.runtime.key(DeviceSync.version) { when (current) {
                 "qibla" -> QiblaScreen(platform, onBack = ::back)
                 "mushaf" -> MushafScreen(platform, onBack = ::back)
                 "adhkar" -> AdhkarScreen(platform, onBack = ::back)
@@ -168,7 +169,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     onOpenAdhkar = { screen = null; parent = ""; tab = Tab.ADHKAR.route },
                 )
                 else -> LaunchedEffect(current) { screen = null }
-            }
+            } }
             }
             }
             return@MahyayTheme
@@ -190,7 +191,7 @@ fun MahyayApp(platform: MahyayPlatform) {
             snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
-                when (tab) {
+                androidx.compose.runtime.key(DeviceSync.version) { when (tab) {
                     Tab.QURAN.route -> QuranHub(
                         platform,
                         onOpenMushaf = { open("mushaf") },
@@ -240,7 +241,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenPalm = { open("palm") },
                         onOpenInbox = { open("inbox") },
                     )
-                }
+                } }
             }
         }
     }

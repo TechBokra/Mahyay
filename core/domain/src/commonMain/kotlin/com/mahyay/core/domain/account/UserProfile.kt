@@ -31,6 +31,8 @@ data class UserProfile(
     val dailyRewards: Map<LocalDate, Set<String>> = emptyMap(),
     /** دور المستخدم في 1.3.1: «admin» يفتح لوحة التحكم (القواعد تحمي الكتابة على أي حال). */
     val role: String = "user",
+    /** أقسام المزامنة بين أجهزة الشخص (deviceSync): القسم ← محتواه وإصداره. */
+    val deviceSync: Map<String, com.mahyay.core.domain.sync.SyncPart> = emptyMap(),
 ) {
     val isAdmin: Boolean get() = role == "admin"
 
@@ -62,6 +64,12 @@ data class UserProfile(
                     }?.toSet()
                 },
                 dailyRewards = doc.byDate("dailyRewards") { v -> (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }?.toSet() },
+                deviceSync = (doc["deviceSync"] as? JsonObject)?.mapNotNull { (k, v) ->
+                    val o = v as? JsonObject ?: return@mapNotNull null
+                    val data = (o["data"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapNotNull null
+                    val at = (o["at"] as? JsonPrimitive)?.let { it.longOrNull ?: it.content.toDoubleOrNull()?.toLong() } ?: return@mapNotNull null
+                    k to com.mahyay.core.domain.sync.SyncPart(data, at)
+                }?.toMap().orEmpty(),
                 monthlyHijriPoints = (doc["monthlyHijriPoints"] as? JsonObject)?.mapNotNull { (k, v) -> v.asInt()?.let { k to it } }?.toMap().orEmpty(),
             )
         }

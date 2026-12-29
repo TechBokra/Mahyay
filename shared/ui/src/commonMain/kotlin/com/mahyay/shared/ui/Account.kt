@@ -71,6 +71,9 @@ interface AccountService {
     /** بلاغ خطأ من المستخدم إلى مجموعة feedbacks (تقرؤها الإدارة وحدها)، ومعه صورة مصغّرة اختيارية. */
     suspend fun sendReport(report: ErrorReport): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
 
+    /** يكتب قسماً من بيانات الجهاز في مستند الحساب نفسه (deviceSync.{القسم})، ليجده جهاز آخر للشخص نفسه. */
+    suspend fun saveDeviceSync(section: String, part: com.mahyay.core.domain.sync.SyncPart): AccountResult = AccountResult.Failed(AccountError.UNAVAILABLE)
+
     suspend fun loadGoals(): List<Goal>?
     suspend fun setGoalDone(goalId: String, date: LocalDate, done: Boolean): AccountResult
     suspend fun setGoalProgress(goalId: String, progress: Int): AccountResult

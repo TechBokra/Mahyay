@@ -257,6 +257,10 @@ class WebAccount(private val zone: () -> TimeZone) : AccountService {
         ) + NEW_GOAL)
     }
 
+    override suspend fun saveDeviceSync(section: String, part: com.mahyay.core.domain.sync.SyncPart) = guarded {
+        merge(me(), mapOf("deviceSync" to mapOf(section to mapOf("data" to part.data, "at" to part.at))))
+    }
+
     override suspend fun hideGoal(goalId: String) = guarded { update("${me()}/goals/$goalId", mapOf("isHidden" to true, "hiddenAt" to NOW)) }
 
     override suspend fun loadOccasions(): List<Occasion>? = quiet {
