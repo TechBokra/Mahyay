@@ -150,7 +150,9 @@ internal fun SignInForm(account: AccountService, intro: Boolean = true) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<AccountError?>(null) }
     var resetSent by remember { mutableStateOf(false) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     fun run(block: suspend () -> AccountResult) {
+        focus.clearFocus() // تنزل لوحة المفاتيح فتظهر النتيجة وما تحتها
         busy = true; error = null; resetSent = false
         scope.launch {
             val r = block()

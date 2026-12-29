@@ -23,6 +23,7 @@ import {
 const RULES_FILE = resolve(process.env.RULES_FILE || new URL('../firestore.rules', import.meta.url).pathname);
 const SUITE = process.env.SUITE || 'all';
 // r5 closes cross-user reads of users/*. Older rule files (deployed r4, fallback) still allow them.
+const LIMITS = readFileSync(RULES_FILE, 'utf8').includes('CHANGE 16');
 const PRIVATE_USERS = readFileSync(RULES_FILE, 'utf8').includes('CHANGE 15');
 const crossRead = (p) => (PRIVATE_USERS ? assertFails(p) : assertSucceeds(p));
 const PROJECT = 'demo-mahyay-rules';
@@ -400,6 +401,18 @@ describe('unchanged: friend accept/remove stays blocked, as in production', () =
     await assertFails(getDoc(doc(as(ALICE), 'prayers', 'p1')));
     await assertFails(getDoc(doc(as(ALICE), 'user_stats', BOB)));
     await assertFails(getDoc(doc(guest(), 'scheduled_notifications', 's1')));
+  });
+
+  (LIMITS ? it : it.skip)('A12 user plants markup in a document id, or floods the admin inbox', async () => {
+    const db = as(BOB);
+    const evil = 'x"><img src=x onerror=alert(1)>';
+    await assertFails(setDoc(doc(db, 'feedbacks', evil), { userId: BOB, message: 'x' }));
+    await assertFails(setDoc(doc(db, 'account_deletion_requests', evil), { userId: BOB, status: 'pending' }));
+    await assertFails(addDoc(collection(db, 'feedbacks'), { userId: BOB, message: 'x'.repeat(9000) }));
+    await assertFails(addDoc(collection(db, 'account_deletion_requests'), { userId: BOB, status: 'pending', reason: { a: 1 } }));
+    // ما يرسله 2.0 فعلاً: بلاغ بصورة، وطلب حذف بحقول فارغة.
+    await assertSucceeds(addDoc(collection(db, 'feedbacks'), { userId: BOB, email: null, message: 'م'.repeat(3000), type: 'error_report', image: 'data:image/jpeg;base64,' + 'A'.repeat(500000), createdAt: serverTimestamp() }));
+    await assertSucceeds(addDoc(collection(db, 'account_deletion_requests'), { userId: BOB, email: 'b@x.com', userName: null, status: 'pending', source: 'mahyay-2.0', createdAt: serverTimestamp() }));
   });
 
   it('A11 guest writes anything', async () => {
