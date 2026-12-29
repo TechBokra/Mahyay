@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ألوان الويدجت، من ثيم التطبيق (Theme.kt). -->
+<resources>
+    <color name="widget_text">#FF13241C</color>
+    <color name="widget_soft">#FF4C5E55</color>
+    <color name="widget_accent">#FF0B4F38</color>
+    <color name="widget_on_accent">#FFFFFFFF</color>
+    <color name="widget_on_accent_soft">#FFE3F0E8</color>
+    <drawable name="widget_bg">@drawable/widget_bg_light</drawable>
+    <drawable name="widget_cell">@drawable/widget_cell_light</drawable>
+    <drawable name="widget_cell_next">@drawable/widget_cell_next_light</drawable>
+</resources>

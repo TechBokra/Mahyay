@@ -142,7 +142,7 @@ fun AccountScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun SignInForm(account: AccountService) {
+internal fun SignInForm(account: AccountService, intro: Boolean = true) {
     val scope = rememberCoroutineScope()
     var signUp by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -160,7 +160,7 @@ private fun SignInForm(account: AccountService) {
         }
     }
 
-    Text(stringResource(Res.string.account_intro), style = MaterialTheme.typography.bodyMedium)
+    if (intro) Text(stringResource(Res.string.account_intro), style = MaterialTheme.typography.bodyMedium)
     if (account.googleAvailable) {
         Button(onClick = { run { account.signInWithGoogle() } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(Res.string.account_google))

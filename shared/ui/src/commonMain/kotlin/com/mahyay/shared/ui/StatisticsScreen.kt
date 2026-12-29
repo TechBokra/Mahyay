@@ -128,6 +128,7 @@ fun StatisticsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Mod
                         Text(stringResource(Res.string.stats_active_days, summary.activeDays, range))
                     }
                 }
+                NumbersExplained(platform)
                 QuranStatsCard(platform, today, summary)
                 BarChart(stringResource(Res.string.stats_chart_prayers), summary.days, max = 5) { it.prayersDone }
                 BarChart(stringResource(Res.string.stats_chart_pages), summary.days, max = summary.days.maxOf { it.pages }.coerceAtLeast(1)) { it.pages }

@@ -120,6 +120,7 @@ import kotlin.time.Clock
 fun PrayerScreen(
     platform: MahyayPlatform, onBack: (() -> Unit)?, onOpenQibla: () -> Unit, modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {},
     onOpenNawafil: () -> Unit = {}, onOpenQada: () -> Unit = {}, onOpenHadith: () -> Unit = {},
+    showNawafil: Boolean = true,
 ) {
     val tick = platform.rememberResumeTick()
     var local by remember { mutableIntStateOf(0) }
@@ -154,7 +155,7 @@ fun PrayerScreen(
                 // صفحة الصلاة محور: اختصارات لما يتصل بالصلاة والصيام.
                 Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickAction(Res.drawable.ic_compass, stringResource(Res.string.quick_qibla), false, Modifier.weight(1f).fillMaxHeight(), onOpenQibla)
-                    QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f).fillMaxHeight(), onOpenNawafil)
+                    if (showNawafil) QuickAction(Res.drawable.ic_moon, stringResource(Res.string.tile_nawafil), true, Modifier.weight(1f).fillMaxHeight(), onOpenNawafil)
                     if (qadaVisible(platform)) QuickAction(Res.drawable.ic_calendar, stringResource(Res.string.more_qada), false, Modifier.weight(1f).fillMaxHeight(), onOpenQada)
                     QuickAction(Res.drawable.ic_book, stringResource(Res.string.prayer_hub_hadith), true, Modifier.weight(1f).fillMaxHeight(), onOpenHadith)
                 }

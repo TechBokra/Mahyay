@@ -14,7 +14,7 @@ class BundledAdhkarTest {
 
     @Test
     fun everySectionHasEntriesAndAllSourcesAreAllowed() {
-        assertEquals(89, catalog.entries.size) // والموقوف 8: في الملف بسببه، ولا يُعرض
+        assertEquals(90, catalog.entries.size) // والموقوف 7: في الملف بسببه، ولا يُعرض
         AdhkarSection.entries.forEach { section ->
             val chapters = catalog.sections.getValue(section)
             assertTrue(section.name, chapters.isNotEmpty())
@@ -39,7 +39,7 @@ class BundledAdhkarTest {
     @Test
     fun anUnsourcedOrBrokenRemoteCatalogIsRejected() {
         val raw = repo.resolve("shared/ui/src/commonMain/composeResources/files/adhkar/adhkar.json").readText()
-        assertEquals(89, AdhkarCatalog.forDisplayOrNull(raw)!!.entries.size)
+        assertEquals(90, AdhkarCatalog.forDisplayOrNull(raw)!!.entries.size)
         assertEquals(null, AdhkarCatalog.forDisplayOrNull(raw.replaceFirst(Regex("\"takhrij\": \"[^\"]+\",\\s*"), "")))
         assertEquals(null, AdhkarCatalog.forDisplayOrNull(""))
         assertEquals(null, AdhkarCatalog.forDisplayOrNull("{oops"))

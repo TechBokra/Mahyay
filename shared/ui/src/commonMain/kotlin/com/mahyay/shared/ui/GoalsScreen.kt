@@ -124,6 +124,7 @@ fun GoalsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier
                     goals == null -> CircularProgressIndicator()
                     else -> {
                         Button(onClick = { adding = true }) { Text(stringResource(Res.string.goals_add)) }
+                        NumbersExplained(platform)
                         goals!!.filter { !it.isHidden && it.status == "active" }.sortedBy { it.expired(today) }.forEach { g ->
                             GoalCard(
                                 g, today,
@@ -197,6 +198,7 @@ private fun GoalCard(g: Goal, today: kotlinx.datetime.LocalDate, quran: Pair<Int
                     OutlinedButton(onClick = { onProgress(g.currentProgress + 1) }) { Text(stringResource(Res.string.goals_plus)) }
                 }
             }
+            Text(goalWeight(g, today, quran), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!g.isSystem) TextButton(onClick = onHide) { Text(stringResource(Res.string.goals_hide)) }
         }
     }

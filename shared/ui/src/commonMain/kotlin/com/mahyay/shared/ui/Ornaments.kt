@@ -60,6 +60,7 @@ internal fun Modifier.starPattern(color: Color, cell: Dp = 44.dp, alpha: Float =
 }
 
 /** تدرّج بطاقة الصلاة القادمة بحسب وقتها: فجر، ضحى، عصر، غروب، ليل. كلها داكنة ليبقى النص الأبيض واضحاً. */
+@Composable
 internal fun prayerSky(prayer: Prayer?): Brush {
     val (top, bottom) = when (prayer) {
         Prayer.FAJR -> Color(0xFF0A3B33) to Color(0xFF12694A)
@@ -69,7 +70,7 @@ internal fun prayerSky(prayer: Prayer?): Brush {
         Prayer.ISHA -> Color(0xFF062219) to Color(0xFF0D4632)
         null -> Color(0xFF127050) to Color(0xFF0A4430)
     }
-    return Brush.linearGradient(listOf(top, bottom))
+    return Brush.linearGradient(listOf(calm(top), calm(bottom)))
 }
 
 /** فاصل زخرفي صغير: خطان ونجمة ثمانية في الوسط. */
@@ -117,7 +118,7 @@ internal fun FeatureTile(
         modifier = modifier.heightIn(min = 150.dp),
     ) {
         androidx.compose.foundation.layout.Box(
-            Modifier.background(Brush.linearGradient(listOf(tone.top, tone.bottom))).starPattern(Color.White, cell = 36.dp, alpha = 0.10f),
+            Modifier.background(Brush.linearGradient(listOf(calm(tone.top), calm(tone.bottom)))).starPattern(Color.White, cell = 36.dp, alpha = 0.10f),
         ) {
             androidx.compose.foundation.layout.Column(
                 Modifier.padding(16.dp),

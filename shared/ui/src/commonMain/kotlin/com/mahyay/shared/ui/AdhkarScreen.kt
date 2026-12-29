@@ -377,7 +377,7 @@ private fun ChapterGrid(
                             val tone = chapterTone(c.id)
                             androidx.compose.foundation.layout.Box(
                                 Modifier.size(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp))
-                                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tone.top, tone.bottom))),
+                                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(calm(tone.top), calm(tone.bottom)))),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(painterResource(chapterIcon(c.id)), null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(24.dp))

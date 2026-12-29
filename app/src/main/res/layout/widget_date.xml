@@ -23,7 +23,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="—"
-        android:textColor="#FF073323"
+        android:textColor="@color/widget_on_accent"
         android:textStyle="bold" />
 
     <LinearLayout
@@ -34,8 +34,8 @@
         android:layout_weight="5"
         android:orientation="vertical">
 
-        <TextView android:id="@+id/d_weekday" style="@style/WidgetSmall" android:gravity="start|center_vertical" android:textColor="@color/widget_gold" android:textStyle="bold" />
-        <TextView android:id="@+id/d_hijri" style="@style/WidgetBig" android:gravity="start|center_vertical" android:text="—" android:textColor="#FFFFFFFF" />
+        <TextView android:id="@+id/d_weekday" style="@style/WidgetSmall" android:gravity="start|center_vertical" android:textColor="@color/widget_accent" android:textStyle="bold" />
+        <TextView android:id="@+id/d_hijri" style="@style/WidgetBig" android:gravity="start|center_vertical" android:text="—" android:textColor="@color/widget_text" />
         <TextView android:id="@+id/d_gregorian" style="@style/WidgetSmall" android:gravity="start|center_vertical" />
     </LinearLayout>
 </LinearLayout>

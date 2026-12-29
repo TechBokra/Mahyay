@@ -50,6 +50,13 @@ class DateWidget : AppWidgetProvider() {
             fun n(v: Int) = PrayerWidget.arabic(v.toString())
 
             val views = RemoteViews(context.packageName, R.layout.widget_date)
+            val skin = WidgetSkin(context)
+            skin.root(views, R.id.d_root)
+            skin.highlight(views, R.id.d_hijri_day)
+            skin.text(views, R.color.widget_on_accent, R.id.d_hijri_day)
+            skin.text(views, R.color.widget_accent, R.id.d_weekday)
+            skin.text(views, R.color.widget_text, R.id.d_hijri)
+            skin.text(views, R.color.widget_soft, R.id.d_gregorian)
             views.setTextViewText(R.id.d_hijri_day, n(hijri.day))
             views.setTextViewText(R.id.d_weekday, res.getStringArray(R.array.widget_weekdays)[today.dayOfWeek.value - 1])
             views.setTextViewText(R.id.d_hijri, context.getString(R.string.widget_hijri, res.getStringArray(R.array.widget_hijri_months)[hijri.month - 1], n(hijri.year)))

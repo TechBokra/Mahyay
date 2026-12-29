@@ -43,9 +43,9 @@ TASBIH = dict(refs="muslim:597", narrator="أبو هريرة")
 SAYYID = dict(refs="bukhari:6306", narrator="شداد بن أوس")
 FITRA = dict(refs="ahmad:15360", grade="صحّح إسناده شعيب الأرناؤوط", narrator="عبد الرحمن بن أبزى", note=False)
 FATIR = dict(refs="tirmidhi:3529 abudawud:5067", grade=SAHIH, note=False)
-RADITU = dict(refs="ahmad:18967 abudawud:5072 tirmidhi:3389", grade="صحيح لغيره عند شعيب الأرناؤوط", note=False)
+RADITU = dict(refs="ahmad:18967 abudawud:5072 tirmidhi:3389", grade="حسّنه ابن حجر، وهو صحيح لغيره عند شعيب الأرناؤوط، وضعّفه الألباني", note=False)
 QAYYUM = dict(refs="nasai-kubra:10405", grade=HASAN, narrator="أنس بن مالك", note=False)
-HASBI = dict(refs="abudawud:5081", grade="موقوف على أبي الدرداء، وحسّن إسناده زبير علي زئي", narrator="أبو الدرداء", note=False)
+HASBI = dict(refs="abudawud:5081", grade="من قول أبي الدرداء، وجوّد ابن باز إسناده", narrator="أبو الدرداء", note=False)
 BISMILLAH = dict(refs="abudawud:5088 tirmidhi:3388 ibnmajah:3869", grade=SAHIH, narrator="عثمان بن عفان")
 AFINI = dict(refs="abudawud:5090", grade="حسّن إسناده الألباني", narrator="أبو بكرة")
 HUNDRED = dict(refs="muslim:2692", narrator="أبو هريرة")
@@ -67,11 +67,11 @@ TAKHRIJ = {
     "Vflulc": SAYYID, "XU5wWx": dict(refs="muslim:2723 abudawud:5071 tirmidhi:3390", narrator="عبد الله بن مسعود"),
     "W0zy1q": dict(refs="tirmidhi:3391 abudawud:5068", grade=SAHIH, narrator="أبو هريرة"),
     "zwQnXZ": RADITU, "4T8mXL": FITRA, "hfd88Q": FATIR,
-    "DQdaHe": dict(refs="abudawud:5073", hidden="ضعّفه الألباني وشعيب الأرناؤوط وغيرهما (أبو داود ٥٠٧٣)."),
+    "DQdaHe": dict(refs="abudawud:5073", grade="جوّد النووي إسناده، وحسّنه ابن حجر، وضعّفه الألباني", narrator="عبد الله بن غنام البياضي", note=False),
     "vdBz2V": BISMILLAH, "zctd9V": HASBI,
     "udBBX8": dict(refs="tirmidhi:3604 ahmad:7898 muslim:2709", grade="صحّحه الألباني (وأصله في مسلم)", narrator="أبو هريرة", note=False),
     "xrklGe": AFINI, "kUsU0Z": HUNDRED, "MsQHaD": TEN,
-    "AVy1Mk": dict(refs="abudawud:5069 abudawud:5078", grade="حسّنه شعيب الأرناؤوط، وضعّفه الألباني", narrator="أنس بن مالك", note=False),
+    "AVy1Mk": dict(refs="abudawud:5069 abudawud:5078", grade="جوّد النووي إسناده، وحسّنه ابن حجر وابن باز، وضعّفه الألباني", narrator="أنس بن مالك", note=False),
     "k012Xg": QAYYUM,
     "Gf6sh4": dict(refs="bukhari:2893 nasai:5453", narrator="أنس بن مالك", move="general", title="الاستعاذة من الهم والحزن والدَّين", note=False),
     "QjQEMs": AFW,
@@ -110,7 +110,7 @@ TAKHRIJ = {
     "6pvMhE": dict(refs="tirmidhi:3397", hidden="تقييده بالنوم ضعيف: ضعّفه الألباني وأحمد شاكر (الترمذي ٣٣٩٧)."),
     # متفرقة
     "MKbBl7": dict(refs="abudawud:5095 tirmidhi:3426", grade=SAHIH, narrator="أنس بن مالك"),
-    "dTEoyU": dict(refs="abudawud:5096", hidden="ضعّفه الألباني وغيره (أبو داود ٥٠٩٦)."),
+    "dTEoyU": dict(refs="abudawud:5096", hidden="مختلف فيه (أبو داود ٥٠٩٦): حسّنه ابن باز، وضعّفه الألباني وغيره لانقطاع سنده. والثابت ذكر الله عند الدخول (مسلم ٢٠١٨) والسلام."),
     "PjX07G": dict(refs="abudawud:2602 tirmidhi:3446", grade=SAHIH, narrator="علي بن أبي طالب", note=False, title="دعاء ركوب الدابة أو وسائل النقل"),
     "sRMS7e": dict(refs="abudawud:4020 tirmidhi:1767", grade=SAHIH, narrator="أبو سعيد الخدري"),
     "rp4ElB": dict(refs="bukhari:142 muslim:375", narrator="أنس بن مالك"),
@@ -124,7 +124,7 @@ TAKHRIJ = {
                    replace=("بِالْأَمْنِ وَالْإِيمَانِ", "بِالْيُمْنِ وَالْإِيمَانِ")),
     "dOyV5l": dict(cite="موطأ مالك (٢/٩٩٢)، والبخاري في «الأدب المفرد» (٧٢٣)", grade="موقوف على عبد الله بن الزبير، وصحّحه الألباني",
                    narrator="عبد الله بن الزبير", note=False),
-    "Ajd2PI": dict(hidden="آية من سورة هود (٤١) في قصة نوح عليه السلام. لم أجد حديثاً ثابتاً في قولها عند الركوب. ودعاء الركوب الثابت موجود."),
+    "Ajd2PI": dict(hidden="آية من سورة هود (٤١) في قصة نوح عليه السلام. المروي في قولها عند ركوب البحر ضعيف جداً، وحكم عليه الألباني بالوضع. ودعاء الركوب الثابت موجود."),
     "Rb1MrV": dict(refs="abudawud:3213 tirmidhi:1046 ibnmajah:1550", grade=SAHIH, narrator="عبد الله بن عمر"),
     "bV5IFM": dict(refs="tirmidhi:3528 abudawud:3893", grade=HASAN, narrator="عبد الله بن عمرو", note=False, title="ما يقال عند الفزع في النوم"),
     "w3IzPN": dict(refs="bukhari:1154", hidden="مكرر: هو نفسه حديث عبادة (البخاري ١١٥٤) الموجود في «أذكار الاستيقاظ»."),

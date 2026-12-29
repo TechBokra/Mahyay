@@ -65,6 +65,9 @@ import com.mahyay.core.domain.tracking.LocalPrayerLog
 import com.mahyay.core.domain.tracking.PrayerStatus
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
+import com.mahyay.shared.ui.res.guest_card_title
+import com.mahyay.shared.ui.res.guest_card_body
+import com.mahyay.shared.ui.res.onb_sign_in
 import com.mahyay.shared.ui.res.greeting_named
 import com.mahyay.shared.ui.res.greeting_evening
 import com.mahyay.shared.ui.res.greeting_morning
@@ -191,6 +194,7 @@ fun TodayScreen(
     onOpenHifz: () -> Unit = {},
     onOpenListen: () -> Unit = {},
     onOpenGoals: () -> Unit = {},
+    onOpenAccount: () -> Unit = {},
 ) {
     val tick = platform.rememberResumeTick()
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -238,7 +242,7 @@ fun TodayScreen(
         ContinueReading(platform, date, tick, onOpenMushaf, onOpenKhatma)
         TodayPrayers(platform, date, tick, now, onOpenPrayer)
         AdhkarTodayCard(platform, now, onOpenAdhkar)
-        PointsStrip(platform, onOpenStats)
+        PointsStrip(platform, onOpenStats, onOpenAccount)
         MonthOccasionsCard(platform, date, tick, onOpenCalendar)
         GoalsTodayCard(platform, date, tick, onOpenGoals)
         Spacer(Modifier.height(8.dp))
@@ -334,18 +338,20 @@ private fun NameAyah() {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(scheme.surfaceContainerHigh)
             .border(1.dp, scheme.outlineVariant, RoundedCornerShape(18.dp)).starPattern(scheme.tertiary, cell = 36.dp, alpha = 0.07f)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
+        // سطر واحد في كل عرض: الخط يصغر حتى تسع الآية كاملة، ولا تُقطع.
+        androidx.compose.foundation.text.BasicText(
             "\uFD3F${ayah.text}\uFD3E",
-            fontFamily = FontFamily(Font(Res.font.amiri_quran)),
-            fontSize = 19.sp,
-            lineHeight = 34.sp,
-            textAlign = TextAlign.Center,
-            color = scheme.primary,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = FontFamily(Font(Res.font.amiri_quran)), lineHeight = 38.sp, textAlign = TextAlign.Center, color = scheme.primary,
+            ),
+            modifier = Modifier.fillMaxWidth(),
         )
-        OrnamentDivider(Modifier.padding(horizontal = 48.dp))
         Text(stringResource(Res.string.ayah_ref_anam_162), style = MaterialTheme.typography.labelMedium, color = scheme.secondary)
     }
 }
@@ -437,7 +443,7 @@ private fun NoteLine(text: String, trailing: String, gold: Boolean = false) {
 }
 
 @Composable
-private fun NextPrayerHero(platform: MahyayPlatform, now: Instant, tick: Int, onOpen: () -> Unit) {
+internal fun NextPrayerHero(platform: MahyayPlatform, now: Instant, tick: Int, onOpen: () -> Unit) {
     val zone = platform.displayZone()
     val minute = now.epochSeconds / 60
     val next = remember(minute, tick) { platform.nextPrayer(now) }
@@ -603,12 +609,24 @@ private fun TodayPrayers(platform: MahyayPlatform, date: LocalDate, tick: Int, n
 }
 
 @Composable
-private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit) {
+private fun PointsStrip(platform: MahyayPlatform, onOpenStats: () -> Unit, onOpenAccount: () -> Unit) {
     val account = platform.account
     val user by account.user.collectAsState()
     var profile by remember { mutableStateOf<UserProfile?>(null) }
     LaunchedEffect(user?.uid) { profile = if (user != null) account.loadProfile() else null }
     val p = profile
+    // الضيف: تلميح بفائدة الحساب وزر الدخول، والإحصائيات تبقى متاحة له.
+    if (user == null && account.available) {
+        SectionCard {
+            CardTitle(stringResource(Res.string.guest_card_title))
+            Text(stringResource(Res.string.guest_card_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onOpenAccount) { Text(stringResource(Res.string.onb_sign_in)) }
+                TextButton(onClick = onOpenStats) { Text(stringResource(Res.string.today_stats_link)) }
+            }
+        }
+        return
+    }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (p != null) {
