@@ -126,23 +126,33 @@ internal fun fetchTextJs(url: String, onOk: (String) -> Unit, onFail: (String) -
 }
 
 /** مشغّل واحد للصفحة: عنصر audio مع عدّاد للانتهاء وعلَم للخطأ، و Media Session لأزرار النظام. */
-internal fun audioPlay(url: String, title: String, artist: String) {
+internal fun audioPlay(url: String, title: String, artist: String) = audioPlayRange(url, title, artist, 0.0, 0.0, true)
+
+/** [end] = 0 حتى آخر الملف. الملف المفتوح نفسه لا يُحمّل من جديد إلا مع [reload]. */
+internal fun audioPlayRange(url: String, title: String, artist: String, start: Double, end: Double, reload: Boolean) {
     js(
         """
         let a = window.__mahyayAudio;
         if (!a) {
           a = new Audio();
           a.preload = 'auto';
-          a.__ended = 0; a.__error = false; a.__waiting = false;
-          a.addEventListener('ended', () => { a.__ended++; });
+          a.__ended = 0; a.__error = false; a.__waiting = false; a.__stopAt = 0; a.__seek = 0;
+          a.addEventListener('ended', () => { a.__stopAt = 0; a.__ended++; });
           a.addEventListener('error', () => { a.__error = true; a.__waiting = false; });
           a.addEventListener('waiting', () => { a.__waiting = true; });
           a.addEventListener('playing', () => { a.__waiting = false; a.__error = false; });
           a.addEventListener('canplay', () => { a.__waiting = false; });
+          a.addEventListener('loadedmetadata', () => { if (a.__seek) { a.currentTime = a.__seek; a.__seek = 0; } });
+          setInterval(() => {
+            if (a.__stopAt && !a.paused && !a.seeking && !a.__seek && a.currentTime * 1000 >= a.__stopAt) { a.__stopAt = 0; a.pause(); a.__ended++; }
+          }, 30);
           window.__mahyayAudio = a;
         }
-        a.__error = false; a.__waiting = true;
-        a.src = url;
+        const same = !reload && a.getAttribute('src') === url && a.readyState >= 1 && !a.error;
+        a.__error = false; a.__waiting = !same;
+        if (same) { a.__seek = 0; a.currentTime = start / 1000; }
+        else { a.__seek = start / 1000; a.src = url; }
+        a.__stopAt = end;
         a.play().catch(() => { a.__waiting = false; });
         try {
           if ('mediaSession' in navigator) {

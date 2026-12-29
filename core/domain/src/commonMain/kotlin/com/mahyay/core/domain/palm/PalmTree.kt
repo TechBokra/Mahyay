@@ -13,12 +13,13 @@ import kotlinx.datetime.toLocalDateTime
  * نخلة يوم واحد. [logged]: ما أُنجز في اليوم نفسه، دون هدف الأسبوع الذي اكتمل قبله. الصلوات الخمس [prayers] هي الجذع: فرض ثابت لا يُختار منه عدد ولا يدخل التحدي.
  * السعف: [early] صلاة في أول وقتها، و[goalsDone] من أهداف اليوم [goals].
  */
-data class PalmDay(val date: LocalDate, val prayers: Int, val early: Int, val goalsDone: Int, val goals: Int, val challenge: Int, val logged: Int = goalsDone) {
+data class PalmDay(val date: LocalDate, val prayers: Int, val early: Int, val goalsDone: Int, val goals: Int, val challenge: Int, val logged: Int = goalsDone, val excused: Boolean = false) {
     val fronds: Int get() = early + goalsDone
     val slots: Int get() = PRAYERS + goals
 
     /** تُثمر بثلاثة معاً: الخمس، وتحدي أول الوقت، وهدف واحد على الأقل إن كانت له أهداف. */
-    val fruitful: Boolean get() = prayers == PRAYERS && early >= challenge && (goals == 0 || goalsDone > 0)
+    /** يوم العذر: لا تقصير فيه، ويُثمر بهدف واحد. */
+    val fruitful: Boolean get() = if (excused) goalsDone > 0 else prayers == PRAYERS && early >= challenge && (goals == 0 || goalsDone > 0)
 
     companion object { const val PRAYERS = 5 }
 }
@@ -45,14 +46,15 @@ object PalmTree {
     fun doneFor(goal: Goal, date: LocalDate): Boolean =
         goal.doneOn(date) || (goal.period != Goal.PERIOD_DAY && goal.periodRange(date).let { r -> goal.completedDays.count { it in r && it <= date } } >= goal.timesPerPeriod)
 
-    fun day(date: LocalDate, prayers: Map<String, String>, goals: List<Goal>, challenge: Int, zone: TimeZone): PalmDay {
+    fun day(date: LocalDate, prayers: Map<String, String>, goals: List<Goal>, challenge: Int, zone: TimeZone, excused: Boolean = false): PalmDay {
         val st = prayers.values.mapNotNull { PrayerStatus.of(it) }
         val today = goalsOn(goals, date, zone)
         return PalmDay(
             date,
-            prayers = st.count { it != PrayerStatus.MISSED }.coerceAtMost(PalmDay.PRAYERS),
+            prayers = if (excused) PalmDay.PRAYERS else st.count { it != PrayerStatus.MISSED }.coerceAtMost(PalmDay.PRAYERS),
             early = st.count { it == PrayerStatus.EARLY }.coerceAtMost(PalmDay.PRAYERS),
             goalsDone = today.count { doneFor(it, date) }, goals = today.size, challenge = challenge,
+            excused = excused,
             logged = today.count { it.doneOn(date) },
         )
     }

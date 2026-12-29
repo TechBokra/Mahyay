@@ -147,6 +147,7 @@ import com.mahyay.shared.ui.res.today_points
 import com.mahyay.shared.ui.res.today_points_guest
 import com.mahyay.shared.ui.res.today_prayers_count
 import com.mahyay.shared.ui.res.today_prayers_title
+import com.mahyay.shared.ui.res.excused_today
 import com.mahyay.shared.ui.res.today_ramadan_in
 import com.mahyay.shared.ui.res.today_ramadan_label
 import com.mahyay.shared.ui.res.today_stats_link
@@ -585,9 +586,10 @@ private fun TodayPrayers(platform: MahyayPlatform, date: LocalDate, tick: Int, n
     val zone = platform.displayZone()
     val done = statuses.values.count { it != PrayerStatus.MISSED }
     val scheme = MaterialTheme.colorScheme
+    val excused = remember(date, tick) { date in excusedDays(platform) }
     SectionCard(onClick = onOpen) {
-        CardTitle(stringResource(Res.string.today_prayers_title), stringResource(Res.string.today_prayers_count, ar(done)))
-        Row {
+        CardTitle(stringResource(Res.string.today_prayers_title), if (excused) stringResource(Res.string.excused_today) else stringResource(Res.string.today_prayers_count, ar(done)))
+        if (!excused) Row {
             Prayer.adhanPrayers.forEach { p ->
                 val status = p.trackingKey?.let { statuses[it] }
                 val due = times?.let { it[p] <= now } ?: false

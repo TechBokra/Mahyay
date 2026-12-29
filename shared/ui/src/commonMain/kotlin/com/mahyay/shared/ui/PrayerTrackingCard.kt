@@ -114,6 +114,7 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
     var lastPoints by remember { mutableStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var excused by remember { mutableStateOf(excusedDays(platform)) }
 
     // المسجّل: حالات اليوم من حسابه (قد سجّلها من جهاز آخر أو من 1.3.1)، مدموجة مع المحلي.
     var sunan by remember { mutableStateOf(SunanCache.content) }
@@ -133,12 +134,13 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
     Card(Modifier.fillMaxWidth(), shape = CardShape) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.track_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
+            if (date !in excused) Text(
                 stringResource(Res.string.track_completed, statuses.values.count { it != PrayerStatus.MISSED }),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Prayer.adhanPrayers.forEachIndexed { index, prayer ->
+            if (Who.get(platform) == Who.WOMAN) ExcusedRow(platform, date, excused) { excused = it }
+            if (date !in excused) Prayer.adhanPrayers.forEachIndexed { index, prayer ->
                 val key = prayer.trackingKey ?: return@forEachIndexed
                 val due = times[prayer] <= now
                 var showFadl by remember(key) { mutableStateOf(false) }

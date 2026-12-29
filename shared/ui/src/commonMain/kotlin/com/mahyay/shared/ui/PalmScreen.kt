@@ -60,8 +60,8 @@ private const val PREF_PALM_ON = "palm.on"
 private const val PREF_PALM_CHALLENGE = "palm.challenge"
 private const val STATS_MONTHS = 6
 
-private class PalmSource(val platform: MahyayPlatform, val prayers: Map<LocalDate, Map<String, String>>, val goals: List<Goal>, val challenge: String?, val loaded: Boolean) {
-    fun day(d: LocalDate): PalmDay = PalmTree.day(d, prayers[d].orEmpty(), goals, PalmTree.challengeOn(challenge, d), platform.displayZone())
+private class PalmSource(val platform: MahyayPlatform, val excused: Set<LocalDate>, val prayers: Map<LocalDate, Map<String, String>>, val goals: List<Goal>, val challenge: String?, val loaded: Boolean) {
+    fun day(d: LocalDate): PalmDay = PalmTree.day(d, prayers[d].orEmpty(), goals, PalmTree.challengeOn(challenge, d), platform.displayZone(), d in excused)
     fun month(any: LocalDate, until: LocalDate) = PalmMonth(PalmTree.monthOf(any, platform::hijriKeyOf).filter { it <= until }.map(::day))
 }
 
@@ -79,11 +79,12 @@ private fun rememberPalmSource(platform: MahyayPlatform, today: LocalDate, tick:
         }
         loaded = true
     }
-    return remember(profile, goals, tick, loaded) { PalmSource(platform, merged(platform, profile).first, goals, platform.readPref(PREF_PALM_CHALLENGE), loaded || user == null) }
+    return remember(profile, goals, tick, loaded) { PalmSource(platform, excusedDays(platform), merged(platform, profile).first, goals, platform.readPref(PREF_PALM_CHALLENGE), loaded || user == null) }
 }
 
 @Composable
 private fun palmMessage(p: PalmDay): String = when {
+    p.excused -> stringResource(if (p.fruitful) Res.string.palm_fruit else Res.string.palm_excused)
     p.fruitful && p.fronds == p.slots -> stringResource(Res.string.palm_full)
     p.fruitful -> stringResource(Res.string.palm_fruit)
     p.prayers == PalmDay.PRAYERS && p.early < p.challenge -> stringResource(Res.string.palm_trunk_only)
@@ -142,13 +143,13 @@ internal fun PalmScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenGoal
                     PalmView(today, Modifier.fillMaxWidth().height(230.dp).semantics { contentDescription = desc })
                     Text(palmMessage(today), style = type.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Figure(stringResource(Res.string.palm_of, today.prayers, PalmDay.PRAYERS), stringResource(Res.string.palm_part_trunk), Modifier.weight(1f))
+                        Figure(if (today.excused) stringResource(Res.string.excused_short) else stringResource(Res.string.palm_of, today.prayers, PalmDay.PRAYERS), stringResource(Res.string.palm_part_trunk), Modifier.weight(1f))
                         Figure(ar(today.early), stringResource(Res.string.palm_part_early), Modifier.weight(1f))
                         Figure(if (today.goals == 0) ar(0) else stringResource(Res.string.palm_of, today.goalsDone, today.goals), stringResource(Res.string.palm_part_goals), Modifier.weight(1f))
                     }
                 }
                 // أول الوقت
-                SectionCard {
+                if (!today.excused) SectionCard {
                     CardTitle(stringResource(Res.string.palm_early_title), stringResource(Res.string.palm_of, today.early, today.challenge))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("fajr" to Res.string.prayer_fajr, "dhuhr" to Res.string.prayer_dhuhr, "asr" to Res.string.prayer_asr, "maghrib" to Res.string.prayer_maghrib, "isha" to Res.string.prayer_isha).forEach { (key, label) ->

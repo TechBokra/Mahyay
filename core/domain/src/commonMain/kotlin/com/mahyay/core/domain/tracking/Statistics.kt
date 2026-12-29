@@ -12,6 +12,8 @@ data class StatsSummary(
     val prayersLogged: Int,
     val pagesRead: Int,
     val activeDays: Int,
+    /** أيام المدة دون أيام العذر التي لا نشاط فيها. */
+    val countedDays: Int = days.size,
 ) {
     val onTimeRate: Int get() = if (prayersLogged == 0) 0 else prayersOnTime * 100 / prayersLogged
 }
@@ -24,6 +26,7 @@ object Statistics {
         days: Int,
         prayers: Map<LocalDate, Map<String, String>>,
         quran: Map<LocalDate, List<Int>>,
+        excused: Set<LocalDate> = emptySet(),
     ): StatsSummary {
         require(days > 0)
         val range = (days - 1 downTo 0).map { today.minus(it, DateTimeUnit.DAY) }
@@ -39,6 +42,7 @@ object Statistics {
             prayersLogged = all.size,
             pagesRead = stats.sumOf { it.pages },
             activeDays = stats.count { it.prayersDone > 0 || it.pages > 0 },
+            countedDays = stats.count { it.date !in excused || it.prayersDone > 0 || it.pages > 0 },
         )
     }
 }

@@ -226,6 +226,15 @@ class AndroidPlatform(
     override fun BackHandler(enabled: Boolean, onBack: () -> Unit) =
         androidx.activity.compose.BackHandler(enabled, onBack)
 
+    @Composable
+    override fun KeepScreenOn() {
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(view) {
+            view.keepScreenOn = true
+            onDispose { view.keepScreenOn = false }
+        }
+    }
+
     /** فحص صحة الأذان، وإرشاد الشركة المصنّعة، وإعادة الجدولة، وتجربة الأذان. */
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
