@@ -200,6 +200,7 @@
     <string name="listen_error">تعذّر تحميل القرّاء. تحقّق من الاتصال بالإنترنت.</string>
     <string name="listen_retry">أعد المحاولة</string>
     <string name="listen_search">ابحث عن قارئ</string>
+    <string name="listen_all_reciters">كل القرّاء</string>
     <string name="listen_change_reciter">تغيير القارئ</string>
     <string name="listen_moshaf">الرواية</string>
     <string name="listen_after_end">بعد انتهاء السورة</string>
