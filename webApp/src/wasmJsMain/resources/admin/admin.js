@@ -1,7 +1,7 @@
 // لوحة تحكم مَحيّاي (ويب فقط). Firebase JS SDK من gstatic، والصلاحية تفرضها قواعد Firestore (isAdmin).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut, connectAuthEmulator,
+  getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut, connectAuthEmulator,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, deleteDoc, deleteField,
@@ -97,7 +97,7 @@ function openTab(name) {
 }
 
 // نافذة نموذج عامة: fields = [{key,label,type,value,options,required,max}]
-function form(title, fields, onSave, extra = "") {
+function form(title, fields, onSave, extra = "", saveLabel = "حفظ") {
   const f = $("dlgForm");
   f.innerHTML = `<h2>${esc(title)}</h2>` + fields.map((x) => {
     const v = x.value ?? "";
@@ -106,14 +106,14 @@ function form(title, fields, onSave, extra = "") {
     if (x.type === "select") return `<label>${esc(x.label)}<select ${attrs}>${x.options.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(v) ? "selected" : ""}>${esc(ol)}</option>`).join("")}</select></label>`;
     if (x.type === "checkbox") return `<label class="row"><input type="checkbox" name="${x.key}" ${v ? "checked" : ""} style="width:auto"> ${esc(x.label)}</label>`;
     return `<label>${esc(x.label)}<input type="${x.type || "text"}" ${attrs} value="${esc(v)}" ${x.min != null ? `min="${x.min}"` : ""} ${x.maxNum != null ? `max="${x.maxNum}"` : ""}></label>`;
-  }).join("") + extra + `<p class="error" id="dlgErr"></p><div class="row"><button class="btn primary" value="save">حفظ</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div>`;
+  }).join("") + extra + `<p class="error" id="dlgErr"></p><div class="row"><button class="btn primary" value="save">${esc(saveLabel)}</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div>`;
   const dlg = $("dlg");
   f.onsubmit = async (e) => {
     if (e.submitter?.value !== "save") return;
     e.preventDefault();
     const data = {};
     for (const x of fields) data[x.key] = x.type === "checkbox" ? f.elements[x.key].checked : f.elements[x.key].value.trim();
-    try { await onSave(data); dlg.close(); } catch (err) { $("dlgErr").textContent = "تعذّر الحفظ: " + (err.code || err.message); }
+    try { await onSave(data); dlg.close(); } catch (err) { $("dlgErr").textContent = "تعذّر: " + (err.code || err.message); }
   };
   dlg.showModal();
 }
@@ -148,6 +148,51 @@ async function loadStats(sec) {
   </div>${chart("المستخدمون النشطون يومياً (آخر ١٤ يوماً)", activity)}${chart("حسابات جديدة (آخر ١٤ يوماً)", joined)}`;
 }
 
+// ---------- إرسال الإشعار مباشرة ----------
+// من المتصفح إلى FCM بإذن Google لصاحب المشروع نفسه: لا مفتاح ولا سر في الموقع، والإذن في الذاكرة وحدها ساعة.
+const SEND_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
+const sender = { auth: null, token: "", until: 0 };
+async function sendToken() {
+  if (cfg.emulator) return "emulator";
+  if (sender.token && Date.now() < sender.until) return sender.token;
+  // تطبيق ثانٍ حتى لا يتغير دخول اللوحة نفسه.
+  sender.auth ??= initializeAuth(initializeApp(cfg, "sender"), { persistence: inMemoryPersistence, popupRedirectResolver: browserPopupRedirectResolver });
+  const provider = new GoogleAuthProvider();
+  provider.addScope(SEND_SCOPE);
+  if (auth.currentUser.email) provider.setCustomParameters({ login_hint: auth.currentUser.email });
+  const res = await signInWithPopup(sender.auth, provider);
+  sender.token = GoogleAuthProvider.credentialFromResult(res)?.accessToken || "";
+  sender.until = Date.now() + 50 * 60e3;
+  if (!sender.token) throw new Error("لم يصل إذن الإرسال من Google");
+  return sender.token;
+}
+async function sendNow(title, body) {
+  const token = await sendToken();
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${cfg.projectId}/messages:send`, {
+    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    // الرسالة نفسها في tools/push/scheduled_push.py.
+    body: JSON.stringify({ message: { topic: "all_users", notification: { title, body }, data: { "nav.open": "inbox" }, android: { priority: "high", notification: { channel_id: "announcements_v2", default_sound: true } } } }),
+  });
+  if (!r.ok) {
+    sender.token = "";
+    throw new Error(r.status === 401 || r.status === 403 ? "حساب Google الذي اخترته لا يملك صلاحية الإرسال، أو لم توافق على إذن الإشعارات" : "رفض خادم الإشعارات الإرسال (" + r.status + ")");
+  }
+  // وصلت الرسالة. ما يلي سجل فقط، فلا يظهر فشله كأن الإشعار لم يُرسل.
+  const at = Date.now();
+  try {
+    const ref = await addDoc(collection(db, "admin_push_schedule"), {
+      title, body, repeat: "none", active: false, sendAt: Timestamp.fromMillis(at), lastSentAt: Timestamp.fromMillis(at),
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid,
+    });
+    const INBOX = doc(db, "appSettings", "v2_inbox");
+    await runTransaction(db, async (tx) => {
+      const cur = JSON.parse((await tx.get(INBOX)).data()?.json || "[]").filter((x) => at - x.at < 30 * 864e5);
+      tx.set(INBOX, { json: JSON.stringify([{ id: `${ref.id}-${at}`, title, body, at }, ...cur].slice(0, 40)) }, { merge: true });
+    });
+    toast("أُرسل الآن");
+  } catch (e) { toast("أُرسل، لكن تعذّر تسجيله في الصندوق: " + (e.code || e.message)); }
+}
+
 // ---------- الإشعارات المجدولة ----------
 const REPEAT = [["none", "مرة واحدة"], ["daily", "يومياً"], ["weekly", "أسبوعياً"]];
 function localInput(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
@@ -155,7 +200,7 @@ async function loadPush(sec) {
   const snap = await getDocs(collection(db, "admin_push_schedule"));
   const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.active - a.active) || ((a.sendAt?.toMillis() || 0) - (b.sendAt?.toMillis() || 0)));
   sec.innerHTML = `<div class="toolbar"><div><h2>الإشعارات المجدولة</h2>
-    <p class="muted">تصل لكل من ثبّت مَحيّاي 2.0 بصوت. الموعد بتوقيت هذا الجهاز، وقد يتأخر الإرسال حتى ساعة تقريباً. «إرسال الآن» يجعل موعده الآن فيُرسل في أقرب دورة.</p></div>
+    <p class="muted">تصل لكل من ثبّت مَحيّاي 2.0 بصوت. «إرسال الآن» يخرج فوراً، ويطلب إذن Google أول مرة. والمجدول بتوقيت هذا الجهاز: اكتبه قبل موعده بتسع ساعات على الأقل ليصل في وقته، والأقرب من ذلك قد يتأخر ساعات.</p></div>
     <div class="row"><button class="btn" id="pushNow">إرسال الآن</button><button class="btn primary" id="pushAdd">إشعار مجدول جديد</button></div></div>
     <table><tr><th>العنوان والنص</th><th>الموعد</th><th>التكرار</th><th>الحالة</th><th>آخر إرسال</th><th></th></tr>
     ${rows.map((r) => `<tr><td><b>${esc(r.title)}</b><div class="muted pre">${esc(r.body)}</div></td><td>${fmt(r.sendAt)}</td>
@@ -177,16 +222,17 @@ async function loadPush(sec) {
       { key: "active", label: "مفعّل", type: "checkbox", value: r ? r.active : true },
     ]),
   ], async (v) => {
+    if (now) { await sendNow(v.title, v.body); return openTab("push"); }
     const data = {
       title: v.title, body: v.body,
-      sendAt: Timestamp.fromDate(now ? new Date() : new Date(v.sendAt)),
-      repeat: now ? "none" : v.repeat, active: now ? true : v.active,
+      sendAt: Timestamp.fromDate(new Date(v.sendAt)),
+      repeat: v.repeat, active: v.active,
       updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid,
     };
     if (r?.id) await setDoc(doc(db, "admin_push_schedule", r.id), data, { merge: true });
     else await addDoc(collection(db, "admin_push_schedule"), { ...data, createdAt: serverTimestamp() });
     toast("حُفظ"); openTab("push");
-  });
+  }, now ? '<p class="muted">يصل فوراً لكل من ثبّت مَحيّاي 2.0، ولا يمكن إلغاؤه بعد الإرسال.</p>' : "", now ? "أرسل الآن" : "حفظ");
   $("pushAdd").onclick = () => edit(null);
   $("pushNow").onclick = () => edit(null, true);
   sec.onclick = (e) => {
