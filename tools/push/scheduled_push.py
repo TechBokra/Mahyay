@@ -3,6 +3,7 @@
 يقرأ admin_push_schedule من Firestore (active == true)، ويرسل ما حان موعده إلى موضوع FCM all_users
 على قناة announcements، ثم يقدّم الموعد للتكرار (daily/weekly) أو يوقف الإشعار (none).
 موعد فات بأكثر من MAX_LATE لا يُرسل متأخراً: يُتخطّى إلى الموعد القادم، أو يُوقف إن لم يكن متكرراً.
+إن كان إشعار قريباً (HORIZON) والبيئة WAIT=1 يبقى التشغيل يفحص كل دقيقة حتى موعده، ثم يسلّم لتشغيل جديد إن طال الانتظار.
 كل تحديث مشروط بـ updateTime الذي قُرئ، فلا يُرسل الإشعار مرتين لو تداخل تشغيلان.
 
 البيئة: GOOGLE_APPLICATION_CREDENTIALS (ملف حساب الخدمة)، DRY_RUN=1 للعرض دون إرسال أو كتابة.
@@ -11,6 +12,7 @@ import datetime as dt
 import json
 import os
 import sys
+import time
 
 import requests
 
@@ -21,7 +23,10 @@ CHANNEL = "announcements_v2"
 INBOX = "appSettings/v2_inbox"
 INBOX_MAX = 40
 INBOX_KEEP_MS = 30 * 24 * 3600 * 1000
-MAX_LATE = dt.timedelta(hours=6)
+MAX_LATE = dt.timedelta(hours=9)
+# مواعيد GitHub المجدولة تأتي كل 4 إلى 8 ساعات فعلياً، لا كل ربع ساعة. فمن وجد إشعاراً قريباً بقي ينتظر موعده.
+HORIZON = dt.timedelta(hours=9)
+MAX_WAIT = dt.timedelta(hours=5, minutes=20)  # حد الوظيفة ست ساعات
 PERIOD = {"daily": dt.timedelta(days=1), "weekly": dt.timedelta(days=7)}
 SCOPES = ["https://www.googleapis.com/auth/datastore", "https://www.googleapis.com/auth/firebase.messaging"]
 DOCS = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents"
@@ -123,12 +128,52 @@ def update(s, doc, fields):
     return True
 
 
+def complete(doc):
+    f = doc.get("fields", {})
+    return all((f.get(k, {}).get("stringValue") or "").strip() for k in ("title", "body")) and "timestampValue" in f.get("sendAt", {})
+
+
+def upcoming(docs, now):
+    """أقرب موعد قادم خلال HORIZON، أو None."""
+    times = [ts(d["fields"]["sendAt"]["timestampValue"]) for d in docs]
+    return min((t for t in times if now < t <= now + HORIZON), default=None)
+
+
+def hand_over():
+    """تشغيل جديد يكمل الانتظار بعد انتهاء وقت هذا."""
+    r = requests.post(
+        f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/scheduled-push.yml/dispatches",
+        headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"},
+        json={"ref": "main", "inputs": {"dry_run": "false"}}, timeout=30,
+    )
+    print(f"handed over: {r.status_code}")
+
+
 def main():
     dry = os.environ.get("DRY_RUN") == "1"
-    now = dt.datetime.now(dt.timezone.utc)
-    s = session()
-    docs = due_docs(s)
-    print(f"{len(docs)} active notice(s); now {iso(now)}; dry_run={dry}")
+    began = dt.datetime.now(dt.timezone.utc)
+    s, opened = session(), began
+    run(s, dry, began)
+    while not dry and os.environ.get("WAIT") == "1":
+        now = dt.datetime.now(dt.timezone.utc)
+        if now - opened > dt.timedelta(minutes=40):  # رمز Google يعيش ساعة
+            s, opened = session(), now
+        docs = [d for d in due_docs(s) if complete(d)]
+        nxt = upcoming(docs, now)
+        if any(ts(d["fields"]["sendAt"]["timestampValue"]) <= now for d in docs):
+            run(s, dry, now, docs)
+        elif nxt is None:
+            break
+        elif now - began > MAX_WAIT:
+            hand_over()
+            break
+        else:
+            time.sleep(max(5, min(60, (nxt - now).total_seconds())))
+
+
+def run(s, dry, now, docs=None):
+    docs = due_docs(s) if docs is None else docs
+    print(f"{len(docs)} active notice(s); now {iso(now)}; dry_run={dry}", flush=True)
     sent = 0
     for doc in docs:
         f = doc.get("fields", {})

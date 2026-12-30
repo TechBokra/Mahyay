@@ -2,6 +2,7 @@ package com.mahyay.shared.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -76,10 +78,7 @@ private fun DayOfWeek.saturdayIndex(): Int = (ordinal + 2) % 7
 fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val today = remember { khatmaDate(platform) }
     var anchor by remember { mutableStateOf(today) }
-    val days = remember(anchor) { platform.hijriMonthDays(anchor) }
     val hMonths = stringArrayResource(Res.array.hijri_months)
-    val gMonths = stringArrayResource(Res.array.gregorian_months)
-    val weekdays = stringArrayResource(Res.array.calendar_weekdays_short)
     val scheme = MaterialTheme.colorScheme
     val occasions = remember { OccasionsCache.load(platform) }
     val upcoming = remember(occasions) { com.mahyay.core.domain.occasions.Occasions.upcoming(occasions, today, platform.hijriCalendar, platform.hijriOffset) }
@@ -96,60 +95,8 @@ fun CalendarScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modif
         Box(Modifier.padding(padding)) {
             opened?.let { OccasionDialog(it) { opened = null } }
             PageColumnNoInsets {
-                val first = days.first()
-                val last = days.last()
                 SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val prev = stringResource(Res.string.calendar_prev_month)
-                        OutlinedIconButton(onClick = { anchor = first.first.minus(1, DateTimeUnit.DAY) }, modifier = Modifier.semantics { contentDescription = prev }) { Text("›") }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                stringResource(Res.string.hijri_month_year, hMonths.getOrElse(first.second.month - 1) { "" }, ar(first.second.year)),
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                "${gMonths.getOrElse(first.first.month.number - 1) { "" }} ${ar(first.first.year)} – ${gMonths.getOrElse(last.first.month.number - 1) { "" }} ${ar(last.first.year)}",
-                                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
-                            )
-                        }
-                        val next = stringResource(Res.string.calendar_next_month)
-                        OutlinedIconButton(onClick = { anchor = last.first.plus(1, DateTimeUnit.DAY) }, modifier = Modifier.semantics { contentDescription = next }) { Text("‹") }
-                    }
-                    Row {
-                        weekdays.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                    }
-                    val lead = first.first.dayOfWeek.saturdayIndex()
-                    val cells: List<Pair<LocalDate, HijriDate>?> = List(lead) { null } + days
-                    cells.chunked(7).forEach { week ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            (0 until 7).forEach { i ->
-                                val cell = week.getOrNull(i)
-                                Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) {
-                                    if (cell != null) {
-                                        val (g, h) = cell
-                                        val isToday = g == today
-                                        val white = h.day in 13..15
-                                        val hasOccasion = com.mahyay.core.domain.occasions.Occasions.on(occasions, h.month, h.day).isNotEmpty()
-                                        val bg = when {
-                                            isToday -> scheme.primary
-                                            white -> scheme.secondaryContainer
-                                            else -> Color.Transparent
-                                        }
-                                        val fg = if (isToday) scheme.onPrimary else scheme.onSurface
-                                        Column(
-                                            Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(bg),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center,
-                                        ) {
-                                            Text(ar(h.day), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = fg)
-                                            Text(ar(g.day), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
-                                            if (hasOccasion) Box(Modifier.padding(top = 1.dp).clip(RoundedCornerShape(3.dp)).background(if (isToday) scheme.onPrimary else scheme.tertiary).padding(horizontal = 6.dp, vertical = 2.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    HijriMonth(platform, today, anchor, { anchor = it }, occasions)
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Legend(scheme.primary, stringResource(Res.string.calendar_legend_today))
                         Legend(scheme.secondaryContainer, stringResource(Res.string.calendar_legend_white))
@@ -237,4 +184,81 @@ internal fun OccasionDialog(u: com.mahyay.core.domain.occasions.UpcomingOccasion
             }
         },
     )
+}
+
+/** شهر هجري بأيامه الميلادية وتنقّل بين الشهور. مع [onPick] يصير اختياراً لتاريخ، ويُحاط اليوم بإطار. */
+@Composable
+internal fun HijriMonth(
+    platform: MahyayPlatform,
+    today: LocalDate,
+    anchor: LocalDate,
+    onAnchor: (LocalDate) -> Unit,
+    occasions: List<com.mahyay.core.domain.occasions.Occasion>,
+    selected: LocalDate? = null,
+    canPick: (LocalDate) -> Boolean = { true },
+    onPick: ((LocalDate) -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val days = remember(anchor) { platform.hijriMonthDays(anchor) }
+    val hMonths = stringArrayResource(Res.array.hijri_months)
+    val gMonths = stringArrayResource(Res.array.gregorian_months)
+    val weekdays = stringArrayResource(Res.array.calendar_weekdays_short)
+    val first = days.first()
+    val last = days.last()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val prev = stringResource(Res.string.calendar_prev_month)
+        OutlinedIconButton(onClick = { onAnchor(first.first.minus(1, DateTimeUnit.DAY)) }, modifier = Modifier.semantics { contentDescription = prev }) { Text("›") }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                stringResource(Res.string.hijri_month_year, hMonths.getOrElse(first.second.month - 1) { "" }, ar(first.second.year)),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "${gMonths.getOrElse(first.first.month.number - 1) { "" }} ${ar(first.first.year)} – ${gMonths.getOrElse(last.first.month.number - 1) { "" }} ${ar(last.first.year)}",
+                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+            )
+        }
+        val next = stringResource(Res.string.calendar_next_month)
+        OutlinedIconButton(onClick = { onAnchor(last.first.plus(1, DateTimeUnit.DAY)) }, modifier = Modifier.semantics { contentDescription = next }) { Text("‹") }
+    }
+    Row {
+        weekdays.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    }
+    val lead = first.first.dayOfWeek.saturdayIndex()
+    val cells: List<Pair<LocalDate, HijriDate>?> = List(lead) { null } + days
+    cells.chunked(7).forEach { week ->
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            (0 until 7).forEach { i ->
+                val cell = week.getOrNull(i)
+                Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) {
+                    if (cell != null) {
+                        val (g, h) = cell
+                        val isToday = if (onPick == null) g == today else g == selected
+                                    val off = onPick != null && !canPick(g)
+                        val white = h.day in 13..15
+                        val hasOccasion = com.mahyay.core.domain.occasions.Occasions.on(occasions, h.month, h.day).isNotEmpty()
+                        val bg = when {
+                            isToday -> scheme.primary
+                            white -> scheme.secondaryContainer
+                            else -> Color.Transparent
+                        }
+                        val fg = if (isToday) scheme.onPrimary else if (off) scheme.onSurface.copy(alpha = 0.35f) else scheme.onSurface
+                        Column(
+                            Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(bg)
+                                            .then(if (onPick != null && g == today && !isToday) Modifier.border(1.dp, scheme.primary, RoundedCornerShape(12.dp)) else Modifier)
+                                            .then(if (onPick != null && !off) Modifier.selectable(selected = isToday, role = Role.Button) { onPick(g) } else Modifier),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(ar(h.day), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = fg)
+                            Text(ar(g.day), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.7f))
+                            if (hasOccasion) Box(Modifier.padding(top = 1.dp).clip(RoundedCornerShape(3.dp)).background(if (isToday) scheme.onPrimary else scheme.tertiary).padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
 }

@@ -38,6 +38,22 @@ class Store:
         return R(200)
 
 
+class WaitTest(unittest.TestCase):
+    now = dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc)
+
+    def doc(self, hours, title="ع"):
+        return {"fields": {"title": {"stringValue": title}, "body": {"stringValue": "ن"}, "sendAt": {"timestampValue": p.iso(self.now + dt.timedelta(hours=hours))}}}
+
+    def test_nearest_within_horizon(self):
+        self.assertEqual(p.upcoming([self.doc(8), self.doc(2), self.doc(30)], self.now), self.now + dt.timedelta(hours=2))
+        self.assertIsNone(p.upcoming([self.doc(30), self.doc(-1)], self.now))
+
+    def test_incomplete_never_keeps_it_waiting(self):
+        self.assertFalse(p.complete(self.doc(1, " ")))
+        self.assertFalse(p.complete({"fields": {}}))
+        self.assertTrue(p.complete(self.doc(1)))
+
+
 class InboxTest(unittest.TestCase):
     now = dt.datetime(2026, 12, 29, 12, tzinfo=dt.timezone.utc)
 

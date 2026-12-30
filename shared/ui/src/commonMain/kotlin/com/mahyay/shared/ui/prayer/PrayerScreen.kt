@@ -165,7 +165,7 @@ fun PrayerScreen(
                         row.forEachIndexed { i, (icon, label, open) -> QuickAction(icon, label, (r * 3 + i) % 2 == 1, Modifier.weight(1f).fillMaxHeight(), open) }
                     }
                 }
-                PrayerTrackingCard(platform, refresh)
+                PrayerTrackingCards(platform, refresh)
                 PrayerSettingsEntry(platform, refresh, onOpenSettings)
                 Spacer(Modifier.padding(8.dp))
             }

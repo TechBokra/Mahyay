@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,7 +101,7 @@ private fun statusLabel(s: PrayerStatus) = stringResource(
 /** تتبع الصلوات بطريقة 1.3.1: في الحساب إن سُجّل الدخول، وعلى الجهاز دائماً. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
+internal fun PrayerTrackingCards(platform: MahyayPlatform, refresh: Int) {
     val zone = platform.displayZone()
     val now = remember(refresh) { Clock.System.now() }
     val date = now.toLocalDateTime(zone).date
@@ -112,6 +111,7 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
     var local by remember { mutableStateOf(LocalPrayerLog.decode(platform.readPref(PREF_PRAYER_LOG))) }
     var statuses by remember(date) { mutableStateOf(local.statuses(date)) }
     var lastPoints by remember { mutableStateOf(0) }
+    var lastKey by remember { mutableStateOf<String?>(null) } // الصلاة التي سُجّل فيها آخر شيء: النتيجة تظهر في بطاقتها
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var excused by remember { mutableStateOf(excusedDays(platform)) }
@@ -131,139 +131,157 @@ internal fun PrayerTrackingCard(platform: MahyayPlatform, refresh: Int) {
         }
     }
 
-    Card(Modifier.fillMaxWidth(), shape = CardShape) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(Res.string.track_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (date !in excused) Text(
-                stringResource(Res.string.track_completed, statuses.values.count { it != PrayerStatus.MISSED }),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            if (Who.get(platform) == Who.WOMAN) ExcusedRow(platform, date, excused) { excused = it }
-            if (date !in excused) Prayer.adhanPrayers.forEachIndexed { index, prayer ->
-                val key = prayer.trackingKey ?: return@forEachIndexed
-                val due = times[prayer] <= now
-                var showFadl by remember(key) { mutableStateOf(false) }
-                if (index > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.surfaceVariant))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(prayerName(prayer), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    statuses[key]?.let {
-                        Icon(painterResource(statusIcon(it)), null, tint = statusColor(it), modifier = Modifier.size(16.dp))
+    SectionCard {
+        Text(stringResource(Res.string.track_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (date !in excused) Text(
+            stringResource(Res.string.track_completed, statuses.values.count { it != PrayerStatus.MISSED }),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (Who.get(platform) == Who.WOMAN) ExcusedRow(platform, date, excused) { excused = it }
+        if (user == null) Text(stringResource(Res.string.track_guest_note), style = MaterialTheme.typography.bodySmall)
+    }
+    if (date in excused) return
+    Prayer.adhanPrayers.forEachIndexed { index, prayer ->
+        val key = prayer.trackingKey ?: return@forEachIndexed
+        val due = times[prayer] <= now
+        var showFadl by remember(key) { mutableStateOf(false) }
+        PrayerCard(index) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(prayerName(prayer), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(formatTime(times[prayer], zone), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                statuses[key]?.let {
+                    Icon(painterResource(statusIcon(it)), null, tint = statusColor(it), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(statusLabel(it), style = MaterialTheme.typography.labelMedium, color = statusColor(it))
+                    Spacer(Modifier.width(6.dp))
+                }
+                val fadlText = sunan?.fadl(key)?.trim()
+                if (fadlText != null) {
+                    TextButton(onClick = { showFadl = !showFadl }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+                        Icon(painterResource(Res.drawable.ic_book), null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(statusLabel(it), style = MaterialTheme.typography.labelMedium, color = statusColor(it))
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    val fadlText = sunan?.fadl(key)?.trim()
-                    if (fadlText != null) {
-                        TextButton(onClick = { showFadl = !showFadl }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-                            Icon(painterResource(Res.drawable.ic_book), null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(Res.string.fadl_short), style = MaterialTheme.typography.labelMedium)
-                        }
+                        Text(stringResource(Res.string.fadl_short), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                sunan?.fadl(key)?.trim()?.takeIf { showFadl }?.let { text ->
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp),
-                        modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)).padding(12.dp),
-                    )
-                }
-                if (!due) {
-                    Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    // صف واحد بأعرض متساوية حتى يُقرأ الترتيب كما هو على الشاشات الضيقة.
-                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        STATUS_ORDER.forEach { status ->
-                            val label = statusLabel(status)
-                            val description = "${prayerName(prayer)}: $label"
-                            StatusChip(
-                                status = status,
-                                label = label,
-                                selected = statuses[key] == status,
-                                modifier = Modifier.weight(1f).semantics { contentDescription = description },
-                                onClick = {
-                                    val record = PrayerTracking.record(date, prayer, status, statuses) ?: return@StatusChip
-                                    statuses = statuses + (key to status)
-                                    local = local.with(record)
-                                    platform.writePref(PREF_PRAYER_LOG, LocalPrayerLog.encode(local))
-                                    lastPoints = record.pointsToAdd
-                                    failed = false
-                                    if (user != null) {
-                                        val h = Hijri.forDate(platform.hijriCalendar, date, platform.hijriOffset)
-                                        scope.launch {
-                                            failed = account.recordPrayer(record, hijriMonthKey(h.year, h.month)) is AccountResult.Failed
-                                        }
+            }
+            sunan?.fadl(key)?.trim()?.takeIf { showFadl }?.let { text ->
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)).padding(12.dp),
+                )
+            }
+            if (!due) {
+                Text(stringResource(Res.string.track_not_yet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                // صف واحد (الأول أعرض لأن نصه أطول) حتى يُقرأ الترتيب كما هو على الشاشات الضيقة.
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    STATUS_ORDER.forEach { status ->
+                        val label = statusLabel(status)
+                        val description = "${prayerName(prayer)}: $label"
+                        StatusChip(
+                            status = status,
+                            label = label,
+                            selected = statuses[key] == status,
+                            modifier = Modifier.weight(if (status == PrayerStatus.EARLY) 1.35f else 1f).semantics { contentDescription = description },
+                            onClick = {
+                                val record = PrayerTracking.record(date, prayer, status, statuses) ?: return@StatusChip
+                                statuses = statuses + (key to status)
+                                local = local.with(record)
+                                platform.writePref(PREF_PRAYER_LOG, LocalPrayerLog.encode(local))
+                                lastPoints = record.pointsToAdd
+                                lastKey = key
+                                failed = false
+                                if (user != null) {
+                                    val h = Hijri.forDate(platform.hijriCalendar, date, platform.hijriOffset)
+                                    scope.launch {
+                                        failed = account.recordPrayer(record, hijriMonthKey(h.year, h.month)) is AccountResult.Failed
                                     }
-                                },
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            // السنن الرواتب (محتوى 1.3.1): ظاهرة دائماً بدليلها، وتُسجَّل بعد دخول الوقت مرة يومياً ولا تُلغى، كما في 1.3.1.
+            val list = sunan?.forPrayer(key).orEmpty()
+            if (list.isNotEmpty()) {
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                Column(
+                    Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape).padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(Res.drawable.ic_star), null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.sunnah_section), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                    }
+                    list.forEach { s ->
+                        val done = s.entryKey in sunnahDone
+                        var showText by remember(s.entryKey) { mutableStateOf(false) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = done, enabled = due && !done, onCheckedChange = { checked ->
+                                if (!checked || done) return@Checkbox
+                                sunnahDone = sunnahDone + s.entryKey
+                                sunnahLog = sunnahLog.with(date, s.entryKey)
+                                platform.writePref(PREF_SUNNAH_LOG, LocalSunnahLog.encode(sunnahLog))
+                                lastPoints = s.rewardPoints
+                                lastKey = key
+                                failed = false
+                                if (user != null) {
+                                    scope.launch { failed = account.recordSunnah(date, s, platform.hijriKeyOf(date)) is AccountResult.Failed }
+                                }
+                            })
+                            Text(
+                                stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, rakaat(s.rakats)) +
+                                    if (s.recommendedOnly) " — " + stringResource(Res.string.sunnah_recommended) else "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            androidx.compose.material3.FilledTonalButton(
+                                onClick = { showText = !showText },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                            ) {
+                                Icon(painterResource(Res.drawable.ic_book), null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(Res.string.sunnah_evidence))
+                            }
+                        }
+                        if (showText) {
+                            Text(
+                                s.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp),
                             )
                         }
                     }
                 }
-                // السنن الرواتب (محتوى 1.3.1): ظاهرة دائماً بدليلها، وتُسجَّل بعد دخول الوقت مرة يومياً ولا تُلغى، كما في 1.3.1.
-                val list = sunan?.forPrayer(key).orEmpty()
-                if (list.isNotEmpty()) {
-                    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-                    Column(
-                        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape).padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(Res.drawable.ic_star), null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(Res.string.sunnah_section), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-                        }
-                        list.forEach { s ->
-                            val done = s.entryKey in sunnahDone
-                            var showText by remember(s.entryKey) { mutableStateOf(false) }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = done, enabled = due && !done, onCheckedChange = { checked ->
-                                    if (!checked || done) return@Checkbox
-                                    sunnahDone = sunnahDone + s.entryKey
-                                    sunnahLog = sunnahLog.with(date, s.entryKey)
-                                    platform.writePref(PREF_SUNNAH_LOG, LocalSunnahLog.encode(sunnahLog))
-                                    lastPoints = s.rewardPoints
-                                    failed = false
-                                    if (user != null) {
-                                        scope.launch { failed = account.recordSunnah(date, s, platform.hijriKeyOf(date)) is AccountResult.Failed }
-                                    }
-                                })
-                                Text(
-                                    stringResource(if (s.type == SunnahType.PRE) Res.string.sunnah_pre else Res.string.sunnah_post, rakaat(s.rakats)) +
-                                        if (s.recommendedOnly) " — " + stringResource(Res.string.sunnah_recommended) else "",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                androidx.compose.material3.FilledTonalButton(
-                                    onClick = { showText = !showText },
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                                ) {
-                                    Icon(painterResource(Res.drawable.ic_book), null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(Res.string.sunnah_evidence))
-                                }
-                            }
-                            if (showText) {
-                                Text(
-                                    s.description,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp),
-                                )
-                            }
-                        }
-                    }
-                }
             }
-            if (lastPoints > 0 && user != null && !failed) {
-                Text(stringResource(Res.string.track_points_added, lastPoints), color = MaterialTheme.colorScheme.primary)
+            if (lastKey == key) {
+                if (lastPoints > 0 && user != null && !failed) Text(stringResource(Res.string.track_points_added, lastPoints), color = MaterialTheme.colorScheme.primary)
+                if (failed) Text(stringResource(Res.string.track_save_failed), color = MaterialTheme.colorScheme.error)
             }
-            if (failed) Text(stringResource(Res.string.track_save_failed), color = MaterialTheme.colorScheme.error)
-            if (user == null) Text(stringResource(Res.string.track_guest_note), style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** بطاقة صلاة بخلفية متدرجة: من ذهب الشعار إلى أخضره عبر صلوات اليوم، فتتميز كل صلاة عن جارتها. */
+@Composable
+private fun PrayerCard(index: Int, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val base = scheme.surfaceContainerHighest
+    val tint = androidx.compose.ui.graphics.lerp(scheme.secondaryContainer, scheme.primaryContainer, index / 4f)
+    Column(
+        Modifier.fillMaxWidth().clip(CardShape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tint, androidx.compose.ui.graphics.lerp(tint, base, 0.75f))))
+            .border(1.dp, scheme.outlineVariant, CardShape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
 }
 
 /** ترتيب الأداء ثابت كما في 1.3.1: في أول الوقت، في وقتها، قضاء، فاتتني (القيم المخزّنة early/on_time/late/missed لا تتغير). */
