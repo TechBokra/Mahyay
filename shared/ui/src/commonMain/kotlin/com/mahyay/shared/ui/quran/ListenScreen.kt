@@ -1,6 +1,28 @@
 package com.mahyay.shared.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import com.mahyay.shared.ui.res.adhkar_favorite
+import com.mahyay.shared.ui.res.adhkar_favorites
+import com.mahyay.shared.ui.res.adhkar_unfavorite
+import com.mahyay.shared.ui.res.ic_star
+import com.mahyay.shared.ui.res.ic_play
+import com.mahyay.shared.ui.res.ic_pause
+import com.mahyay.shared.ui.res.ic_skip_next
+import com.mahyay.shared.ui.res.ic_skip_prev
+import com.mahyay.shared.ui.res.listen_all_reciters
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,7 +43,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -77,6 +100,11 @@ import org.jetbrains.compose.resources.stringArrayResource
 
 private const val PREF_RECITERS = "listen.reciters"
 
+/** أرقام القرّاء المفضّلين، على الجهاز وحده (لا تدخل المزامنة: نص سياسة الخصوصية لا يذكرها). */
+private const val PREF_FAV_RECITERS = "listen.favourites"
+
+private fun decodeReciters(raw: String?): Set<Int> = raw.orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet()
+
 enum class AfterEnd { STOP, NEXT, REPEAT }
 
 /** قائمة القرّاء تبقى في الذاكرة طوال الجلسة، فلا تُطلب مع كل فتح للشاشة. */
@@ -104,6 +132,11 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     var afterEnd by rememberSaveable { mutableStateOf(AfterEnd.NEXT) }
     var sleepMinutes by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
+    var favourites by remember { mutableStateOf(decodeReciters(platform.readPref(PREF_FAV_RECITERS))) }
+    fun toggleFavourite(id: Int) {
+        favourites = if (id in favourites) favourites - id else favourites + id
+        platform.writePref(PREF_FAV_RECITERS, favourites.joinToString(","))
+    }
     val names = stringArrayResource(Res.array.surah_names)
     val audio = platform.quranAudio
     val state by audio.state.collectAsState()
@@ -201,25 +234,27 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     )
                     val q = query.trim()
                     val shown = if (q.isEmpty()) list else list.filter { it.name.contains(q) }
+                    val (liked, rest) = shown.partition { it.id in favourites }
                     LazyColumn(Modifier.fillMaxSize()) {
-                        items(shown, key = { it.id }) { r ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                    .clickable(role = Role.Button) { reciterId = r.id; moshafId = r.moshafs.first().id }
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconTile(Res.drawable.ic_headphones, size = 36.dp)
-                                androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 12.dp))
-                                Text(r.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        fun section(title: org.jetbrains.compose.resources.StringResource, group: List<Reciter>) {
+                            item(key = title.key) {
+                                Text(
+                                    stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+                                )
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                            items(group, key = { it.id }) { r ->
+                                ReciterRow(r, r.id in favourites, onLike = { toggleFavourite(r.id) }) { reciterId = r.id; moshafId = r.moshafs.first().id }
+                            }
                         }
+                        if (liked.isNotEmpty()) section(Res.string.adhkar_favorites, liked)
+                        if (rest.isNotEmpty()) section(Res.string.listen_all_reciters, rest)
                     }
                 }
                 else -> {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                         Text(reciter.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        FavouriteStar(reciter.name, reciter.id in favourites) { toggleFavourite(reciter.id) }
                         TextButton(onClick = { audio.stop(); current = null; reciterId = null }) {
                             Text(stringResource(Res.string.listen_change_reciter))
                         }
@@ -276,6 +311,33 @@ fun ListenScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReciterRow(r: Reciter, liked: Boolean, onLike: () -> Unit, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(Res.drawable.ic_headphones, size = 36.dp)
+        Text(r.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        FavouriteStar(r.name, liked, onLike)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+}
+
+/** نجمة ذهبية للمفضّل، ورمادية لغيره. */
+@Composable
+private fun FavouriteStar(name: String, liked: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (liked) Res.string.adhkar_unfavorite else Res.string.adhkar_favorite)
+    IconToggleButton(checked = liked, onCheckedChange = { onClick() }, modifier = Modifier.semantics { contentDescription = "$label: $name" }) {
+        Box(
+            Modifier.size(34.dp).clip(CircleShape).background(if (liked) MaterialTheme.colorScheme.tertiary else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(Res.drawable.ic_star), null, tint = if (liked) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -347,12 +409,12 @@ private fun PlayerBar(
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onPrev) { Text(stringResource(Res.string.listen_prev)) }
-                Button(onClick = onToggle) {
-                    Text(stringResource(if (state.playing) Res.string.listen_pause else Res.string.listen_play))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedIconButton(onClick = onPrev, modifier = Modifier.size(48.dp)) { Icon(painterResource(Res.drawable.ic_skip_prev), stringResource(Res.string.listen_prev)) }
+                FilledIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
+                    Icon(painterResource(if (state.playing) Res.drawable.ic_pause else Res.drawable.ic_play), stringResource(if (state.playing) Res.string.listen_pause else Res.string.listen_play))
                 }
-                OutlinedButton(onClick = onNext) { Text(stringResource(Res.string.listen_next)) }
+                OutlinedIconButton(onClick = onNext, modifier = Modifier.size(48.dp)) { Icon(painterResource(Res.drawable.ic_skip_next), stringResource(Res.string.listen_next)) }
             }
             Text(stringResource(Res.string.listen_after_end), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
