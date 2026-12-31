@@ -249,8 +249,9 @@ full_adhan()
 adhan("والشاشة مفتوحة", True)
 adhan("والشاشة مقفولة", False)
 next_prayer()
-locked_boot()
 for apk in apks[1:]:
     install(apk); onboard(); fcm("بلا R8"); measure("نسخة التطوير بلا R8")
+# الأخيرة: إعادة التشغيل تترك شاشة القفل ظاهرة.
+locked_boot()
 crashed()
 print("سليم")
