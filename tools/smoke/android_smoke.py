@@ -206,7 +206,7 @@ def next_prayer():
 def timed_notice():
     """إشعار إدارة بموعد بعد نصف دقيقة: يظهر والتطبيق مغلق (كما تحفظه رسالة لوحة التحكم)."""
     prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
-    sh(f"am force-stop {PKG}"); sh("logcat -c")
+    sh(f"appops set {PKG} SCHEDULE_EXACT_ALARM allow"); sh(f"am force-stop {PKG}"); sh("logcat -c")
     now = int(sh("date +%s")) * 1000
     raw = f'[{{&quot;id&quot;:&quot;smoke&quot;,&quot;at&quot;:{now + 40000},&quot;rev&quot;:{now},&quot;title&quot;:&quot;SmokeNotice&quot;,&quot;body&quot;:&quot;x&quot;}}]'
     with open("/tmp/timed.sh", "w") as f:
@@ -217,7 +217,7 @@ def timed_notice():
     sh("input keyevent 3"); time.sleep(1); sh(f"am kill {PKG}"); time.sleep(45)
     log = sh("logcat -d -s TimedNotices")
     ok = "SmokeNotice" in sh("dumpsys notification --noredact")
-    print("الإشعار الثابت بموعد من الإدارة: قبل الموعد", early, "في الموعد", ok, re.findall(r"late=\d+", log), flush=True)
+    print("الإشعار الثابت بموعد من الإدارة: قبل الموعد", early, "في الموعد", ok, re.findall(r"(?:late|exact)=\w+", log), flush=True)
     if early or not ok:
         raise SystemExit("إشعار الإدارة لم يظهر في موعده\n" + log + sh(f"cat {prefs}")[-1500:])
 

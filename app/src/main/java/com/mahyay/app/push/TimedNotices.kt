@@ -54,6 +54,7 @@ object TimedNotices {
             Log.i(TAG, "shown late=${now - n.at}")
         }
         split.waiting.forEach { schedule(context, it) }
+        if (split.waiting.isNotEmpty()) Log.i(TAG, "waiting ${split.waiting.size} exact=${AdhanScheduler.canScheduleExact(context)}")
     }
 
     private fun schedule(context: Context, n: TimedNotice) {

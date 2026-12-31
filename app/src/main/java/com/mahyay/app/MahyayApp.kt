@@ -28,6 +28,6 @@ class MahyayApp : Application() {
         }.start()
         AdhanRescheduleWorker.ensure(this)
         Announcements.init(this)
-        Thread { runCatching { TimedNotices.refresh(this) } }.start()
+        Thread { runCatching { TimedNotices.refresh(this) }.onFailure { android.util.Log.w("TimedNotices", "refresh", it) } }.start()
     }
 }
