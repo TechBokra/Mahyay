@@ -224,6 +224,10 @@ def timed_notice():
 
 def locked_boot():
     """هاتف أُعيد تشغيله ولم يُفتح: يجب أن يبقى الأذان مجدولاً."""
+    # force-stop يمنع أي بث حتى يُفتح التطبيق، وأندرويد يكتب «فُتح» على القرص بعد ثوانٍ؛ بلا هذا الانتظار يعود موقوفاً.
+    start(); time.sleep(20)
+    if "stopped=false" not in sh(f"dumpsys package {PKG}"):
+        raise SystemExit("التطبيق موقوف قبل إعادة التشغيل")
     sh("locksettings set-pin 1234"); time.sleep(2)
     adb("reboot"); adb("wait-for-device")
     for _ in range(100):
