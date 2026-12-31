@@ -58,6 +58,9 @@
     <string name="quran_tafsir_hint">التفسير والمتشابهات: المس أي آية في المصحف لترى تفسيرها في «المختصر في التفسير» و«الوجيز» للواحدي، وما يشبهها من الآيات.</string>
     <string name="dev_sources_title">المراجع والمصادر</string>
     <string name="dev_sources_body">• نص المصحف: مشروع تنزيل (الرسم العثماني).\n• صفحات مصحف المدينة وخطّه: طبعة مجمع الملك فهد ١٤٢١هـ عبر مكتبة QUL، وخط Digital Khatt.\n• التفسير: «المختصر في التفسير» من مركز تفسير للدراسات القرآنية، و«الوجيز» للواحدي.\n• المتشابهات والموضوعات وبيانات السور: مكتبة QUL ومركز تفسير.\n• الأحاديث وتخريجها: موسوعة الأحاديث النبوية (HadeethEnc)، والدرر السنية.\n• الأذكار والسنن والنوافل: محتوى مَحيّاي بتخريجه.\n• حساب مواقيت الصلاة: مكتبة Adhan.\n• صوت الأذان: تسجيلات من Freesound.\n• الخطوط: Amiri Quran، وNoto Sans Arabic.</string>
+    <string name="notif_next_title">الصلاة القادمة في شريط الإشعارات</string>
+    <string name="notif_next">إشعار ثابت</string>
+    <string name="notif_next_body">الصلاة القادمة والوقت الباقي لها دون فتح التطبيق. بلا صوت.</string>
     <string name="notif_daily_title">تذكيرات يومية</string>
     <string name="notif_fasting">صيام الغد المسنون (مساءً)</string>
     <string name="notif_fasting_body">الاثنين والخميس، والأيام البيض، وعرفة، وتاسوعاء وعاشوراء، والست من شوال.</string>

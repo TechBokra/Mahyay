@@ -108,6 +108,72 @@ def fcm(name):
     raise SystemExit("لم يشترك في الإعلانات")
 
 
+def sh(cmd):
+    return adb("shell", cmd, check=False)
+
+
+def playing():
+    return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.mahyay.app.adhan.AdhanService")
+
+
+def adhan(name, screen_on):
+    """أذان حقيقي من مستقبِله، ثم زر خفض الصوت حتى الإيقاف. لا يتغير صوت المنبّه في الهاتف."""
+    alarm = lambda: re.search(r"STREAM_ALARM:.*?streamVolume:(\d+)", sh("dumpsys audio"), re.S).group(1)
+    sh("logcat -c")
+    sh(f"am start -n {ACT}"); time.sleep(3)
+    before = alarm()
+    sh(f"am broadcast -n {PKG}/com.mahyay.app.AthanAlarmReceiver -a com.mahyay.app.ACTION_PLAY_ATHAN --es mahyay.v2.prayer DHUHR --ez mahyay.v2.test true")
+    time.sleep(1)
+    if not playing():
+        raise SystemExit("الأذان لم يبدأ: " + sh("logcat -d -s AdhanService AthanAlarmReceiver"))
+    if not screen_on:
+        sh("input keyevent 223"); time.sleep(1)
+    for _ in range(3):
+        sh("input keyevent 25"); time.sleep(0.3)
+    mid = playing()
+    for _ in range(4):
+        sh("input keyevent 25"); time.sleep(0.3)
+    time.sleep(1)
+    steps = re.findall(r"volume (\d)/5", sh("logcat -d -s AdhanService"))
+    sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(1)
+    print(f"الأذان {name}: درجات {steps}، بعد 3 ضغطات يعمل={mid}، توقف={not playing()}، صوت المنبّه {before}→{alarm()}", flush=True)
+    crashed()
+    if not steps or playing() or alarm() != before:
+        raise SystemExit("زر الصوت لا يتحكم في الأذان")
+
+
+def next_prayer():
+    prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
+    sh(f"am force-stop {PKG}")
+    sh(f"sed -i 's#</map>#<string name=\"notif.next\">1</string></map>#' {prefs}")
+    start(); time.sleep(5)
+    n = sh("dumpsys notification --noredact")
+    ok = "channel=next_prayer" in n
+    print("الإشعار الثابت:", ok, re.findall(r"android\.(?:title|text)=String \(([^)]*)\)", n)[:4], flush=True)
+    sh("cmd statusbar expand-notifications"); time.sleep(2); shot("40-next-prayer"); sh("cmd statusbar collapse")
+    if not ok:
+        raise SystemExit("الإشعار الثابت لم يظهر")
+
+
+def locked_boot():
+    """هاتف أُعيد تشغيله ولم يُفتح: يجب أن يبقى الأذان مجدولاً."""
+    sh("locksettings set-pin 1234"); time.sleep(2)
+    adb("reboot"); adb("wait-for-device")
+    for _ in range(100):
+        if sh("getprop sys.boot_completed").strip() == "1":
+            break
+        time.sleep(3)
+    time.sleep(25)
+    adb("root", check=False); time.sleep(4); adb("wait-for-device")
+    log = sh("logcat -d -s AdhanScheduler AdhanSystemReceiver AndroidRuntime")
+    n = len(re.findall(r"ACTION_PLAY_ATHAN", sh("dumpsys alarm")))
+    print("قبل فتح القفل:", "locked-boot" in log, "منبّهات", n, flush=True)
+    crashed()
+    if "scheduleAll reason=locked-boot" not in log or not n:
+        raise SystemExit("الأذان غير مجدول قبل فتح القفل\n" + log[-3000:])
+    sh("locksettings clear --old 1234")
+
+
 def measure(name):
     t = [start() for _ in range(8)][1:]
     print(f"الفتح البارد {name}: وسيط {statistics.median(t):.0f} م.ث — {t}", flush=True)
@@ -129,6 +195,11 @@ adb("shell", "am", "start", "-n", ACT); time.sleep(2)
 fcm("R8")
 measure("نسخة التجربة (R8)")
 shot("30-reopen")
+adb("root", check=False); time.sleep(4); adb("wait-for-device")
+adhan("والشاشة مفتوحة", True)
+adhan("والشاشة مقفولة", False)
+next_prayer()
+locked_boot()
 for apk in apks[1:]:
     install(apk); onboard(); fcm("بلا R8"); measure("نسخة التطوير بلا R8")
 crashed()
