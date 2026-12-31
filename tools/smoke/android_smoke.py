@@ -140,7 +140,8 @@ def full_adhan():
 
 def adhan(name, screen_on):
     """أذان حقيقي من مستقبِله، ثم زر خفض الصوت حتى الإيقاف. لا يتغير صوت المنبّه في الهاتف."""
-    alarm = lambda: re.search(r"STREAM_ALARM:.*?streamVolume:(\d+)", sh("dumpsys audio"), re.S).group(1)
+    # المنبّه والوسائط: كلاهما يعود كما كان بعد الأذان.
+    alarm = lambda: [re.search(rf"STREAM_{s}:.*?streamVolume:(\d+)", sh("dumpsys audio"), re.S).group(1) for s in ("ALARM", "MUSIC")]
     sh("logcat -c")
     sh(f"am start -n {ACT}"); time.sleep(3)
     before = alarm()
@@ -158,7 +159,7 @@ def adhan(name, screen_on):
     time.sleep(1)
     steps = re.findall(r"volume (\d)/5", sh("logcat -d -s AdhanService"))
     sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(1)
-    print(f"الأذان {name}: درجات {steps}، بعد 3 ضغطات يعمل={mid}، توقف={not playing()}، صوت المنبّه {before}→{alarm()}", flush=True)
+    print(f"الأذان {name}: درجات {steps}، بعد 3 ضغطات يعمل={mid}، توقف={not playing()}، صوت المنبّه والوسائط {before}→{alarm()}", flush=True)
     crashed()
     if not steps or playing() or alarm() != before:
         raise SystemExit("زر الصوت لا يتحكم في الأذان")
