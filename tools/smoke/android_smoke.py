@@ -154,7 +154,7 @@ def adhan(name, screen_on):
     for _ in range(3):
         volume_down()
     mid = playing()
-    for _ in range(4):
+    for _ in range(2):
         volume_down()
     time.sleep(1)
     steps = re.findall(r"volume (\d)/5", sh("logcat -d -s AdhanService"))
