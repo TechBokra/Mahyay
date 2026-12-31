@@ -73,8 +73,12 @@ def start():
 
 
 def install(apk):
-    adb("uninstall", PKG, check=False)
+    # النظام قد يحاول تشغيل النسخة المحذوفة لحظة حذفها فتنهار عمليتها؛ ننتظرها ثم نمسح السجل.
+    sh(f"am force-stop {PKG}")
+    if "Success" in adb("uninstall", PKG, check=False):
+        time.sleep(20)
     adb("install", "-r", "-g", apk)
+    time.sleep(5)
     adb("logcat", "-b", "all", "-c", check=False)
     adb("shell", "am", "start", "-W", "-n", ACT)
     time.sleep(5)
@@ -165,6 +169,27 @@ def adhan(name, screen_on):
         raise SystemExit("زر الصوت لا يتحكم في الأذان")
 
 
+def preview():
+    """تجربة صوت الأذان من الإعدادات: يعمل، ثم يقف بزره."""
+    tap("الصلاة", last=True); time.sleep(2)
+    def scroll_to(label):
+        for _ in range(12):
+            if find(label, exact=False):
+                return
+            sh("input swipe 540 1700 540 900 400"); time.sleep(1)
+        raise SystemExit(f"لم أجد بالتمرير: {label}")
+    scroll_to("وصوت الأذان"); tap("وصوت الأذان", exact=False); time.sleep(2)
+    scroll_to("استمع: تكبير"); shot("15-voices")
+    active = lambda: "USAGE_ALARM" in "".join(l for l in sh("dumpsys audio").splitlines() if "state:started" in l)
+    tap("استمع: بيروت", exact=False); time.sleep(3)
+    on = active(); shot("16-voice-playing")
+    tap("أوقف: بيروت", exact=False); time.sleep(1)
+    print("تجربة الصوت: يعمل", on, "توقف", not active(), flush=True)
+    if not on or active():
+        raise SystemExit("تجربة صوت الأذان لا تعمل")
+    back()
+
+
 def next_prayer():
     prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
     sh(f"am force-stop {PKG}")
@@ -210,6 +235,7 @@ sign_in_wrong()
 tap("المتابعة كضيف"); time.sleep(4); shot("04-today")
 for i, tab in enumerate(["القرآن", "الصلاة", "الأذكار", "عباداتي", "المزيد"]):
     tap(tab, last=True); time.sleep(2); shot(f"1{i}-tab")
+preview()
 tap("القرآن", last=True)
 tap("المصحف"); time.sleep(4); shot("20-mushaf")
 tap("عن السورة"); time.sleep(2); shot("21-surah-info"); tap("إغلاق")

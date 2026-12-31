@@ -87,6 +87,9 @@
     <string name="mode_silent">إشعار صامت</string>
     <string name="mode_off">إيقاف</string>
     <string name="voice_title">صوت الأذان الكامل</string>
+    <string name="voice_preview">استمع</string>
+    <string name="voice_preview_stop">أوقف</string>
+    <string name="voice_preview_hint">التجربة بمستوى صوت المنبّه في هاتفك، كما ستسمعه في موعد الأذان.</string>
     <string name="voice_mahyay">مَحيّاي (تامر الشافعي)</string>
     <string name="voice_beirut">بيروت</string>
     <string name="voice_cairo">القاهرة (خان الخليلي)</string>

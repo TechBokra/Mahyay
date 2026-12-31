@@ -1,5 +1,16 @@
 package com.mahyay.shared.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import org.jetbrains.compose.resources.painterResource
+import com.mahyay.shared.ui.res.ic_play
+import com.mahyay.shared.ui.res.ic_pause
+import com.mahyay.shared.ui.res.voice_preview
+import com.mahyay.shared.ui.res.voice_preview_stop
+import com.mahyay.shared.ui.res.voice_preview_hint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -355,6 +366,25 @@ internal fun PrayerModeRow(prayer: Prayer, current: AdhanMode, onSelect: (AdhanM
     }
 }
 
+/** صوت بزر تجربة. [selected] ‏null: صوت يُجرَّب ولا يُختار من هنا (التكبير يُختار لكل صلاة). */
+@Composable
+private fun VoiceRow(label: String, selected: Boolean?, playing: Boolean, onPreview: (() -> Unit)?, onSelect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (selected != null) Modifier.selectable(selected, role = Role.RadioButton, onClick = onSelect) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selected != null) RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(horizontal = 12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = if (selected == null) 44.dp else 0.dp))
+        if (onPreview != null) {
+            val action = stringResource(if (playing) Res.string.voice_preview_stop else Res.string.voice_preview)
+            FilledTonalButton(onClick = onPreview, modifier = Modifier.semantics { contentDescription = "$action: $label" }) {
+                Icon(painterResource(if (playing) Res.drawable.ic_pause else Res.drawable.ic_play), null, modifier = Modifier.size(18.dp))
+                Text(action, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
 /** صوت الأذان الكامل، ومذهب العصر، وتعديل التاريخ الهجري. كل تغيير يمرّ بـ settingsChanged. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -365,15 +395,22 @@ private fun AdhanSettings(platform: MahyayPlatform, onChanged: () -> Unit) {
 
     if (platform.supportsVoices) {
         Heading(stringResource(Res.string.voice_title))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val preview = platform.adhanPreview
+        val playing = preview?.playing?.collectAsState()?.value
+        if (preview != null) DisposableEffect(Unit) { onDispose { preview.stop() } }
+        Column(Modifier.fillMaxWidth()) {
             listOf(
                 "adhan_full_mahyay" to stringResource(Res.string.voice_mahyay),
                 "adhan_full" to stringResource(Res.string.voice_beirut),
                 "adhan_full_cairo" to stringResource(Res.string.voice_cairo),
             ).forEach { (name, label) ->
-                FilterChip(selected = voice == name, onClick = {
+                VoiceRow(label, voice == name, playing == name, preview?.let { p -> { if (playing == name) p.stop() else p.play(name) } }) {
                     platform.fullAdhanVoice = name; voice = name; onChanged()
-                }, label = { Text(label) })
+                }
+            }
+            if (preview != null) {
+                VoiceRow(stringResource(Res.string.mode_takbir), null, playing == "takbir", { if (playing == "takbir") preview.stop() else preview.play("takbir") }) {}
+                Text(stringResource(Res.string.voice_preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

@@ -25,6 +25,13 @@ sealed interface CompassState {
     data class Heading(val trueDegrees: Double, val approximate: Boolean = false) : CompassState
 }
 
+/** تشغيل صوت أذان للتجربة. الاسم اسم ملفه: adhan_full… أو takbir. */
+interface AdhanPreviewer {
+    val playing: kotlinx.coroutines.flow.StateFlow<String?>
+    fun play(name: String)
+    fun stop()
+}
+
 /**
  * ما يختلف بين أندرويد والويب. الشاشات المشتركة لا تعرف غير هذه الواجهة.
  * كل تغيير في الإعدادات يمرّ بـ [settingsChanged] لتعيد المنصة الجدولة (أندرويد) أو لا شيء (الويب).
@@ -60,6 +67,9 @@ interface MahyayPlatform {
     /** هل للمنصة أصوات أذان كامل يختار منها المستخدم؟ */
     val supportsVoices: Boolean
     var fullAdhanVoice: String
+
+    /** تجربة أصوات الأذان قبل اختيارها. null حيث لا أذان (الويب). */
+    val adhanPreview: AdhanPreviewer? get() = null
     var asrSchool: AsrSchool
     var hijriOffset: Int
 

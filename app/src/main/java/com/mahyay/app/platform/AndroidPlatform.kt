@@ -121,6 +121,12 @@ class AndroidPlatform(
         set(value) { store.calcMethod = value }
 
     override fun saveCity(city: Cities.City) = LocationFetcher.saveCity(context, city)
+    override val adhanPreview = object : com.mahyay.shared.ui.AdhanPreviewer {
+        override val playing get() = com.mahyay.app.adhan.AdhanPreview.playing
+        override fun play(name: String) = com.mahyay.app.adhan.AdhanPreview.play(context, name)
+        override fun stop() = com.mahyay.app.adhan.AdhanPreview.stop()
+    }
+
     override fun settingsChanged(reason: String) = AdhanScheduler.scheduleAll(context, reason)
     override suspend fun fetchText(url: String): String = withContext(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpURLConnection

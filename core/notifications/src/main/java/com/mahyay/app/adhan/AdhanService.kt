@@ -121,7 +121,7 @@ class AdhanService : Service() {
 
     companion object {
         private const val TAG = "AdhanService"
-        private val ALARM_AUDIO: AudioAttributes = AudioAttributes.Builder()
+        internal val ALARM_AUDIO: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
