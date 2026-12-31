@@ -1,6 +1,7 @@
 package com.mahyay.core.domain
 
 import com.mahyay.core.model.CalcMethod
+import com.mahyay.core.model.GeoPoint
 
 /**
  * جدول الدولة ← طريقة الحساب. بيانات لا شروط متفرقة، ولكل صف حالته.
@@ -84,7 +85,7 @@ object CountryMethodTable {
 }
 
 /**
- * الدولة من معرّف المنطقة الزمنية للجهاز، حين يتعذّر Geocoder (بلا إنترنت أو بلا خدمات Google).
+ * الدولة من معرّف المنطقة الزمنية للجهاز، فلا يُرسل الموقع إلى أحد لمعرفتها.
  * يغطي الدول العربية وما يجاورها فقط. المعرّف المشترك بين دولتين لا يُذكر.
  */
 object TimeZoneCountry {
@@ -119,4 +120,11 @@ object TimeZoneCountry {
     /** المنطقة الزمنية الرئيسية لدولة (أول ما يُذكر لها)، لعرض مواقيت مدينة مختارة بتوقيتها. */
     fun zoneFor(countryCode: String?): String? =
         countryCode?.uppercase()?.let { cc -> zones.entries.firstOrNull { it.value == cc }?.key }
+}
+
+/** دولة من حدّد موقعه بالجهاز، بلا أي اتصال. */
+object CountryGuess {
+    /** ما يُحفظ مع الموقع: null حين تكفي المنطقة الزمنية (وتُتابَع إن سافر)، وإلا دولة أقرب مدينة معروفة، أو null. */
+    fun fallback(zoneId: String?, point: GeoPoint): String? =
+        if (TimeZoneCountry.countryFor(zoneId) != null) null else Cities.nearest(point)?.countryCode
 }

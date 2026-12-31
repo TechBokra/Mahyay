@@ -4,14 +4,15 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.mahyay.core.domain.Cities
-import java.util.Locale
+import com.mahyay.core.domain.CountryGuess
+import com.mahyay.core.model.GeoPoint as DomainPoint
+import java.time.ZoneId
 import java.util.concurrent.Executors
 
 /**
@@ -52,12 +53,9 @@ object LocationFetcher {
         val store = AdhanStore(app)
         store.location = GeoPoint(lat, lng)
         store.locationCityId = null
-        // الدولة من Geocoder إن توفر (يحتاج إنترنت غالباً)، وإلا تُستنتج من المنطقة الزمنية.
-        val country = runCatching {
-            @Suppress("DEPRECATION")
-            Geocoder(app, Locale.ROOT).getFromLocation(lat, lng, 1)?.firstOrNull()?.countryCode
-        }.getOrNull()
-        store.countryCode = country
+        // الموقع لا يغادر الجهاز: لا Geocoder (قد يرسل الإحداثيات إلى خادم). الدولة من المنطقة الزمنية،
+        // وكل دول جدول الطرق فيها. وإن لم تُعرف فمن أقرب مدينة في القائمة المضمّنة.
+        store.countryCode = CountryGuess.fallback(ZoneId.systemDefault().id, DomainPoint(lat, lng))
         AdhanScheduler.scheduleAll(app, "location-gps")
     }
 
