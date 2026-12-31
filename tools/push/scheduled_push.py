@@ -23,9 +23,9 @@ CHANNEL = "announcements_v2"
 INBOX = "appSettings/v2_inbox"
 INBOX_MAX = 40
 INBOX_KEEP_MS = 30 * 24 * 3600 * 1000
-MAX_LATE = dt.timedelta(hours=9)
+MAX_LATE = dt.timedelta(hours=2)  # «أصبحنا» لا تصلح عصراً
 # مواعيد GitHub المجدولة تأتي كل 4 إلى 8 ساعات فعلياً، لا كل ربع ساعة. فمن وجد إشعاراً قريباً بقي ينتظر موعده.
-HORIZON = dt.timedelta(hours=9)
+HORIZON = dt.timedelta(hours=12)  # PHONE_WINDOW في admin.js: الأقرب منها يصل للهواتف مباشرة
 MAX_WAIT = dt.timedelta(hours=5, minutes=20)  # حد الوظيفة ست ساعات
 PERIOD = {"daily": dt.timedelta(days=1), "weekly": dt.timedelta(days=7)}
 SCOPES = ["https://www.googleapis.com/auth/datastore", "https://www.googleapis.com/auth/firebase.messaging"]
@@ -82,6 +82,12 @@ def inbox_items(raw, item, now_ms):
         old = []
     keep = [x for x in old if x.get("id") != item["id"] and now_ms - x.get("at", 0) < INBOX_KEEP_MS]
     return ([item] + keep)[:INBOX_MAX]
+
+
+def on_phones(f):
+    """هذا الموعد بعينه أرسلته اللوحة إلى الهواتف وهي تعرضه بنفسها."""
+    at = f.get("phonesAt", {}).get("timestampValue")
+    return bool(at) and ts(at) == ts(f["sendAt"]["timestampValue"])
 
 
 def add_to_inbox(s, doc_id, title, text, now):
@@ -190,7 +196,8 @@ def run(s, dry, now, docs=None):
             continue
         late = now - at
         period = PERIOD.get(repeat)
-        fire = late <= MAX_LATE
+        phones = on_phones(f)
+        fire = phones or late <= MAX_LATE
         changes = {}
         if period:
             nxt = at
@@ -200,16 +207,17 @@ def run(s, dry, now, docs=None):
         else:
             changes["active"] = False
         if fire:
-            changes["lastSentAt"] = now
-        print(f"- {doc_id}: due {iso(at)} (late {late}), repeat={repeat}, {'send' if fire else 'too late, skip'} → {changes}")
+            changes["lastSentAt"] = at if phones else now
+        print(f"- {doc_id}: due {iso(at)} (late {late}), repeat={repeat}, {'already on phones' if phones else 'send' if fire else 'too late, skip'} → {changes}")
         if dry:
             continue
         # التحديث أولاً (مشروطاً)، ثم الإرسال: إن فشل التحديث لتغيّر المستند لا يُرسل شيء.
         if not update(s, doc, changes):
             continue
         if fire:
-            name = send(s, title, text)
-            add_to_inbox(s, doc_id, title, text, now)
+            name = "phones" if phones else send(s, title, text)
+            # معرّف ما عرضته الهواتف هو نفسه عندها (TimedNotices.kt)، فلا يتكرر في الصندوق.
+            add_to_inbox(s, doc_id, title, text, at if phones else now)
             sent += 1
             print(f"  sent: {name}")
     print(f"done: {sent} sent")

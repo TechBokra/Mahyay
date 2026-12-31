@@ -8,6 +8,7 @@ import com.mahyay.app.adhan.AdhanStore
 import com.mahyay.app.adhan.LegacyMigration
 import com.mahyay.app.adhan.LockState
 import com.mahyay.app.push.Announcements
+import com.mahyay.app.push.TimedNotices
 
 class MahyayApp : Application() {
     override fun onCreate() {
@@ -27,5 +28,6 @@ class MahyayApp : Application() {
         }.start()
         AdhanRescheduleWorker.ensure(this)
         Announcements.init(this)
+        Thread { runCatching { TimedNotices.refresh(this) } }.start()
     }
 }

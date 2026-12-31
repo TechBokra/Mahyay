@@ -203,6 +203,25 @@ def next_prayer():
         raise SystemExit("الإشعار الثابت لم يظهر")
 
 
+def timed_notice():
+    """إشعار إدارة بموعد بعد نصف دقيقة: يظهر والتطبيق مغلق (كما تحفظه رسالة لوحة التحكم)."""
+    prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
+    sh(f"am force-stop {PKG}"); sh("logcat -c")
+    now = int(sh("date +%s")) * 1000
+    raw = f'[{{&quot;id&quot;:&quot;smoke&quot;,&quot;at&quot;:{now + 40000},&quot;rev&quot;:{now},&quot;title&quot;:&quot;SmokeNotice&quot;,&quot;body&quot;:&quot;x&quot;}}]'
+    with open("/tmp/timed.sh", "w") as f:
+        f.write(f"sed -i 's#</map>#<string name=\"push.timed\">{raw.replace('&', chr(92) + '&')}</string></map>#' {prefs}\n")
+    adb("push", "/tmp/timed.sh", "/data/local/tmp/timed.sh"); sh("sh /data/local/tmp/timed.sh")
+    start(); time.sleep(4)
+    early = "SmokeNotice" in sh("dumpsys notification --noredact")
+    sh("input keyevent 3"); time.sleep(1); sh(f"am kill {PKG}"); time.sleep(45)
+    log = sh("logcat -d -s TimedNotices")
+    ok = "SmokeNotice" in sh("dumpsys notification --noredact")
+    print("الإشعار الثابت بموعد من الإدارة: قبل الموعد", early, "في الموعد", ok, re.findall(r"late=\d+", log), flush=True)
+    if early or not ok:
+        raise SystemExit("إشعار الإدارة لم يظهر في موعده\n" + log + sh(f"cat {prefs}")[-1500:])
+
+
 def locked_boot():
     """هاتف أُعيد تشغيله ولم يُفتح: يجب أن يبقى الأذان مجدولاً."""
     sh("locksettings set-pin 1234"); time.sleep(2)
@@ -249,6 +268,7 @@ full_adhan()
 adhan("والشاشة مفتوحة", True)
 adhan("والشاشة مقفولة", False)
 next_prayer()
+timed_notice()
 for apk in apks[1:]:
     install(apk); onboard(); fcm("بلا R8"); measure("نسخة التطوير بلا R8")
 # الأخيرة: إعادة التشغيل تترك شاشة القفل ظاهرة.

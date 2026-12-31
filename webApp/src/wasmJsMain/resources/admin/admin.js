@@ -166,17 +166,31 @@ async function sendToken() {
   if (!sender.token) throw new Error("لم يصل إذن الإرسال من Google");
   return sender.token;
 }
-async function sendNow(title, body) {
+// رسالة لكل الهواتف. الإذن يُطلب أولاً: نافذة Google لا تُفتح إلا من ضغطة.
+async function fcm(message) {
   const token = await sendToken();
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${cfg.projectId}/messages:send`, {
     method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    // الرسالة نفسها في tools/push/scheduled_push.py.
-    body: JSON.stringify({ message: { topic: "all_users", notification: { title, body }, data: { "nav.open": "inbox" }, android: { priority: "high", notification: { channel_id: "announcements_v2", default_sound: true } } } }),
+    body: JSON.stringify({ message: { topic: "all_users", ...message } }),
   });
   if (!r.ok) {
     sender.token = "";
     throw new Error(r.status === 401 || r.status === 403 ? "حساب Google الذي اخترته لا يملك صلاحية الإرسال، أو لم توافق على إذن الإشعارات" : "رفض خادم الإشعارات الإرسال (" + r.status + ")");
   }
+}
+
+// موعد قريب: يصل النص والموعد إلى الهاتف الآن، وهو يعرضه في وقته (TimedNotices.kt). أبعد من ذلك يتولاه الخادم (scheduled_push.py، HORIZON).
+const PHONE_WINDOW = 12 * 3600e3;
+// at = 0 إلغاء. collapse_key: من كان هاتفه مغلقاً تصله آخر رسالة وحدها.
+const toPhones = (id, at, title = "", body = "") => fcm({
+  data: { "notice.id": id, "notice.at": String(at), "notice.rev": String(Date.now()), "notice.title": title, "notice.body": body },
+  android: { priority: "high", collapse_key: "notice-" + id, ttl: `${Math.max(3600, Math.ceil(((at || Date.now() + PHONE_WINDOW) - Date.now()) / 1000) + 3600)}s` },
+});
+const onPhones = (r) => !!r?.phonesAt && r.phonesAt.toMillis() > Date.now();
+
+async function sendNow(title, body) {
+  // الرسالة نفسها في tools/push/scheduled_push.py.
+  await fcm({ notification: { title, body }, data: { "nav.open": "inbox" }, android: { priority: "high", notification: { channel_id: "announcements_v2", default_sound: true } } });
   // وصلت الرسالة. ما يلي سجل فقط، فلا يظهر فشله كأن الإشعار لم يُرسل.
   const at = Date.now();
   try {
@@ -200,12 +214,12 @@ async function loadPush(sec) {
   const snap = await getDocs(collection(db, "admin_push_schedule"));
   const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.active - a.active) || ((a.sendAt?.toMillis() || 0) - (b.sendAt?.toMillis() || 0)));
   sec.innerHTML = `<div class="toolbar"><div><h2>الإشعارات المجدولة</h2>
-    <p class="muted">تصل لكل من ثبّت مَحيّاي 2.0 بصوت. «إرسال الآن» يخرج فوراً، ويطلب إذن Google أول مرة. والمجدول بتوقيت هذا الجهاز: اكتبه قبل موعده بتسع ساعات على الأقل ليصل في وقته، والأقرب من ذلك قد يتأخر ساعات.</p></div>
+    <p class="muted">تصل لكل من ثبّت مَحيّاي 2.0 بصوت. «إرسال الآن» يخرج فوراً، ويطلب إذن Google أول مرة. والمجدول بتوقيت هذا الجهاز: لو موعده خلال ١٢ ساعة يُطلب إذن Google عند الحفظ، فيصل للهواتف ويظهر في وقته.</p></div>
     <div class="row"><button class="btn" id="pushNow">إرسال الآن</button><button class="btn primary" id="pushAdd">إشعار مجدول جديد</button></div></div>
     <table><tr><th>العنوان والنص</th><th>الموعد</th><th>التكرار</th><th>الحالة</th><th>آخر إرسال</th><th></th></tr>
     ${rows.map((r) => `<tr><td><b>${esc(r.title)}</b><div class="muted pre">${esc(r.body)}</div></td><td>${fmt(r.sendAt)}</td>
       <td>${esc((REPEAT.find((x) => x[0] === r.repeat) || [, r.repeat])[1])}</td>
-      <td><span class="pill ${r.active ? "on" : ""}">${r.active ? "مفعّل" : r.repeat === "none" && r.lastSentAt ? "أُرسل" : "متوقف"}</span></td><td>${fmt(r.lastSentAt)}</td>
+      <td><span class="pill ${r.active ? "on" : ""}">${onPhones(r) ? "على الهواتف" : r.phonesAt && r.active && r.phonesAt.toMillis() === r.sendAt?.toMillis() ? "ظهر في موعده" : r.active ? "مفعّل" : r.repeat === "none" && r.lastSentAt ? "أُرسل" : "متوقف"}</span></td><td>${fmt(r.lastSentAt)}</td>
       <td class="row"><button class="btn small" data-edit="${esc(r.id)}">تعديل</button><button class="btn small" data-copy="${esc(r.id)}">نسخ</button><button class="btn small danger" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">لا إشعارات بعد.</td></tr>`}
     </table>`;
   // صندوق الإشعارات في التطبيق: ما أُرسل فعلاً. السحب يخفيه عن الجميع، ولا يلغي إشعاراً وصل للهاتف.
@@ -213,7 +227,8 @@ async function loadPush(sec) {
   const inbox = JSON.parse((await getDoc(INBOX)).data()?.json || "[]");
   sec.insertAdjacentHTML("beforeend", `<h2 style="margin-top:28px">صندوق الإشعارات في التطبيق</h2><p class="muted">آخر ما أُرسل، كما يراه المستخدم في صفحة «الإشعارات» ٣٠ يوماً. السحب يخفيه عن الجميع.</p>
     <table><tr><th>الإشعار</th><th>أُرسل</th><th></th></tr>${inbox.map((x) => `<tr><td><b>${esc(x.title)}</b><div class="muted pre">${esc(x.body)}</div></td><td>${fmt(x.at)}</td><td><button class="btn small danger" data-pull="${esc(x.id)}">اسحبه</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">لم يُرسل شيء بعد.</td></tr>'}</table>`);
-  const edit = (r, now = false) => form(r?.id ? "تعديل الإشعار" : (now ? "إرسال إشعار الآن" : "إشعار مجدول جديد"), [
+  // المستند واحد لكل فتحة نموذج: لو تعذّر الإرسال وأُعيد الحفظ لا يتكرر الإشعار.
+  const edit = (r, now = false, ref = r?.id ? doc(db, "admin_push_schedule", r.id) : doc(collection(db, "admin_push_schedule"))) => form(r?.id ? "تعديل الإشعار" : (now ? "إرسال إشعار الآن" : "إشعار مجدول جديد"), [
     { key: "title", label: "العنوان (حتى ٨٠ حرفاً)", value: r?.title, required: true, max: 80 },
     { key: "body", label: "النص (حتى ٤٠٠ حرف)", type: "textarea", value: r?.body, required: true, max: 400 },
     ...(now ? [] : [
@@ -229,9 +244,15 @@ async function loadPush(sec) {
       repeat: v.repeat, active: v.active,
       updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid,
     };
-    if (r?.id) await setDoc(doc(db, "admin_push_schedule", r.id), data, { merge: true });
-    else await addDoc(collection(db, "admin_push_schedule"), { ...data, createdAt: serverTimestamp() });
-    toast("حُفظ"); openTab("push");
+    const at = data.sendAt.toMillis();
+    if (v.active && v.repeat === "none" && at <= Date.now()) throw new Error("الموعد فات. اختر موعداً قادماً أو استخدم «إرسال الآن».");
+    const near = v.active && at > Date.now() && at - Date.now() <= PHONE_WINDOW;
+    // phonesAt يخبر الخادم أن هذا الموعد وصل للهواتف فلا يرسله ثانية. يُكتب بعد نجاح الإرسال.
+    if (near || onPhones(r)) await sendToken();
+    await setDoc(ref, { ...data, ...(r?.id ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+    if (near) { await toPhones(ref.id, at, v.title, v.body); await setDoc(ref, { phonesAt: data.sendAt }, { merge: true }); }
+    else if (onPhones(r)) { await toPhones(ref.id, 0); await setDoc(ref, { phonesAt: null }, { merge: true }); }
+    toast(near ? "حُفظ ووصل للهواتف، ويظهر في موعده" : "حُفظ"); openTab("push");
   }, now ? '<p class="muted">يصل فوراً لكل من ثبّت مَحيّاي 2.0، ولا يمكن إلغاؤه بعد الإرسال.</p>' : "", now ? "أرسل الآن" : "حفظ");
   $("pushAdd").onclick = () => edit(null);
   $("pushNow").onclick = () => edit(null, true);
@@ -241,13 +262,16 @@ async function loadPush(sec) {
         const cur = JSON.parse((await tx.get(INBOX)).data()?.json || "[]");
         tx.set(INBOX, { json: JSON.stringify(cur.filter((x) => x.id !== e.target.dataset.pull)) }, { merge: true });
       });
+      // ما عرضته الهواتف بنفسها محفوظ عندها أيضاً، فيُسحب برسالة.
+      const shown = rows.find((x) => x.phonesAt && `${x.id}-${x.phonesAt.toMillis()}` === e.target.dataset.pull);
+      if (shown) await toPhones(shown.id, 0);
       toast("سُحب"); openTab("push");
     });
     if (e.target.dataset.copy) { const { title, body, repeat } = rows.find((x) => x.id === e.target.dataset.copy); return edit({ title, body, repeat, active: true }); }
     const id = e.target.dataset.edit || e.target.dataset.del; if (!id) return;
     const r = rows.find((x) => x.id === id);
     if (e.target.dataset.edit) edit(r);
-    else confirmDo(`حذف «${r.title}»؟`, async () => { await deleteDoc(doc(db, "admin_push_schedule", id)); toast("حُذف"); openTab("push"); });
+    else confirmDo(`حذف «${r.title}»؟`, async () => { if (onPhones(r)) await toPhones(id, 0); await deleteDoc(doc(db, "admin_push_schedule", id)); toast("حُذف"); openTab("push"); });
   };
 }
 

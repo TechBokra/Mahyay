@@ -35,33 +35,38 @@ object Announcements {
                 prefs.edit().putString(PREF_STATUS, if (it.isSuccessful) "ok" else "fail:" + (it.exception?.message ?: "?").take(120)).apply()
             }
     }
-}
 
-/** يعرض الإعلان حين يكون التطبيق في المقدمة (في الخلفية يعرضه النظام على قناة announcements). */
-class AnnouncementsService : FirebaseMessagingService() {
-    override fun onMessageReceived(message: RemoteMessage) {
-        val n = message.notification ?: return
+    fun show(context: Context, title: String?, body: String?) {
         // يُجلب الصندوق عند أول عودة للتطبيق دون انتظار ربع الساعة.
-        getSharedPreferences("mahyay_ui", MODE_PRIVATE).edit().putString("content.inbox.checkedAt", "0").apply()
-        if (!AdhanNotifications.canPost(this)) return
-        val notification = NotificationCompat.Builder(this, AdhanNotifications.CHANNEL_ANNOUNCEMENTS)
+        context.getSharedPreferences("mahyay_ui", Context.MODE_PRIVATE).edit().putString("content.inbox.checkedAt", "0").apply()
+        if (!AdhanNotifications.canPost(context)) return
+        val notification = NotificationCompat.Builder(context, AdhanNotifications.CHANNEL_ANNOUNCEMENTS)
             .setSmallIcon(com.mahyay.core.notifications.R.drawable.ic_stat_adhan)
-            .setContentTitle(n.title)
-            .setContentText(n.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(n.body))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setContentIntent(
                 android.app.PendingIntent.getActivity(
-                    this, 7801,
-                    com.mahyay.app.adhan.AppIntents.launch(this).putExtra(com.mahyay.app.adhan.AdhkarReminders.PREF_OPEN, "inbox"),
+                    context, 7801,
+                    com.mahyay.app.adhan.AppIntents.launch(context).putExtra(com.mahyay.app.adhan.AdhkarReminders.PREF_OPEN, "inbox"),
                     android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
             .build()
         try {
-            NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt(), notification)
+            NotificationManagerCompat.from(context).notify((System.currentTimeMillis() % 100000).toInt(), notification)
         } catch (_: SecurityException) {
         }
+    }
+}
+
+/** يعرض الإعلان حين يكون التطبيق في المقدمة (في الخلفية يعرضه النظام)، ويستقبل الإشعار ذا الموعد في الحالين. */
+class AnnouncementsService : FirebaseMessagingService() {
+    override fun onMessageReceived(message: RemoteMessage) {
+        if (TimedNotices.accept(this, message.data)) return
+        val n = message.notification ?: return
+        Announcements.show(this, n.title, n.body)
     }
 
     override fun onNewToken(token: String) {

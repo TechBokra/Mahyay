@@ -89,6 +89,16 @@
             </intent-filter>
         </service>
 
+        <!-- إشعار الإدارة ذو الموعد: يعرضه الهاتف في وقته، ويعيد ضبطه بعد إعادة التشغيل -->
+        <receiver
+            android:name=".push.TimedNoticeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
         <service
             android:name=".push.AnnouncementsService"
             android:exported="false">
