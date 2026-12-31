@@ -54,6 +54,15 @@ class WaitTest(unittest.TestCase):
         self.assertTrue(p.complete(self.doc(1)))
 
 
+    def test_notice_already_on_phones(self):
+        f = self.doc(1)["fields"]
+        self.assertFalse(p.on_phones(f))
+        self.assertTrue(p.on_phones({**f, "phonesAt": f["sendAt"]}))
+        # تكرار: بعد تقديم الموعد يعود الإرسال إلى الخادم.
+        self.assertFalse(p.on_phones({**f, "phonesAt": self.doc(-23)["fields"]["sendAt"]}))
+        self.assertFalse(p.on_phones({**f, "phonesAt": {"nullValue": None}}))
+
+
 class InboxTest(unittest.TestCase):
     now = dt.datetime(2026, 12, 29, 12, tzinfo=dt.timezone.utc)
 
