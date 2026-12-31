@@ -178,7 +178,7 @@ def preview():
                 return
             sh("input swipe 540 1700 540 900 400"); time.sleep(1)
         raise SystemExit(f"لم أجد بالتمرير: {label}")
-    scroll_to("وصوت الأذان"); tap("وصوت الأذان", exact=False); time.sleep(2)
+    scroll_to("إعدادات الصلاة والأذان"); tap("إعدادات الصلاة والأذان", last=True); time.sleep(2)
     scroll_to("استمع: تكبير"); shot("15-voices")
     active = lambda: "USAGE_ALARM" in "".join(l for l in sh("dumpsys audio").splitlines() if "state:started" in l)
     tap("استمع: بيروت", exact=False); time.sleep(3)
