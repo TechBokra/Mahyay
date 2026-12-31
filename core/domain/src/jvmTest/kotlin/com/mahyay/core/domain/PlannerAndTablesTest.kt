@@ -100,6 +100,22 @@ class CountryTablesTest {
         assertNull(TimeZoneCountry.countryFor(null))
     }
 
+    /** لا Geocoder: كل دولة لها طريقة خاصة تُعرف من منطقتها الزمنية. */
+    @Test
+    fun everyTableCountryIsKnownFromItsTimeZone() {
+        CountryMethodTable.entries.forEach { e ->
+            assertEquals(e.countryCode, TimeZoneCountry.countryFor(TimeZoneCountry.zoneFor(e.countryCode)))
+        }
+    }
+
+    @Test
+    fun countryWithoutAnyRequest() {
+        val cairo = com.mahyay.core.model.GeoPoint(30.05, 31.24)
+        assertNull(CountryGuess.fallback("Africa/Cairo", cairo))
+        assertEquals("EG", CountryGuess.fallback("Etc/UTC", cairo))
+        assertNull(CountryGuess.fallback("Europe/Paris", com.mahyay.core.model.GeoPoint(48.85, 2.35)))
+    }
+
     @Test
     fun everyTimeZoneCountryHasATableEntry() {
         val zones = listOf("Africa/Cairo", "Asia/Riyadh", "Asia/Dubai", "Asia/Amman", "Africa/Algiers", "Africa/Tunis")

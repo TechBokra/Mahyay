@@ -4,14 +4,15 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.mahyay.core.domain.Cities
-import java.util.Locale
+import com.mahyay.core.domain.CountryGuess
+import com.mahyay.core.model.GeoPoint as DomainPoint
+import java.time.ZoneId
 import java.util.concurrent.Executors
 
 /**
@@ -30,21 +31,29 @@ object LocationFetcher {
         val app = context.applicationContext
         if (!hasPermission(app)) return done(false)
         val lm = app.getSystemService(LocationManager::class.java) ?: return done(false)
-        val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        if (provider == null) return done(false)
+        // الشبكة أسرع وتكفي، ثم المدمج (أندرويد 12)، ثم GPS: ما لم يردّ يُجرَّب الذي بعده.
+        val providers = listOf(LocationManager.NETWORK_PROVIDER, "fused", LocationManager.GPS_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        tryNext(app, lm, providers, done)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun tryNext(app: Context, lm: LocationManager, providers: List<String>, done: (Boolean) -> Unit) {
+        val provider = providers.firstOrNull() ?: return done(false)
+        val rest = providers.drop(1)
         try {
             LocationManagerCompat.getCurrentLocation(lm, provider, CancellationSignal(), executor) { loc: Location? ->
                 val best = loc ?: runCatching { lm.getLastKnownLocation(provider) }.getOrNull()
                 if (best == null) {
-                    done(false)
+                    tryNext(app, lm, rest, done)
                 } else {
                     save(app, best.latitude, best.longitude)
                     done(true)
                 }
             }
         } catch (_: SecurityException) {
-            done(false)
+            // قبل أندرويد 12 لا يُقرأ GPS بالإذن التقريبي.
+            tryNext(app, lm, rest, done)
         }
     }
 
@@ -52,12 +61,9 @@ object LocationFetcher {
         val store = AdhanStore(app)
         store.location = GeoPoint(lat, lng)
         store.locationCityId = null
-        // الدولة من Geocoder إن توفر (يحتاج إنترنت غالباً)، وإلا تُستنتج من المنطقة الزمنية.
-        val country = runCatching {
-            @Suppress("DEPRECATION")
-            Geocoder(app, Locale.ROOT).getFromLocation(lat, lng, 1)?.firstOrNull()?.countryCode
-        }.getOrNull()
-        store.countryCode = country
+        // الموقع لا يغادر الجهاز: لا Geocoder (قد يرسل الإحداثيات إلى خادم). الدولة من المنطقة الزمنية،
+        // وكل دول جدول الطرق فيها. وإن لم تُعرف فمن أقرب مدينة في القائمة المضمّنة.
+        store.countryCode = CountryGuess.fallback(ZoneId.systemDefault().id, DomainPoint(lat, lng))
         AdhanScheduler.scheduleAll(app, "location-gps")
     }
 
