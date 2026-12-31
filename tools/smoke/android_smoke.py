@@ -116,6 +116,19 @@ def playing():
     return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.mahyay.app.adhan.AdhanService")
 
 
+def volume_down():
+    """ضغطة من جهاز الإدخال نفسه. «input keyevent» والشاشة مقفولة يذهب إلى التطبيق لا إلى النظام، فلا يشبه الزر الحقيقي."""
+    dev = None
+    for block in sh("getevent -pl").split("add device")[1:]:
+        if "KEY_VOLUMEDOWN" in block:
+            dev = re.search(r"/dev/input/event\d+", block).group(0)
+            break
+    if not dev:
+        raise SystemExit("لا جهاز فيه زر الصوت")
+    sh(f"sendevent {dev} 1 114 1; sendevent {dev} 0 0 0; sleep 0.05; sendevent {dev} 1 114 0; sendevent {dev} 0 0 0")
+    time.sleep(0.4)
+
+
 def full_adhan():
     """الأذان الكامل للظهر: التكبير ثماني ثوانٍ، تنتهي قبل أن تكتمل الضغطات على المحاكي."""
     f = f"/data/user_de/0/{PKG}/shared_prefs/mahyay_adhan.xml"
@@ -138,10 +151,10 @@ def adhan(name, screen_on):
     if not screen_on:
         sh("input keyevent 223"); time.sleep(1)
     for _ in range(3):
-        sh("input keyevent 25"); time.sleep(0.3)
+        volume_down()
     mid = playing()
     for _ in range(4):
-        sh("input keyevent 25"); time.sleep(0.3)
+        volume_down()
     time.sleep(1)
     steps = re.findall(r"volume (\d)/5", sh("logcat -d -s AdhanService"))
     sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(1)
