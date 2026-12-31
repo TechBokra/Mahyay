@@ -40,6 +40,7 @@ object AdhanScheduler {
         }
         runCatching { AdhkarReminders.scheduleAll(context, now) }.onFailure { Log.w(TAG, "adhkar reminders", it) }
         runCatching { DailyReminders.scheduleAll(context, now) }.onFailure { Log.w(TAG, "daily reminders", it) }
+        runCatching { AfterPrayerReminder.schedule(context, now) }.onFailure { Log.w(TAG, "after prayer", it) }
         runCatching { NextPrayerNotification.refresh(context, now) }.onFailure { Log.w(TAG, "next prayer", it) }
         store.lastScheduleReason = reason
         store.lastScheduleAtMillis = now.toEpochMilli()

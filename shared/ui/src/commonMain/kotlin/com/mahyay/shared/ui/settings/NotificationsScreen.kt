@@ -2,6 +2,7 @@ package com.mahyay.shared.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -45,6 +47,9 @@ import com.mahyay.shared.ui.res.adhkar_remind_toggle
 import com.mahyay.shared.ui.res.notif_adhan_ok
 import com.mahyay.shared.ui.res.notif_adhan_title
 import com.mahyay.shared.ui.res.notif_adhkar_title
+import com.mahyay.shared.ui.res.notif_after
+import com.mahyay.shared.ui.res.notif_after_body
+import com.mahyay.shared.ui.res.notif_after_min
 import com.mahyay.shared.ui.res.notif_open_adhkar
 import com.mahyay.shared.ui.res.notif_open_prayer_settings
 import com.mahyay.shared.ui.res.notif_open_reminder_times
@@ -139,6 +144,7 @@ fun NotificationsScreen(
                             platform.settingsChanged("adhkar-reminders")
                         })
                     }
+                    AfterPrayerToggle(platform)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onOpenAdhkar) { Text(stringResource(Res.string.notif_open_adhkar)) }
                         TextButton(onClick = onOpenReminderTimes) { Text(stringResource(Res.string.notif_open_reminder_times)) }
@@ -155,15 +161,39 @@ fun NotificationsScreen(
     }
 }
 
-/** مفاتيح التذكيرات اليومية؛ تقرؤها DailyReminders في أندرويد من التفضيلات نفسها. */
+/** يقرؤهما AfterPrayerReminder، والافتراضي فيه أيضاً. */
+private const val PREF_AFTER_PRAYER = "adhkar.after"
+private const val PREF_AFTER_MINUTES = "adhkar.after.min"
+private const val AFTER_DEFAULT = 25
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AfterPrayerToggle(platform: MahyayPlatform) {
+    var on by remember { mutableStateOf(platform.readPref(PREF_AFTER_PRAYER) == "1") }
+    DailyToggle(platform, PREF_AFTER_PRAYER, stringResource(Res.string.notif_after), stringResource(Res.string.notif_after_body)) { on = it }
+    if (!on) return
+    var minutes by remember { mutableIntStateOf(platform.readPref(PREF_AFTER_MINUTES)?.toIntOrNull() ?: AFTER_DEFAULT) }
+    Text(stringResource(Res.string.notif_after_min, ar(minutes)), style = MaterialTheme.typography.bodyMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(15, 20, 25, 30, 40).forEach { m ->
+            FilterChip(selected = m == minutes, onClick = {
+                minutes = m
+                platform.writePref(PREF_AFTER_MINUTES, m.toString())
+                platform.settingsChanged("adhkar-reminders")
+            }, label = { Text(ar(m)) })
+        }
+    }
+}
+
 /** الإشعار الثابت؛ يقرؤه NextPrayerNotification. */
 internal const val PREF_NEXT_PRAYER = "notif.next"
+/** مفاتيح التذكيرات اليومية؛ تقرؤها DailyReminders في أندرويد من التفضيلات نفسها. */
 internal const val PREF_REMIND_FASTING = "remind.fasting"
 internal const val PREF_REMIND_OCCASIONS = "remind.occasions"
 internal const val PREF_REMIND_KHATMA = "remind.khatma"
 
 @Composable
-private fun DailyToggle(platform: MahyayPlatform, key: String, title: String, body: String) {
+private fun DailyToggle(platform: MahyayPlatform, key: String, title: String, body: String, onChange: (Boolean) -> Unit = {}) {
     var on by remember { mutableStateOf(platform.readPref(key) == "1") }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
         Column(Modifier.weight(1f)) {
@@ -172,6 +202,7 @@ private fun DailyToggle(platform: MahyayPlatform, key: String, title: String, bo
         }
         Switch(checked = on, onCheckedChange = {
             on = it
+            onChange(it)
             platform.writePref(key, if (it) "1" else "0")
             platform.settingsChanged("daily-reminders")
         })

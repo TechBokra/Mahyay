@@ -51,6 +51,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".adhan.AfterPrayerReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".adhan.NextPrayerReceiver"
             android:exported="false" />
 
