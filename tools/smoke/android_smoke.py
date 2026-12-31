@@ -238,7 +238,7 @@ def my_location():
     tap("إعدادات الصلاة والأذان", last=True); time.sleep(2)
     tap("استخدم موقعي")
     store = ""
-    for _ in range(12):
+    for _ in range(40):
         adb("emu", "geo", "fix", "31.2357", "30.0444", check=False); time.sleep(3)
         store = sh(f"cat /data/user_de/0/{PKG}/shared_prefs/mahyay_adhan.xml")
         if ">EG<" in store:
