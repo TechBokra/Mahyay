@@ -116,6 +116,15 @@ def playing():
     return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.mahyay.app.adhan.AdhanService")
 
 
+def full_adhan():
+    """الأذان الكامل للظهر: التكبير ثماني ثوانٍ، تنتهي قبل أن تكتمل الضغطات على المحاكي."""
+    f = f"/data/user_de/0/{PKG}/shared_prefs/mahyay_adhan.xml"
+    sh(f"am force-stop {PKG}")
+    sh(f"sed -i -e '/mode_DHUHR/d' -e 's#</map>#<string name=\"mode_DHUHR\">FULL</string></map>#' {f}")
+    if "FULL" not in sh(f"cat {f}"):
+        raise SystemExit("لم يُضبط الأذان الكامل: " + sh(f"cat {f}"))
+
+
 def adhan(name, screen_on):
     """أذان حقيقي من مستقبِله، ثم زر خفض الصوت حتى الإيقاف. لا يتغير صوت المنبّه في الهاتف."""
     alarm = lambda: re.search(r"STREAM_ALARM:.*?streamVolume:(\d+)", sh("dumpsys audio"), re.S).group(1)
@@ -196,6 +205,7 @@ fcm("R8")
 measure("نسخة التجربة (R8)")
 shot("30-reopen")
 adb("root", check=False); time.sleep(4); adb("wait-for-device")
+full_adhan()
 adhan("والشاشة مفتوحة", True)
 adhan("والشاشة مقفولة", False)
 next_prayer()
