@@ -69,7 +69,11 @@ class AdhanService : Service() {
         try {
             mp.setAudioAttributes(ALARM_AUDIO)
             mp.setDataSource(this, uri)
-            mp.setOnCompletionListener { stopEverything() }
+            mp.setOnCompletionListener {
+                stopEverything()
+                // انتهى الأذان وحده: يبقى نصه قليلاً لمن لم يره (التكبير ثوانٍ). من أوقفه بيده لا يُعاد له.
+                AdhanNotifications.showPrayerNotification(this, prayer, AdhanMode.SILENT, AFTER_ADHAN_MS)
+            }
             mp.setOnErrorListener { _, what, extra ->
                 Log.e(TAG, "player error $what/$extra"); stopEverything(); true
             }
@@ -129,6 +133,7 @@ class AdhanService : Service() {
         const val ACTION_STOP = "com.mahyay.app.adhan.STOP"
         const val EXTRA_PRAYER = "prayer"
         const val EXTRA_MODE = "mode"
+        private const val AFTER_ADHAN_MS = 30 * 60 * 1000L
         private const val MAX_PLAY_MS = 6 * 60 * 1000L
 
         /** يعيد false إذا منعت المنظومة تشغيل الخدمة الأمامية (مثلاً بلا إذن دقيق على أندرويد 12+). */

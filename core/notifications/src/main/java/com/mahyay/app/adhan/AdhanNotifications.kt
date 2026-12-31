@@ -113,7 +113,7 @@ object AdhanNotifications {
             .setSilent(true)
             .setSmallIcon(R.drawable.ic_stat_adhan)
             .setContentTitle(context.getString(R.string.adhan_now_title, prayer.arabicName))
-            .setContentText(context.getString(R.string.adhan_now_text))
+            .withEntryText(context, prayer)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -124,17 +124,25 @@ object AdhanNotifications {
             .build()
     }
 
+    /** سطر مختصر في الشريط، والنص كاملاً بتخريجه عند التوسيع. */
+    private fun NotificationCompat.Builder.withEntryText(context: Context, prayer: AdhanPrayer): NotificationCompat.Builder {
+        val text = PrayerEntryText.of(context, prayer) ?: return setContentText(context.getString(R.string.adhan_now_text))
+        return setContentText(text.replace(Regex("\\s+"), " ")).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+    }
+
+    /** [timeoutMs] صفر: يبقى حتى يزيله المستخدم. */
     /** إشعار بلا خدمة: بصوت قناته (تكبير أو أذان) أو صامت. */
-    fun showPrayerNotification(context: Context, prayer: AdhanPrayer, mode: AdhanMode) {
+    fun showPrayerNotification(context: Context, prayer: AdhanPrayer, mode: AdhanMode, timeoutMs: Long = 0) {
         if (!canPost(context)) return
         val withSound = mode == AdhanMode.TAKBIR || mode == AdhanMode.FULL
         val n = NotificationCompat.Builder(context, channelFor(mode, AdhanStore(context).fullAdhanVoice))
             .setSmallIcon(R.drawable.ic_stat_adhan)
             .setContentTitle(context.getString(R.string.adhan_now_title, prayer.arabicName))
-            .setContentText(context.getString(R.string.adhan_now_text))
+            .withEntryText(context, prayer)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(if (withSound) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .apply { if (timeoutMs > 0) setTimeoutAfter(timeoutMs) }
             .setContentIntent(openAppIntent(context))
             .build()
         try {

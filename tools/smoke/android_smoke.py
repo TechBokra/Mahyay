@@ -190,6 +190,42 @@ def preview():
     back()
 
 
+def entry_text():
+    """التكبير ثوانٍ: نص الصلاة بتخريجه يظهر معه، ويبقى بعده."""
+    start(); sh("logcat -c")
+    sh(f"am broadcast -n {PKG}/com.mahyay.app.AthanAlarmReceiver -a com.mahyay.app.ACTION_PLAY_ATHAN --es mahyay.v2.prayer ASR --ez mahyay.v2.test true")
+    time.sleep(2)
+    during = "رواه البخاري" in sh("dumpsys notification --noredact")
+    time.sleep(13)
+    n = sh("dumpsys notification --noredact")
+    after = "رواه البخاري" in n and not playing()
+    sh("cmd statusbar expand-notifications"); time.sleep(2); shot("35-entry-text"); sh("cmd statusbar collapse")
+    print("نص الصلاة في الإشعار: مع الأذان", during, "وبعده", after, flush=True)
+    crashed()
+    if not during or not after:
+        raise SystemExit("نص الصلاة لا يظهر\n" + sh("logcat -d -s PrayerEntryText AdhanService AthanAlarmReceiver")[-2000:])
+
+
+def after_prayer():
+    """تذكير ما بعد الصلاة: يُضبط، ويظهر، وضغطه يفتح بابه."""
+    prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
+    sh(f"am force-stop {PKG}"); sh("logcat -c")
+    sh(f"sed -i 's#</map>#<string name=\"adhkar.after\">1</string></map>#' {prefs}")
+    start(); time.sleep(5)
+    now = int(sh("date +%s")) * 1000
+    sh(f"am broadcast -n {PKG}/com.mahyay.app.adhan.AfterPrayerReceiver --es prayer ASR --el at {now}")
+    time.sleep(3)
+    planned = re.findall(r"next (\w+) at (\S+)", sh("logcat -d -s AfterPrayer"))
+    shown = "الأذكار بعد صلاة العصر" in sh("dumpsys notification --noredact")
+    sh("input keyevent 3"); sh("cmd statusbar expand-notifications"); time.sleep(2); shot("41-after-prayer")
+    tap("الأذكار بعد صلاة العصر"); time.sleep(5); shot("42-after-chapter")
+    opened = bool(find("ابدأ من جديد")) and bool(find("الأذكار بعد الصلاة"))
+    print("تذكير ما بعد الصلاة: ظهر", shown, "فتح بابه", opened, "والقادم", planned, flush=True)
+    crashed()
+    if not (shown and opened and planned):
+        raise SystemExit("تذكير ما بعد الصلاة لا يعمل")
+
+
 def next_prayer():
     prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
     sh(f"am force-stop {PKG}")
@@ -268,9 +304,11 @@ fcm("R8")
 measure("نسخة التجربة (R8)")
 shot("30-reopen")
 adb("root", check=False); time.sleep(4); adb("wait-for-device")
+entry_text()
 full_adhan()
 adhan("والشاشة مفتوحة", True)
 adhan("والشاشة مقفولة", False)
+after_prayer()
 next_prayer()
 timed_notice()
 for apk in apks[1:]:

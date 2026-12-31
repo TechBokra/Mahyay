@@ -123,7 +123,14 @@ private fun isQuran(entry: AdhkarEntry) = entry.text.sourceId == "tanzil"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun AdhkarScreen(
+    platform: MahyayPlatform,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** باب يفتحه إشعار؛ [onSectionOpened] بعد فتحه حتى لا يعود إليه بعد الرجوع منه. */
+    openSection: com.mahyay.core.content.AdhkarSection? = null,
+    onSectionOpened: () -> Unit = {},
+) {
     var catalog by remember { mutableStateOf(AdhkarData.catalog) }
     LaunchedEffect(Unit) { if (catalog == null) catalog = AdhkarData.load(platform) }
     val zone = platform.displayZone()
@@ -131,6 +138,14 @@ fun AdhkarScreen(platform: MahyayPlatform, onBack: (() -> Unit)?, modifier: Modi
     // null = شبكة الأبواب. يُفتح الباب المختار، والرجوع منه يعيد إلى الشبكة.
     var chapter by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
+    LaunchedEffect(openSection, catalog) {
+        val loaded = catalog
+        if (openSection != null && loaded != null) {
+            val id = loaded.sections[openSection]?.firstOrNull()
+            loaded.chapters.firstOrNull { it.id == id }?.let { chapter = it.number; listState.scrollToItem(0) }
+            onSectionOpened()
+        }
+    }
     val scope = rememberCoroutineScope()
     val font = FontFamily(Font(Res.font.amiri_quran))
     var favs by remember { mutableStateOf(platform.readPref(PREF_ADHKAR_FAVS).orEmpty().split(',').filter { it.isNotBlank() }.toSet()) }

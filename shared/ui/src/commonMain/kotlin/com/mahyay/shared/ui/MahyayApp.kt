@@ -1,5 +1,6 @@
 package com.mahyay.shared.ui
 
+import com.mahyay.core.content.AdhkarSection
 import androidx.compose.foundation.layout.Box
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -42,7 +43,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 
 private const val PREF_NAV_OPEN = "nav.open"
-private val OPENABLE = setOf("inbox", "adhkar", "khatma", "prayer", "settings", "calendar", "qada")
+
+/** تذكير ما بعد الصلاة (AfterPrayerReminder.OPEN) يفتح بابه مباشرة. */
+private const val ADHKAR_AFTER = "adhkar-after"
+private val OPENABLE = setOf("inbox", "adhkar", ADHKAR_AFTER, "khatma", "prayer", "settings", "calendar", "qada")
 
 /** أقسام الشريط السفلي الخمسة. */
 private enum class Tab(val route: String, val label: StringResource, val icon: DrawableResource) {
@@ -69,6 +73,7 @@ fun MahyayApp(platform: MahyayPlatform) {
         // شاشة فرعية تُفتح من شاشة فرعية أخرى (الحساب من الإعدادات، القبلة من الصلاة) ترجع إليها.
         // مكدس الرجوع بين الشاشات الفرعية (مفصول بفاصلة ليُحفظ مع rememberSaveable).
         var parent by rememberSaveable { mutableStateOf("") }
+        var adhkarSection by remember { mutableStateOf<AdhkarSection?>(null) }
         val tick = platform.rememberResumeTick()
         LaunchedEffect(tick) { refreshPrayerMethods(platform); refreshTrackingContent(platform); refreshAdhkar(platform); refreshOccasions(platform) }
         LaunchedEffect(tick) { refreshInbox(platform) }
@@ -81,6 +86,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 when (target) {
                     "prayer" -> { tab = Tab.PRAYER.route; screen = null }
                     "adhkar" -> { tab = Tab.ADHKAR.route; screen = null }
+                    ADHKAR_AFTER -> { tab = Tab.ADHKAR.route; screen = null; adhkarSection = AdhkarSection.AFTER_PRAYER }
                     else -> { screen = target; parent = "" }
                 }
             }
@@ -200,7 +206,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                         onOpenSearch = { open("quran-search") },
                     )
                     Tab.PRAYER.route -> PrayerScreen(platform, onBack = null, onOpenQibla = { open("qibla") }, onOpenSettings = { open("prayer-settings") }, onOpenNawafil = { open("nawafil") }, onOpenQada = { open("qada") }, onOpenHadith = { open("hadith") })
-                    Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null)
+                    Tab.ADHKAR.route -> AdhkarScreen(platform, onBack = null, openSection = adhkarSection) { adhkarSection = null }
                     Tab.WORSHIP.route -> androidx.compose.runtime.key(worshipTab) { WorshipHubScreen(platform, onBack = null, initialTab = worshipTab, onOpenPalm = { open("palm") }) }
                     Tab.MORE.route -> MoreHub(
                         platform,
