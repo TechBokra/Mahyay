@@ -73,8 +73,12 @@ def start():
 
 
 def install(apk):
-    adb("uninstall", PKG, check=False)
+    # النظام قد يحاول تشغيل النسخة المحذوفة لحظة حذفها فتنهار عمليتها؛ ننتظرها ثم نمسح السجل.
+    sh(f"am force-stop {PKG}")
+    if "Success" in adb("uninstall", PKG, check=False):
+        time.sleep(20)
     adb("install", "-r", "-g", apk)
+    time.sleep(5)
     adb("logcat", "-b", "all", "-c", check=False)
     adb("shell", "am", "start", "-W", "-n", ACT)
     time.sleep(5)
@@ -108,6 +112,116 @@ def fcm(name):
     raise SystemExit("لم يشترك في الإعلانات")
 
 
+def sh(cmd):
+    return adb("shell", cmd, check=False)
+
+
+def playing():
+    return "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.mahyay.app.adhan.AdhanService")
+
+
+def volume_down():
+    """ضغطة من جهاز الإدخال نفسه. «input keyevent» والشاشة مقفولة يذهب إلى التطبيق لا إلى النظام، فلا يشبه الزر الحقيقي."""
+    dev = None
+    for block in sh("getevent -pl").split("add device")[1:]:
+        if "KEY_VOLUMEDOWN" in block:
+            dev = re.search(r"/dev/input/event\d+", block).group(0)
+            break
+    if not dev:
+        raise SystemExit("لا جهاز فيه زر الصوت")
+    sh(f"sendevent {dev} 1 114 1; sendevent {dev} 0 0 0; sleep 0.05; sendevent {dev} 1 114 0; sendevent {dev} 0 0 0")
+    time.sleep(0.4)
+
+
+def full_adhan():
+    """الأذان الكامل للظهر: التكبير ثماني ثوانٍ، تنتهي قبل أن تكتمل الضغطات على المحاكي."""
+    f = f"/data/user_de/0/{PKG}/shared_prefs/mahyay_adhan.xml"
+    sh(f"am force-stop {PKG}")
+    sh(f"sed -i -e '/mode_DHUHR/d' -e 's#</map>#<string name=\"mode_DHUHR\">FULL</string></map>#' {f}")
+    if "FULL" not in sh(f"cat {f}"):
+        raise SystemExit("لم يُضبط الأذان الكامل: " + sh(f"cat {f}"))
+
+
+def adhan(name, screen_on):
+    """أذان حقيقي من مستقبِله، ثم زر خفض الصوت حتى الإيقاف. لا يتغير صوت المنبّه في الهاتف."""
+    # المنبّه والوسائط: كلاهما يعود كما كان بعد الأذان.
+    alarm = lambda: [re.search(rf"STREAM_{s}:.*?streamVolume:(\d+)", sh("dumpsys audio"), re.S).group(1) for s in ("ALARM", "MUSIC")]
+    sh("logcat -c")
+    sh(f"am start -n {ACT}"); time.sleep(3)
+    before = alarm()
+    sh(f"am broadcast -n {PKG}/com.mahyay.app.AthanAlarmReceiver -a com.mahyay.app.ACTION_PLAY_ATHAN --es mahyay.v2.prayer DHUHR --ez mahyay.v2.test true")
+    time.sleep(1)
+    if not playing():
+        raise SystemExit("الأذان لم يبدأ: " + sh("logcat -d -s AdhanService AthanAlarmReceiver"))
+    if not screen_on:
+        sh("input keyevent 223"); time.sleep(1)
+    for _ in range(3):
+        volume_down()
+    mid = playing()
+    for _ in range(2):
+        volume_down()
+    time.sleep(1)
+    steps = re.findall(r"volume (\d)/5", sh("logcat -d -s AdhanService"))
+    sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(1)
+    print(f"الأذان {name}: درجات {steps}، بعد 3 ضغطات يعمل={mid}، توقف={not playing()}، صوت المنبّه والوسائط {before}→{alarm()}", flush=True)
+    crashed()
+    if not steps or playing() or alarm() != before:
+        raise SystemExit("زر الصوت لا يتحكم في الأذان")
+
+
+def preview():
+    """تجربة صوت الأذان من الإعدادات: يعمل، ثم يقف بزره."""
+    tap("الصلاة", last=True); time.sleep(2)
+    def scroll_to(label):
+        for _ in range(12):
+            if find(label, exact=False):
+                return
+            sh("input swipe 540 1700 540 900 400"); time.sleep(1)
+        raise SystemExit(f"لم أجد بالتمرير: {label}")
+    scroll_to("إعدادات الصلاة والأذان"); tap("إعدادات الصلاة والأذان", last=True); time.sleep(2)
+    scroll_to("استمع: تكبير"); shot("15-voices")
+    active = lambda: "USAGE_ALARM" in "".join(l for l in sh("dumpsys audio").splitlines() if "state:started" in l)
+    tap("استمع: بيروت", exact=False); time.sleep(3)
+    on = active(); shot("16-voice-playing")
+    tap("أوقف: بيروت", exact=False); time.sleep(1)
+    print("تجربة الصوت: يعمل", on, "توقف", not active(), flush=True)
+    if not on or active():
+        raise SystemExit("تجربة صوت الأذان لا تعمل")
+    back()
+
+
+def next_prayer():
+    prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
+    sh(f"am force-stop {PKG}")
+    sh(f"sed -i 's#</map>#<string name=\"notif.next\">1</string></map>#' {prefs}")
+    start(); time.sleep(5)
+    n = sh("dumpsys notification --noredact")
+    ok = "channel=next_prayer" in n
+    print("الإشعار الثابت:", ok, re.findall(r"android\.(?:title|text)=String \(([^)]*)\)", n)[:4], flush=True)
+    sh("cmd statusbar expand-notifications"); time.sleep(2); shot("40-next-prayer"); sh("cmd statusbar collapse")
+    if not ok:
+        raise SystemExit("الإشعار الثابت لم يظهر")
+
+
+def locked_boot():
+    """هاتف أُعيد تشغيله ولم يُفتح: يجب أن يبقى الأذان مجدولاً."""
+    sh("locksettings set-pin 1234"); time.sleep(2)
+    adb("reboot"); adb("wait-for-device")
+    for _ in range(100):
+        if sh("getprop sys.boot_completed").strip() == "1":
+            break
+        time.sleep(3)
+    time.sleep(25)
+    adb("root", check=False); time.sleep(4); adb("wait-for-device")
+    log = sh("logcat -d -s AdhanScheduler AdhanSystemReceiver AndroidRuntime")
+    n = len(re.findall(r"ACTION_PLAY_ATHAN", sh("dumpsys alarm")))
+    print("قبل فتح القفل:", "locked-boot" in log, "منبّهات", n, flush=True)
+    crashed()
+    if "scheduleAll reason=locked-boot" not in log or not n:
+        raise SystemExit("الأذان غير مجدول قبل فتح القفل\n" + log[-3000:])
+    sh("locksettings clear --old 1234")
+
+
 def measure(name):
     t = [start() for _ in range(8)][1:]
     print(f"الفتح البارد {name}: وسيط {statistics.median(t):.0f} م.ث — {t}", flush=True)
@@ -121,6 +235,7 @@ sign_in_wrong()
 tap("المتابعة كضيف"); time.sleep(4); shot("04-today")
 for i, tab in enumerate(["القرآن", "الصلاة", "الأذكار", "عباداتي", "المزيد"]):
     tap(tab, last=True); time.sleep(2); shot(f"1{i}-tab")
+preview()
 tap("القرآن", last=True)
 tap("المصحف"); time.sleep(4); shot("20-mushaf")
 tap("عن السورة"); time.sleep(2); shot("21-surah-info"); tap("إغلاق")
@@ -129,7 +244,14 @@ adb("shell", "am", "start", "-n", ACT); time.sleep(2)
 fcm("R8")
 measure("نسخة التجربة (R8)")
 shot("30-reopen")
+adb("root", check=False); time.sleep(4); adb("wait-for-device")
+full_adhan()
+adhan("والشاشة مفتوحة", True)
+adhan("والشاشة مقفولة", False)
+next_prayer()
 for apk in apks[1:]:
     install(apk); onboard(); fcm("بلا R8"); measure("نسخة التطوير بلا R8")
+# الأخيرة: إعادة التشغيل تترك شاشة القفل ظاهرة.
+locked_boot()
 crashed()
 print("سليم")

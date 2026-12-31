@@ -49,6 +49,9 @@ import com.mahyay.shared.ui.res.notif_open_adhkar
 import com.mahyay.shared.ui.res.notif_open_prayer_settings
 import com.mahyay.shared.ui.res.notif_open_reminder_times
 import com.mahyay.shared.ui.res.notif_title
+import com.mahyay.shared.ui.res.notif_next
+import com.mahyay.shared.ui.res.notif_next_body
+import com.mahyay.shared.ui.res.notif_next_title
 import com.mahyay.shared.ui.res.notif_web_note
 
 /**
@@ -110,6 +113,10 @@ fun NotificationsScreen(
                     }
                     TextButton(onClick = onOpenPrayerSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.notif_open_prayer_settings)) }
                 }
+                SectionCard {
+                    CardTitle(stringResource(Res.string.notif_next_title))
+                    DailyToggle(platform, PREF_NEXT_PRAYER, stringResource(Res.string.notif_next), stringResource(Res.string.notif_next_body))
+                }
                 // إعلانات الإدارة: هل اشترك الجهاز في موضوع الإعلانات؟ (يحفظه Announcements عند التشغيل)
                 platform.readPref("push.status")?.let { st ->
                     SectionCard {
@@ -149,6 +156,8 @@ fun NotificationsScreen(
 }
 
 /** مفاتيح التذكيرات اليومية؛ تقرؤها DailyReminders في أندرويد من التفضيلات نفسها. */
+/** الإشعار الثابت؛ يقرؤه NextPrayerNotification. */
+internal const val PREF_NEXT_PRAYER = "notif.next"
 internal const val PREF_REMIND_FASTING = "remind.fasting"
 internal const val PREF_REMIND_OCCASIONS = "remind.occasions"
 internal const val PREF_REMIND_KHATMA = "remind.khatma"

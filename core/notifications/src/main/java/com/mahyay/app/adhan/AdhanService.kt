@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -25,6 +27,8 @@ class AdhanService : Service() {
 
     private var player: MediaPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var volume: AdhanVolume? = null
+    private var focus: AudioFocusRequest? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,15 +57,17 @@ class AdhanService : Service() {
             setReferenceCounted(false)
             acquire(MAX_PLAY_MS)
         }
+        if (!requestFocus()) {
+            // مكالمة جارية: لا يعلو الأذان فوقها، ويبقى إشعاره.
+            Log.i(TAG, "audio focus refused, silent notification")
+            stopEverything()
+            AdhanNotifications.showPrayerNotification(this, prayer, AdhanMode.SILENT)
+            return
+        }
         val uri = soundUri(this, prayer, mode)
         val mp = MediaPlayer()
         try {
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
+            mp.setAudioAttributes(ALARM_AUDIO)
             mp.setDataSource(this, uri)
             mp.setOnCompletionListener { stopEverything() }
             mp.setOnErrorListener { _, what, extra ->
@@ -70,6 +76,7 @@ class AdhanService : Service() {
             mp.prepare()
             mp.start()
             player = mp
+            volume = AdhanVolume(this, onGain = { player?.setVolume(it, it) }, onStop = ::stopEverything)
         } catch (e: Exception) {
             Log.e(TAG, "cannot play $uri", e)
             mp.release()
@@ -77,7 +84,23 @@ class AdhanService : Service() {
         }
     }
 
+    /** يوقف التلاوة أثناء الأذان. ومن أخذ الصوت بعده (مكالمة، أو مقطع شغّله المستخدم) يوقف الأذان. */
+    private fun requestFocus(): Boolean {
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(ALARM_AUDIO)
+            .setOnAudioFocusChangeListener { change ->
+                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) stopEverything()
+            }
+            .build()
+        focus = request
+        return getSystemService(AudioManager::class.java).requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_FAILED
+    }
+
     private fun releasePlayer() {
+        volume?.release()
+        volume = null
+        focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focus = null
         player?.runCatching { if (isPlaying) stop(); release() }
         player = null
     }
@@ -98,6 +121,10 @@ class AdhanService : Service() {
 
     companion object {
         private const val TAG = "AdhanService"
+        internal val ALARM_AUDIO: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         const val ACTION_PLAY = "com.mahyay.app.adhan.PLAY"
         const val ACTION_STOP = "com.mahyay.app.adhan.STOP"
         const val EXTRA_PRAYER = "prayer"

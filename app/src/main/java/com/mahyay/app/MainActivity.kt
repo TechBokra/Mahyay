@@ -30,6 +30,12 @@ class MainActivity : ComponentActivity() {
         com.mahyay.app.widget.DateWidget.refresh(this)
     }
 
+    /** تجربة صوت الأذان لا تستمر بعد مغادرة التطبيق. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) com.mahyay.app.adhan.AdhanPreview.stop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         consumeOpen(intent)

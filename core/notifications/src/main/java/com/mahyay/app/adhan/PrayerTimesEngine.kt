@@ -57,8 +57,12 @@ class PrayerTimesEngine(
         fun forContext(context: Context): PrayerTimesEngine =
             PrayerTimesEngine(AdhanStore(context).calcSettings(), AndroidHijriCalendar, corrections = corrections(context))
 
-        /** ملف التصحيحات الذي حفظته الواجهة (نفس تفضيلات mahyay_ui). */
-        fun corrections(context: Context): PrayerMethodsConfig? = PrayerMethodsCache.parse(
+        /**
+         * ملف التصحيحات الذي حفظته الواجهة (نفس تفضيلات mahyay_ui).
+         * هذه التفضيلات لا تُقرأ قبل فتح القفل أول مرة بعد التشغيل (يرمي النظام استثناءً)، فيُحسب بلا تصحيح
+         * حتى لا يضيع أذان من أعاد تشغيل هاتفه ونام، ثم تُعاد الجدولة به بعد الفتح (BOOT_COMPLETED).
+         */
+        fun corrections(context: Context): PrayerMethodsConfig? = if (!LockState.isUnlocked(context)) null else PrayerMethodsCache.parse(
             context.getSharedPreferences(AdhkarReminders.UI_PREFS, Context.MODE_PRIVATE).getString(PrayerMethodsCache.PREF_KEY, null),
         )
     }
