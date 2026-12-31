@@ -226,6 +226,30 @@ def after_prayer():
         raise SystemExit("تذكير ما بعد الصلاة لا يعمل")
 
 
+def my_location():
+    """«استخدم موقعي»: يُحفظ الموقع وتُعرف الدولة بلا اتصال (توقيت المحاكي UTC، فمن أقرب مدينة)."""
+    sh("settings put secure location_mode 3"); adb("emu", "geo", "fix", "31.2357", "30.0444", check=False)
+    start(); time.sleep(3)
+    tap("الصلاة", last=True); time.sleep(2)
+    for _ in range(12):
+        if find("إعدادات الصلاة والأذان"):
+            break
+        sh("input swipe 540 1700 540 900 400"); time.sleep(1)
+    tap("إعدادات الصلاة والأذان", last=True); time.sleep(2)
+    tap("استخدم موقعي")
+    store = ""
+    for _ in range(12):
+        adb("emu", "geo", "fix", "31.2357", "30.0444", check=False); time.sleep(3)
+        store = sh(f"cat /data/user_de/0/{PKG}/shared_prefs/mahyay_adhan.xml")
+        if ">EG<" in store:
+            break
+    shot("36-location")
+    print("تحديد الموقع:", ">EG<" in store, flush=True)
+    crashed()
+    if ">EG<" not in store:
+        raise SystemExit("لم يُحفظ الموقع أو الدولة\n" + store[-1500:])
+
+
 def next_prayer():
     prefs = f"/data/data/{PKG}/shared_prefs/mahyay_ui.xml"
     sh(f"am force-stop {PKG}")
@@ -308,6 +332,7 @@ entry_text()
 full_adhan()
 adhan("والشاشة مفتوحة", True)
 adhan("والشاشة مقفولة", False)
+my_location()
 after_prayer()
 next_prayer()
 timed_notice()
