@@ -114,8 +114,10 @@ internal fun KidsApp(base: MahyayPlatform, requested: String, onRequestDone: () 
                     onOpenNotifications = { open("notifications") },
                     onOpenPrayerSettings = { open("prayer-settings") },
                     onOpenReminders = { open("settings") },
+                    onOpenMushafSettings = { open("mushaf-settings") },
                 )
                 "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = {}, onOpenPrayerSettings = { open("prayer-settings") })
+                "mushaf-settings" -> MushafSettingsScreen(platform, onBack = ::back)
                 "prayer-settings" -> PrayerSettingsScreen(platform, onBack = ::back)
                 "notifications" -> NotificationsScreen(
                     platform, onBack = ::back, onOpenPrayerSettings = { open("prayer-settings") },

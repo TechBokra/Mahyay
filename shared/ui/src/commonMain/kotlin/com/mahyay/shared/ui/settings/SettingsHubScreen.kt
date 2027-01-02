@@ -26,6 +26,9 @@ import com.mahyay.shared.ui.res.ic_person
 import com.mahyay.shared.ui.res.ic_settings
 import com.mahyay.shared.ui.res.more_account_guest
 import com.mahyay.shared.ui.res.more_prayer_body
+import com.mahyay.shared.ui.res.ic_book
+import com.mahyay.shared.ui.res.more_mushaf_body
+import com.mahyay.shared.ui.res.mushaf_edition
 import com.mahyay.shared.ui.res.more_reminders
 import com.mahyay.shared.ui.res.more_reminders_body
 import com.mahyay.shared.ui.res.more_section_account
@@ -47,6 +50,7 @@ fun SettingsHubScreen(
     onOpenNotifications: () -> Unit,
     onOpenPrayerSettings: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenMushafSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val user by platform.account.user.collectAsState()
@@ -69,6 +73,7 @@ fun SettingsHubScreen(
                     MoreRow(Res.drawable.ic_clock, stringResource(Res.string.notif_title), stringResource(Res.string.notif_row_body), gold = true, onClick = onOpenNotifications)
                     MoreRow(Res.drawable.ic_mosque, stringResource(Res.string.prayer_settings_title), stringResource(Res.string.more_prayer_body), onClick = onOpenPrayerSettings)
                     MoreRow(Res.drawable.ic_settings, stringResource(Res.string.more_reminders), stringResource(Res.string.more_reminders_body), gold = true, onClick = onOpenReminders)
+                    MoreRow(Res.drawable.ic_book, stringResource(Res.string.mushaf_edition), stringResource(Res.string.more_mushaf_body), onClick = onOpenMushafSettings)
                     ThemeRow(platform)
                     HijriOffsetRow(platform)
                     WhoRow(platform)

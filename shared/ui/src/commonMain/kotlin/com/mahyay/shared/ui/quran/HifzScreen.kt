@@ -217,7 +217,7 @@ fun HifzScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier 
                         },
                     )
                 } else {
-                    WirdView(current, engine, today, platform.hijriOffset, onOpen = { open = it }, onEdit = { editing = true })
+                    WirdView(readerBook(platform), current, engine, today, platform.hijriOffset, onOpen = { open = it }, onEdit = { editing = true })
                 }
             }
         }
@@ -375,6 +375,7 @@ private fun PlanEditor(
 
 @Composable
 private fun WirdView(
+    book: MushafBook,
     state: HifzState,
     engine: HifzEngine,
     today: LocalDate,
@@ -414,7 +415,7 @@ private fun WirdView(
 
     val restDay = today.dayOfWeek.isoDayNumber !in state.plan.isoWeekdays
     PartCard(
-        title = Res.string.hifz_fresh,
+        book, title = Res.string.hifz_fresh,
         hint = Res.string.hifz_fresh_hint,
         refs = wird.fresh,
         done = Part.FRESH in state.done,
@@ -425,14 +426,15 @@ private fun WirdView(
         },
         onOpen = { onOpen(Part.FRESH) },
     )
-    PartCard(Res.string.hifz_recent, Res.string.hifz_recent_hint, wird.recent, Part.RECENT in state.done, null) { onOpen(Part.RECENT) }
-    PartCard(Res.string.hifz_distant, Res.string.hifz_distant_hint, wird.distant, Part.DISTANT in state.done, null) { onOpen(Part.DISTANT) }
+    PartCard(book, Res.string.hifz_recent, Res.string.hifz_recent_hint, wird.recent, Part.RECENT in state.done, null) { onOpen(Part.RECENT) }
+    PartCard(book, Res.string.hifz_distant, Res.string.hifz_distant_hint, wird.distant, Part.DISTANT in state.done, null) { onOpen(Part.DISTANT) }
 
     TextButton(onClick = onEdit) { Text(stringResource(Res.string.hifz_edit_plan)) }
 }
 
 @Composable
 private fun PartCard(
+    book: MushafBook,
     title: org.jetbrains.compose.resources.StringResource,
     hint: org.jetbrains.compose.resources.StringResource,
     refs: List<AyahRef>,
@@ -452,7 +454,7 @@ private fun PartCard(
                 refs.isNotEmpty() -> {
                     val pageWord = stringResource(Res.string.mushaf_page_word)
                     AyahSpans.of(refs).forEach { span ->
-                        val page = MadinahIndex.page(AyahRef(span.surah, span.from))
+                        val page = book.label(book.pageOf(com.mahyay.core.content.AyahRef(span.surah, span.from)))
                         val range = if (span.from == span.to) arabicDigits(span.from) else arabicDigits(span.from) + "–" + arabicDigits(span.to)
                         Text(
                             names.getOrElse(span.surah - 1) { "" } + " " + range + "  —  " + pageWord + " " + arabicDigits(page),

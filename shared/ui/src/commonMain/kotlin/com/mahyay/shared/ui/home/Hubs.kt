@@ -43,6 +43,8 @@ import com.mahyay.shared.ui.res.dev_message_title
 import com.mahyay.shared.ui.res.hub_more_subtitle
 import com.mahyay.shared.ui.res.hub_more_title
 import com.mahyay.shared.ui.res.hub_quran_subtitle
+import com.mahyay.shared.ui.res.hub_quran_subtitle_shamarly
+import com.mahyay.shared.ui.res.qtile_mushaf_body_shamarly
 import com.mahyay.shared.ui.res.hub_quran_title
 import com.mahyay.shared.ui.res.ic_book
 import com.mahyay.shared.ui.res.ic_calendar
@@ -127,7 +129,7 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val w = Modifier.widthIn(max = 640.dp).fillMaxWidth()
-        item { Column(w) { HubTitle(stringResource(Res.string.hub_quran_title), stringResource(Res.string.hub_quran_subtitle)) } }
+        item { Column(w) { HubTitle(stringResource(Res.string.hub_quran_title), stringResource(if (book is MushafBook.Shamarly) Res.string.hub_quran_subtitle_shamarly else Res.string.hub_quran_subtitle)) } }
         item {
             // البحث في المصحف بالكلمة أو باسم السورة.
             androidx.compose.material3.Surface(
@@ -146,7 +148,7 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
         item {
             Column(w, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FeatureTile(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), stringResource(Res.string.qtile_mushaf_body), TileTone.GREEN, Modifier.weight(1f).fillMaxHeight(), onOpenMushaf)
+                    FeatureTile(Res.drawable.ic_book, stringResource(Res.string.tile_mushaf), stringResource(if (book is MushafBook.Shamarly) Res.string.qtile_mushaf_body_shamarly else Res.string.qtile_mushaf_body), TileTone.GREEN, Modifier.weight(1f).fillMaxHeight(), onOpenMushaf)
                     FeatureTile(Res.drawable.ic_headphones, stringResource(Res.string.tile_listen), stringResource(Res.string.qtile_listen_body), TileTone.NIGHT, Modifier.weight(1f).fillMaxHeight(), onOpenListen)
                 }
                 Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

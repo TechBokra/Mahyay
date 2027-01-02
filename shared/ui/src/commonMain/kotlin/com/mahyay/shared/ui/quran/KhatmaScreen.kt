@@ -85,6 +85,7 @@ import com.mahyay.shared.ui.res.khatma_read_now
 import com.mahyay.shared.ui.res.khatma_save
 import com.mahyay.shared.ui.res.khatma_split_row
 import com.mahyay.shared.ui.res.khatma_split_title
+import com.mahyay.shared.ui.res.khatma_madani_note
 import com.mahyay.shared.ui.res.khatma_start
 import com.mahyay.shared.ui.res.khatma_title
 import com.mahyay.shared.ui.res.khatma_today_range
@@ -312,6 +313,7 @@ private fun KhatmaProgress(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(Res.string.khatma_today_range, t.pages.first(), t.pages.last(), t.targetToday), style = MaterialTheme.typography.titleMedium)
+                if (loadEdition(platform) == MushafEdition.SHAMARLY) Text(stringResource(Res.string.khatma_madani_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(Res.string.khatma_split_title), style = MaterialTheme.typography.labelLarge)
                 val parts = remember(t) { Khatma.splitByPrayers(t.pages) }
                 Prayer.adhanPrayers.zip(parts).filter { it.second.isNotEmpty() }.forEach { (p, pages) ->

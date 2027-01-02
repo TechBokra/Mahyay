@@ -362,7 +362,7 @@
 التفسير وبيانات السور ومقاصدها: مركز تفسير للدراسات القرآنية، CC BY 4.0.
 توزيع الكلمات على أسطر المصحف المدني (طبعة 1421هـ): Quranic Universal Library من Tarteel، CC BY 4.0، والكلمات نص تنزيل.
 علامات الوقف والسجدة والأرباع: مشروع تنزيل، CC BY 3.0.
-توزيع أسطر الشمرلي: Shamarly page layout by Tasmee (tasmee.net), CC BY 4.0 - https://github.com/HamzaFouad/shamarly-layout، بعد تحويل صيغته. النسخة تجريبية، وبلا صور المطبوع.
+توزيع أسطر الشمرلي: Shamarly page layout by Tasmee (tasmee.net), CC BY 4.0 - https://github.com/HamzaFouad/shamarly-layout، بعد تحويل صيغته، وبلا صور المطبوع.
 الخطان: Amiri Quran، وDigitalKhatt (Amine Anane وTarteel)، SIL Open Font License 1.1.
 المتشابهات والآيات القريبة والموضوعات: Quranic Universal Library، CC BY 4.0. الوجيز للواحدي: ملكية عامة، من QUL.</string>
     <string name="close">إغلاق</string>
@@ -491,6 +491,7 @@
     <string name="khatma_progress">قرأت %1$d من %2$d صفحة</string>
     <string name="khatma_day_of">اليوم %1$d من %2$d</string>
     <string name="khatma_not_started">تبدأ الخطة %1$s</string>
+    <string name="khatma_madani_note">أرقام الورد بصفحات مصحف المدينة (٦٠٤). وزر القراءة يفتح الموضع نفسه في مصحف الشمرلي.</string>
     <string name="khatma_today_range">ورد اليوم: من صفحة %1$d إلى صفحة %2$d (%3$d صفحة)</string>
     <string name="khatma_split_title">مقسّماً على الصلوات</string>
     <string name="khatma_split_row">بعد %1$s: %2$d–%3$d</string>
@@ -586,11 +587,12 @@
     <string name="goals_plus">زائد</string>
     <string name="mushaf_mode_flow">نص متصل</string>
     <string name="mushaf_edition">المصحف</string>
-    <string name="mushaf_edition_title">اختر المصحف</string>
+    <string name="mushaf_edition_title">المصحف الذي تقرأ فيه</string>
+    <string name="more_mushaf_body">مصحف المدينة أو الشمرلي، ومعاني علامات الوقف</string>
     <string name="edition_madani">مصحف المدينة</string>
     <string name="edition_madani_body">٦٠٤ صفحات، بعلامات الوقف والأرباع والسجدات</string>
-    <string name="edition_shamarly">صفحات الشمرلي (تجريبي)</string>
-    <string name="edition_shamarly_body">٥٢١ صفحة بأسطر مصحف الشمرلي، بخط التطبيق. مواضع الأسطر قيد المراجعة على المطبوع، وبلا علامات وقف</string>
+    <string name="edition_shamarly">صفحات الشمرلي</string>
+    <string name="edition_shamarly_body">٥٢١ صفحة بأسطر مصحف الشمرلي، بخط التطبيق، وبلا علامات وقف</string>
     <string name="edition_flow_body">نص بلا أسطر ثابتة، ويمكنك تكبير خطه</string>
     <string name="waqf_legend_title">علامات الوقف</string>
     <string name="waqf_lazim">علامة الوقف اللازم</string>
@@ -666,7 +668,7 @@
     <string name="today_continue_title">استكمل القراءة</string>
     <string name="today_continue_start">لم تضع علامة وقوف بعد. افتح المصحف وابدأ من حيث تريد.</string>
     <string name="today_continue_open">افتح الصفحة %1$s</string>
-    <string name="today_juz">الجزء %1$s — صفحة %2$s من ٦٠٤</string>
+    <string name="today_juz">الجزء %1$s — صفحة %2$s من %3$s</string>
     <string name="today_prayers_title">صلوات اليوم</string>
     <string name="today_prayers_count">%1$s من ٥</string>
     <string name="today_points">نقطة</string>
@@ -680,6 +682,8 @@
     <string name="nav_adhkar">الأذكار</string>
     <string name="nav_more">المزيد</string>
     <string name="hub_quran_title">القرآن الكريم</string>
+    <string name="hub_quran_subtitle_shamarly">المصحف بصفحات الشمرلي</string>
+    <string name="qtile_mushaf_body_shamarly">٥٢١ صفحة بأسطر الشمرلي، ومعها التفسير</string>
     <string name="hub_quran_subtitle">المصحف بصفحاته ٦٠٤ — طبعة المدينة</string>
     <string name="hub_more_title">المزيد</string>
     <string name="hub_more_subtitle">الحساب والإعدادات والتقويم</string>
@@ -779,7 +783,7 @@
     <string name="occasion_this_month">طوال الشهر</string>
     <string name="occasion_passed">مضت</string>
     <string name="settings_hub_title">حسابي والإعدادات</string>
-    <string name="settings_hub_body_guest">الحساب، والإشعارات، والصلاة، والمظهر</string>
+    <string name="settings_hub_body_guest">الحساب، والإشعارات، والصلاة، والمصحف</string>
     <string name="push_status_title">إعلانات الإدارة</string>
     <string name="push_status_ok">الجهاز مشترك ويستقبل الإعلانات.</string>
     <string name="push_status_fail">لم يكتمل الاشتراك: %1$s</string>

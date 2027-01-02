@@ -91,8 +91,13 @@ import kotlin.time.Instant
 
 @Composable
 internal fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: Int, onOpenMushaf: () -> Unit, onOpenKhatma: () -> Unit) {
-    val page = remember(tick) {
-        (platform.readPref(PREF_BOOKMARK_PAGE) ?: platform.readPref(PREF_LAST_PAGE))?.toIntOrNull()?.takeIf { it in 1..604 }
+    val book = readerBook(platform, tick)
+    // الصفحة في مصحف القارئ: المحفوظ صفحة المدينة، ومعها صفحة الشمرلي بالضبط إن قرأ فيه.
+    val page = remember(tick, book) {
+        val marked = platform.readPref(PREF_BOOKMARK_PAGE)
+        (marked ?: platform.readPref(PREF_LAST_PAGE))?.toIntOrNull()?.takeIf { it in 1..604 }?.let {
+            if (book is MushafBook.Shamarly) ExactPage(platform, if (marked != null) PREF_SHAMARLY_BOOKMARK else PREF_SHAMARLY_PAGE).read(it, book) else it
+        }
     }
     val khatma = remember(tick, date) { khatmaToday(platform) }
     val names = stringArrayResource(Res.array.surah_names)
@@ -107,7 +112,7 @@ internal fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: In
             },
         )
         if (page != null) {
-            val first = remember(page) { QuranIndex.pageRange(page).first }
+            val first = remember(page, book) { book.first(page) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(width = 56.dp, height = 72.dp).clip(RoundedCornerShape(10.dp))
@@ -115,19 +120,19 @@ internal fun ContinueReading(platform: MahyayPlatform, date: LocalDate, tick: In
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(arabicDigits(page), fontFamily = FontFamily(Font(Res.font.amiri_quran)), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(arabicDigits(book.label(page)), fontFamily = FontFamily(Font(Res.font.amiri_quran)), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(names.getOrElse(first.surah - 1) { "" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        stringResource(Res.string.today_juz, ar(QuranIndex.juz(first)), ar(page)),
+                        stringResource(Res.string.today_juz, ar(QuranIndex.juz(first)), ar(book.label(page)), ar(book.label(book.count))),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    ProgressBar(page / 604f)
+                    ProgressBar(page / book.count.toFloat())
                 }
             }
-            Button(onClick = onOpenMushaf) { Text(stringResource(Res.string.today_continue_open, ar(page))) }
+            Button(onClick = onOpenMushaf) { Text(stringResource(Res.string.today_continue_open, ar(book.label(page)))) }
         } else {
             Text(stringResource(Res.string.today_continue_start), style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
