@@ -154,15 +154,14 @@ class WebAccount(private val zone: () -> TimeZone) : AccountService {
     override suspend fun recordQuranPages(date: LocalDate, pages: List<Int>, hijriMonthKey: String) = guarded {
         val key = date.toString()
         val existing = fresh().dayList("dailyQuran", key).mapNotNull { (it as? JsonPrimitive)?.intOrNull }.toSet()
-        val new = pages.filter { it in 1..604 && it !in existing }.distinct()
+        val new = pages.filter { com.mahyay.core.domain.khatma.MushafPages.valid(it) && it !in existing }.distinct()
         if (new.isEmpty()) return@guarded
         update(me(), points(Points.QURAN_PAGE * new.size, hijriMonthKey) + mapOf(
             "dailyQuran.$key" to union(new),
             "dailyRewards.$key" to union(new.map { "quran_page_$it" }),
-            "stats.lastQuranPage" to new.last(),
             "stats.quranPagesRead" to inc(new.size),
             "stats.lastActivityDate" to NOW,
-        ) + new.associate { "dailyRewardPoints.$key.quran_page_$it" to Points.QURAN_PAGE })
+        ) + new.lastOrNull { it <= com.mahyay.core.domain.khatma.MushafPages.MADANI }?.let { mapOf("stats.lastQuranPage" to it) }.orEmpty() + new.associate { "dailyRewardPoints.$key.quran_page_$it" to Points.QURAN_PAGE })
         updateStreak()
     }
 

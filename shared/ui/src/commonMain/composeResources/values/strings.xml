@@ -491,7 +491,6 @@
     <string name="khatma_progress">قرأت %1$d من %2$d صفحة</string>
     <string name="khatma_day_of">اليوم %1$d من %2$d</string>
     <string name="khatma_not_started">تبدأ الخطة %1$s</string>
-    <string name="khatma_madani_note">أرقام الورد بصفحات مصحف المدينة (٦٠٤). وزر القراءة يفتح الموضع نفسه في مصحف الشمرلي.</string>
     <string name="khatma_today_range">ورد اليوم: من صفحة %1$d إلى صفحة %2$d (%3$d صفحة)</string>
     <string name="khatma_split_title">مقسّماً على الصلوات</string>
     <string name="khatma_split_row">بعد %1$s: %2$d–%3$d</string>
@@ -588,6 +587,7 @@
     <string name="mushaf_mode_flow">نص متصل</string>
     <string name="mushaf_edition">المصحف</string>
     <string name="mushaf_edition_title">المصحف الذي تقرأ فيه</string>
+    <string name="mushaf_edition_note">ورد القراءة والحفظ وأرقام الصفحات كلها تتبع المصحف الذي تختاره. وإن بدّلته أكملت من الموضع نفسه.</string>
     <string name="more_mushaf_body">مصحف المدينة أو الشمرلي، ومعاني علامات الوقف</string>
     <string name="edition_madani">مصحف المدينة</string>
     <string name="edition_madani_body">٦٠٤ صفحات، بعلامات الوقف والأرباع والسجدات</string>

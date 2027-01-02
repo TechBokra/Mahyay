@@ -154,7 +154,7 @@ object DailyReminders {
                         val t = Khatma.today(state, today)
                         if (!t.finished && t.leftToday > 0) {
                             val first = t.pages.drop(t.readToday).firstOrNull() ?: t.pages.firstOrNull()
-                            notify(context, 1312, context.getString(R.string.khatma_remind_title), context.resources.getQuantityString(R.plurals.khatma_remind_body, t.leftToday, t.leftToday, first ?: 1), "khatma")
+                            notify(context, 1312, context.getString(R.string.khatma_remind_title), context.resources.getQuantityString(R.plurals.khatma_remind_body, t.leftToday, t.leftToday, state.label(first ?: 1)), "khatma")
                         }
                     }
                 }

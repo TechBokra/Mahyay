@@ -29,18 +29,26 @@ class ShamarlyLayoutTest {
         assertEquals(2, layout.pageOf(AyahRef(2, 1)))
         // 5:100 تبدأ في آخر السطر الأول من الصفحة 101.
         assertEquals(101, layout.pageOf(AyahRef(5, 100)))
-        for (ref in ayahs) {
-            val a = layout.pageOf(ref)
-            val b = layout.pageOfEnd(ref)
-            assertTrue("$ref $a $b", a <= b && layout.first(a) <= ref && layout.last(b) >= ref && b - a <= 1)
-        }
-        assertEquals(521, layout.pageOfEnd(AyahRef(114, 6)))
+        for (ref in ayahs) layout.pageOf(ref).let { assertTrue("$ref $it", layout.first(it) <= ref && layout.last(it) >= ref) }
     }
 
-    /** من يقرأ الشمرلي كله تُحسب له صفحات الورد الـ604 كلها. */
-    @Test fun everyMadaniPageEndsOnOnePage() {
-        val done = (1..604).groupBy { layout.pageOfEnd(QuranIndex.pageRange(it).last) }
-        assertEquals((1..604).toList(), (1..521).flatMap { done[it].orEmpty() })
+    @Test fun readPagesMoveBetweenMushafs() {
+        val madani = MadaniLayout.parse(dir.resolve("madani-lines.tsv").readText())
+        fun there(x: Int) = madani.convertRead(x, layout, text)
+        fun back(x: Int) = layout.convertRead(x, madani, text)
+        assertEquals(listOf(0, 521, 1042), listOf(0, 604, 1208).map(::there))
+        assertEquals(listOf(0, 604, 1208), listOf(0, 521, 1042).map(::back))
+        val all = (0..604).map(::there)
+        assertEquals(all.sorted(), all)
+        assertEquals(520, there(603))
+        // التبديل ذهاباً وإياباً: لا يبعد الموضع أكثر من صفحة، ولا ينزلق مع التكرار.
+        for (x in 0..604) {
+            val once = back(there(x))
+            assertTrue("$x $once", once - x in -1..1)
+            var y = x
+            repeat(10) { y = back(there(y)) }
+            assertTrue("$x $y", y - x in -1..1)
+        }
     }
 
     @Test fun marksSitOnTheText() {

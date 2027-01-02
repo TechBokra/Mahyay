@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import com.mahyay.shared.ui.res.edition_madani_body
 import com.mahyay.shared.ui.res.edition_shamarly
 import com.mahyay.shared.ui.res.edition_shamarly_body
 import com.mahyay.shared.ui.res.mushaf_edition
+import com.mahyay.shared.ui.res.mushaf_edition_note
 import com.mahyay.shared.ui.res.mushaf_edition_title
 import com.mahyay.shared.ui.res.mushaf_mode_flow
 import com.mahyay.shared.ui.res.waqf_jaiz
@@ -48,6 +50,7 @@ import com.mahyay.shared.ui.res.waqf_legend_title
 import com.mahyay.shared.ui.res.waqf_muanaqa
 import com.mahyay.shared.ui.res.waqf_qila
 import com.mahyay.shared.ui.res.waqf_sila
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
 
 /** إعدادات المصحف: المصحف الذي تقرأ فيه دائماً، ومعاني علامات الوقف. */
@@ -55,6 +58,7 @@ import org.jetbrains.compose.resources.Font
 @Composable
 fun MushafSettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var edition by remember { mutableStateOf(loadEdition(platform)) }
+    val scope = rememberCoroutineScope()
     val font = FontFamily(Font(Res.font.digital_khatt_v1))
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -69,7 +73,7 @@ fun MushafSettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier:
                         Triple(MushafEdition.FLOW, Res.string.mushaf_mode_flow, Res.string.edition_flow_body),
                     ).forEach { (e, title, body) ->
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(e == edition, role = Role.RadioButton) { edition = e; saveEdition(platform, e) }.padding(horizontal = 6.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(e == edition, role = Role.RadioButton) { edition = e; saveEdition(platform, e); scope.launch { alignKhatma(platform) } }.padding(horizontal = 6.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioButton(selected = e == edition, onClick = null, modifier = Modifier.padding(end = 12.dp))
@@ -79,6 +83,7 @@ fun MushafSettingsScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier:
                             }
                         }
                     }
+                    Text(stringResource(Res.string.mushaf_edition_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
                 }
                 MoreSection(stringResource(Res.string.waqf_legend_title)) {
                     listOf(

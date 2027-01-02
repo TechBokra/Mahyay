@@ -48,7 +48,7 @@ data class UserProfile(
                 maxStreak = stats.int("maxStreak"),
                 quranPagesRead = stats.int("quranPagesRead"),
                 lastQuranPage = stats.int("lastQuranPage", 1),
-                dailyQuran = doc.byDate("dailyQuran") { v -> (v as? JsonArray)?.mapNotNull { it.asInt() }?.filter { it in 1..604 } },
+                dailyQuran = doc.byDate("dailyQuran") { v -> (v as? JsonArray)?.mapNotNull { it.asInt() }?.filter { com.mahyay.core.domain.khatma.MushafPages.valid(it) } },
                 dailyPrayers = doc.byDate("dailyPrayers") { v ->
                     (v as? JsonObject)?.mapNotNull { (prayer, entry) ->
                         ((entry as? JsonObject)?.text("status"))?.let { prayer to it }
