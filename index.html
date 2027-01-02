@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <title>مَحيّاي: مواقيت الصلاة والقرآن والأذكار</title>
+    <meta name="description" content="مواقيت الصلاة والقبلة، والمصحف مع التفسير، والأذكار بمصادرها، ومتابعة عباداتك. مجاني وبلا إعلانات.">
+    <meta property="og:title" content="مَحيّاي">
+    <meta property="og:description" content="مواقيت الصلاة والقرآن والأذكار، في مكان واحد وبلا إعلانات.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:image" content="https://mahyay.tech-bokra.com/icon-512.png">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#0B4F38">
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #F5F8F5; }
+        #composeApp { width: 100%; height: 100%; }
+        /* شاشة التحميل: بلا نص حتى لا تختلط بواجهة التطبيق. */
+        #splash { position: fixed; inset: 0; background: #F5F8F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; pointer-events: none; transition: opacity .3s; }
+        #splash img { width: 128px; height: 128px; border-radius: 28px; background: #fff; }
+        #splash i { width: 120px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #0B4F38 40%, #D9A441 60%, #0B4F38 100%); background-size: 240px 4px; animation: slide 1.2s linear infinite; }
+        @keyframes slide { to { background-position: -240px 0; } }
+        @media (prefers-reduced-motion: reduce) { #splash i { animation: none; } }
+      a[href^="mailto:"]{white-space:nowrap;unicode-bidi:isolate;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+<div id="composeApp"></div>
+<div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""><i></i></div>
+<noscript>يحتاج مَحيّاي إلى تفعيل JavaScript في المتصفح.</noscript>
+<script src="boot.js"></script>
+<script src="config.js"></script>
+<script src="boot-account.js"></script>
+<script type="application/javascript" src="mahyay.js"></script>
+</body>
+</html>
