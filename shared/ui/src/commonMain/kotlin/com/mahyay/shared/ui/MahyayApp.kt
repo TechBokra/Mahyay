@@ -143,6 +143,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                 "hifz" -> HifzScreen(platform, onBack = ::back)
                 "khatma" -> KhatmaScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
                 "settings" -> SettingsScreen(platform, onBack = ::back, onOpenAccount = { openFrom("account") }, onOpenPrayerSettings = { openFrom("prayer-settings") })
+                "mushaf-settings" -> MushafSettingsScreen(platform, onBack = ::back)
                 "prayer-settings" -> PrayerSettingsScreen(platform, onBack = ::back)
                 "qada" -> QadaScreen(platform, onBack = ::back)
                 "quran-search" -> QuranSearchScreen(platform, onBack = ::back, onOpenMushaf = { openFrom("mushaf") })
@@ -152,6 +153,7 @@ fun MahyayApp(platform: MahyayPlatform) {
                     onOpenNotifications = { openFrom("notifications") },
                     onOpenPrayerSettings = { openFrom("prayer-settings") },
                     onOpenReminders = { openFrom("settings") },
+                    onOpenMushafSettings = { openFrom("mushaf-settings") },
                 )
                 "account" -> AccountScreen(platform, onBack = ::back)
                 "palm" -> PalmScreen(platform, onBack = ::back, onOpenGoals = { open("goals") }, onOpenPrayer = { selectTab(Tab.PRAYER.route) }, onOpenAccount = { openFrom("account") })

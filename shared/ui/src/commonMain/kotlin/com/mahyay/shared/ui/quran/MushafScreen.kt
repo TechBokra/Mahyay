@@ -68,7 +68,6 @@ import com.mahyay.shared.ui.res.ayah_bar_tafsir
 import com.mahyay.shared.ui.res.ayah_bar_ref
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.digital_khatt_v1
-import com.mahyay.shared.ui.res.mushaf_edition
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.ayah_listen
 import com.mahyay.shared.ui.res.ic_play
@@ -93,6 +92,7 @@ import com.mahyay.shared.ui.res.mushaf_next_page
 import com.mahyay.shared.ui.res.mushaf_source
 import com.mahyay.shared.ui.res.mushaf_title
 import com.mahyay.shared.ui.res.surah_names
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -126,12 +126,12 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     val text = QuranData.text.loaded()
     val madani = QuranData.madani.loaded()
     val allMarks = QuranData.marks.loaded()
-    var edition by remember { mutableStateOf(loadEdition(platform)) }
+    // يُختار من الإعدادات، فهو ثابت ما دامت الشاشة مفتوحة.
+    val edition = remember { loadEdition(platform) }
     val shamarly = if (edition == MushafEdition.SHAMARLY) QuranData.shamarly.loaded() else null
     // null حتى تُحمَّل أسطر الشمرلي.
     val book: MushafBook? = remember(edition, shamarly) { if (edition == MushafEdition.SHAMARLY) shamarly?.let { MushafBook.Shamarly(it) } else MushafBook.Madani }
     val signs = remember(edition, allMarks) { if (edition == MushafEdition.SHAMARLY) allMarks?.shamarly() else allMarks }
-    var showEditions by remember { mutableStateOf(false) }
     val dkFont = FontFamily(Font(Res.font.digital_khatt_v1))
     val saved = remember { platform.readPref(PREF_LAST_PAGE)?.toIntOrNull()?.coerceIn(1, 604) ?: 1 }
     // فتح مباشر من فهرس تبويب القرآن: يذهب إلى الصفحة المطلوبة بلا عرض الفهرس.
@@ -168,15 +168,13 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
             ?.split(':')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { AyahRef(it[0], it[1]) }.takeIf { edition == MushafEdition.SHAMARLY })
     }
     var pending by remember { mutableStateOf(if (edition == MushafEdition.SHAMARLY) saved else null) }
-    // أين وصلنا بعد تبديل الطبعة، ومن أي صفحة مدينة: التبديل ذهاباً وإياباً بلا تقليب يعيد الصفحة نفسها.
-    var landed by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     LaunchedEffect(book, pending) {
         val b = book ?: return@LaunchedEffect
         val to = pending ?: return@LaunchedEffect
         val page = (target?.let(b::pageOf) ?: if (b is MushafBook.Shamarly) exactPage.read(to, b) else b.fromMadani(to)) - 1
         // لا scrollToPage: تنتظر رسم الصفحات، وهي لا تُرسم حتى نصل.
         pager.requestScrollToPage(page)
-        landed = page to to
+        if (target != null) exactPage.write(to, page + 1)
         target = null
         pending = null
     }
@@ -205,7 +203,8 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     LaunchedEffect(pager, book, ready) {
         val b = book
         if (!ready || b == null) return@LaunchedEffect
-        snapshotFlow { pager.currentPage }.collect {
+        // أول صفحة في الشمرلي هي المحفوظة نفسها: حفظها من جديد يعيد موضع مصحف المدينة صفحة للوراء.
+        snapshotFlow { pager.currentPage }.drop(if (b is MushafBook.Shamarly) 1 else 0).collect {
             val page = (it + 1).coerceAtMost(b.count)
             platform.writePref(PREF_LAST_PAGE, b.toMadani(page).toString())
             if (b is MushafBook.Shamarly) exactPage.write(b.toMadani(page), page)
@@ -246,7 +245,6 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                         TextButton(onClick = { setBookmark(if (bookmarkHere == here) null else here) }) {
                             Text(stringResource(if (bookmarkHere == here) Res.string.mushaf_bookmark_remove else Res.string.mushaf_bookmark_set))
                         }
-                        TextButton(onClick = { showEditions = true }) { Text(stringResource(Res.string.mushaf_edition)) }
                     }
                 },
             )
@@ -354,20 +352,6 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
             onClose = { infoSurah = null },
         )
     }
-
-    if (showEditions) EditionDialog(
-        edition = edition,
-        font = dkFont,
-        onPick = { next ->
-            if (next != edition) {
-                pending = landed?.takeIf { it.first == pager.currentPage }?.second ?: book?.toMadani(pager.currentPage + 1) ?: saved
-                if (next == MushafEdition.SHAMARLY && edition != next) exactPage.write(null, null)
-                edition = next
-                saveEdition(platform, next)
-            }
-        },
-        onClose = { showEditions = false },
-    )
 
     if (showNotice) {
         val notice = text?.notice.orEmpty()
