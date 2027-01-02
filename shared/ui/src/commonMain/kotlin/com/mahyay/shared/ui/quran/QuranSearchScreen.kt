@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mahyay.core.content.AyahRef
-import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranSearch
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.quran_search_hint
@@ -64,9 +63,9 @@ fun QuranSearchScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf
         val q = QuranSearch.normalize(settled).trim()
         if (q.length < 2) emptyList() else names.withIndex().filter { QuranSearch.normalize(it.value).contains(q) }.map { it.index + 1 }
     }
-    fun openPage(page: Int) {
-        platform.writePref(PREF_LAST_PAGE, page.toString())
-        platform.writePref(PREF_MUSHAF_DIRECT, "1")
+    val book = readerBook(platform)
+    fun openAt(ref: AyahRef) {
+        openMushafAt(platform, ref)
         onOpenMushaf()
     }
 
@@ -88,7 +87,7 @@ fun QuranSearchScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf
             if (surahHits.isNotEmpty()) {
                 item { Text(stringResource(Res.string.quran_search_surahs), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = w) }
                 items(surahHits) { s ->
-                    Card(onClick = { openPage(QuranIndex.page(AyahRef(s, 1))) }, modifier = w) {
+                    Card(onClick = { openAt(AyahRef(s, 1)) }, modifier = w) {
                         Text(names[s - 1], style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(14.dp))
                     }
                 }
@@ -102,8 +101,8 @@ fun QuranSearchScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf
                     )
                 }
                 items(r.refs) { ref ->
-                    val page = remember(ref) { QuranIndex.page(ref) }
-                    Card(modifier = w.clickable { openPage(page) }) {
+                    val page = remember(ref, book) { book.label(book.pageOf(ref)) }
+                    Card(modifier = w.clickable { openAt(ref) }) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 names.getOrElse(ref.surah - 1) { "" } + " — " + arabicDigits(ref.ayah) + " — " + stringResource(Res.string.mushaf_page_word) + " " + arabicDigits(page),

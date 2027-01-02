@@ -114,9 +114,10 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
     val names = org.jetbrains.compose.resources.stringArrayResource(Res.array.surah_names)
     var juzTab by rememberSaveable { mutableIntStateOf(0) }
     val bookmark = remember(tick) { platform.readPref(PREF_BOOKMARK_PAGE)?.toIntOrNull()?.takeIf { it in 1..604 } }
-    fun openAt(page: Int) {
-        platform.writePref(PREF_LAST_PAGE, page.toString())
-        platform.writePref(PREF_MUSHAF_DIRECT, "1")
+    val book = readerBook(platform, tick)
+    val bookmarkLabel = remember(bookmark, book) { bookmark?.let { m -> book.label(if (book is MushafBook.Shamarly) ExactPage(platform, PREF_SHAMARLY_BOOKMARK).read(m, book) else m) } }
+    fun openAt(ref: com.mahyay.core.content.AyahRef) {
+        openMushafAt(platform, ref)
         onOpenMushaf()
     }
     androidx.compose.foundation.lazy.LazyColumn(
@@ -176,15 +177,14 @@ fun QuranHub(platform: MahyayPlatform, onOpenMushaf: () -> Unit, onOpenListen: (
         }
         if (juzTab == 0) {
             items((1..com.mahyay.core.content.QuranIndex.surahCount).toList(), key = { "s$it" }) { s ->
-                val page = com.mahyay.core.content.QuranIndex.page(com.mahyay.core.content.AyahRef(s, 1))
+                val ref = com.mahyay.core.content.AyahRef(s, 1)
                 val marked = bookmark != null && com.mahyay.core.content.QuranIndex.pageRange(bookmark).let { r -> s in r.first.surah..r.last.surah }
-                IndexLine(w, ar(s), names.getOrElse(s - 1) { "" }, page, if (marked) bookmark else null) { openAt(page) }
+                IndexLine(w, ar(s), names.getOrElse(s - 1) { "" }, book.label(book.pageOf(ref)), if (marked) bookmarkLabel else null) { openAt(ref) }
             }
         } else {
             items((1..30).toList(), key = { "j$it" }) { j ->
-                val page = juzStartPage(j)
                 val marked = bookmark != null && (1..30).last { juzStartPage(it) <= bookmark } == j
-                IndexLine(w, ar(j), stringResource(Res.string.mushaf_juz, j), page, if (marked) bookmark else null) { openAt(page) }
+                IndexLine(w, ar(j), stringResource(Res.string.mushaf_juz, j), book.label(book.juzPage(j)), if (marked) bookmarkLabel else null) { openAt(com.mahyay.core.content.QuranIndex.juzStart(j)) }
             }
         }
     }

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mahyay.core.content.AyahRef
 import com.mahyay.core.content.AyahMarks
+import com.mahyay.core.content.MushafMarks
 import com.mahyay.core.content.QuranIndex
 import com.mahyay.core.content.QuranText
 import com.mahyay.shared.ui.res.surah_info_title
@@ -67,8 +68,7 @@ import com.mahyay.shared.ui.res.ayah_bar_tafsir
 import com.mahyay.shared.ui.res.ayah_bar_ref
 import com.mahyay.shared.ui.res.amiri_quran
 import com.mahyay.shared.ui.res.digital_khatt_v1
-import com.mahyay.shared.ui.res.mushaf_mode_flow
-import com.mahyay.shared.ui.res.mushaf_mode_madani
+import com.mahyay.shared.ui.res.mushaf_edition
 import com.mahyay.shared.ui.res.back
 import com.mahyay.shared.ui.res.ayah_listen
 import com.mahyay.shared.ui.res.ic_play
@@ -101,9 +101,6 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
 
-/** عرض المصحف: صفحات المصحف المدني بأسطرها (افتراضي) أو النص المتصل. */
-private const val PREF_MADANI = "mushaf.madani"
-
 internal const val PREF_MUSHAF_DIRECT = "mushaf.direct"
 
 private const val PREF_SIZE = "mushaf.size"
@@ -128,7 +125,13 @@ internal fun ayahMarker(n: Int): String {
 fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val text = QuranData.text.loaded()
     val madani = QuranData.madani.loaded()
-    var madaniMode by rememberSaveable { mutableStateOf(platform.readPref(PREF_MADANI) != "0") }
+    val allMarks = QuranData.marks.loaded()
+    var edition by remember { mutableStateOf(loadEdition(platform)) }
+    val shamarly = if (edition == MushafEdition.SHAMARLY) QuranData.shamarly.loaded() else null
+    // null حتى تُحمَّل أسطر الشمرلي.
+    val book: MushafBook? = remember(edition, shamarly) { if (edition == MushafEdition.SHAMARLY) shamarly?.let { MushafBook.Shamarly(it) } else MushafBook.Madani }
+    val signs = remember(edition, allMarks) { if (edition == MushafEdition.SHAMARLY) allMarks?.shamarly() else allMarks }
+    var showEditions by remember { mutableStateOf(false) }
     val dkFont = FontFamily(Font(Res.font.digital_khatt_v1))
     val saved = remember { platform.readPref(PREF_LAST_PAGE)?.toIntOrNull()?.coerceIn(1, 604) ?: 1 }
     // فتح مباشر من فهرس تبويب القرآن: يذهب إلى الصفحة المطلوبة بلا عرض الفهرس.
@@ -156,36 +159,68 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
         marks = next
         platform.writePref(PREF_MARKS, AyahMarks.encode(next))
     }
-    val pager = rememberPagerState(initialPage = saved - 1) { QuranIndex.pageCount }
+    val pager = rememberPagerState(initialPage = saved - 1) { book?.count ?: QuranIndex.pageCount }
+    val exactPage = remember { ExactPage(platform, PREF_SHAMARLY_PAGE) }
+    val exactBookmark = remember { ExactPage(platform, PREF_SHAMARLY_BOOKMARK) }
+    // صفحة المدينة التي ننتقل إليها حين تجهز الطبعة؛ وحتى ذلك لا يُحفظ موضع.
+    var target by remember {
+        mutableStateOf(platform.readPref(PREF_TARGET)?.takeIf { it.isNotEmpty() }?.also { platform.writePref(PREF_TARGET, "") }
+            ?.split(':')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { AyahRef(it[0], it[1]) }.takeIf { edition == MushafEdition.SHAMARLY })
+    }
+    var pending by remember { mutableStateOf(if (edition == MushafEdition.SHAMARLY) saved else null) }
+    // أين وصلنا بعد تبديل الطبعة، ومن أي صفحة مدينة: التبديل ذهاباً وإياباً بلا تقليب يعيد الصفحة نفسها.
+    var landed by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(book, pending) {
+        val b = book ?: return@LaunchedEffect
+        val to = pending ?: return@LaunchedEffect
+        val page = (target?.let(b::pageOf) ?: if (b is MushafBook.Shamarly) exactPage.read(to, b) else b.fromMadani(to)) - 1
+        // لا scrollToPage: تنتظر رسم الصفحات، وهي لا تُرسم حتى نصل.
+        pager.requestScrollToPage(page)
+        landed = page to to
+        target = null
+        pending = null
+    }
+    val ready = book != null && pending == null
     LaunchedEffect(pager) {
         pager.interactionSource.interactions.collect { if (it is androidx.compose.foundation.interaction.DragInteraction.Start) follow = false }
     }
-    LaunchedEffect(playing?.ref, follow) {
-        val target = playing?.ref?.let { QuranIndex.page(it) - 1 } ?: return@LaunchedEffect
+    LaunchedEffect(playing?.ref, follow, ready) {
+        if (!ready) return@LaunchedEffect
+        val target = playing?.ref?.let { book!!.pageOf(it) - 1 } ?: return@LaunchedEffect
         if (follow && !showIndex && target != pager.currentPage) pager.animateScrollToPage(target)
     }
     var bookmark by remember { mutableStateOf(platform.readPref(PREF_BOOKMARK_PAGE)?.toIntOrNull()?.takeIf { it in 1..604 }) }
+    /** [page] بصفحات الطبعة المعروضة. */
     fun setBookmark(page: Int?) {
-        bookmark = page
-        platform.writePref(PREF_BOOKMARK_PAGE, page?.toString() ?: "")
+        val b = book ?: return
+        bookmark = page?.let { b.toMadani(it) }
+        platform.writePref(PREF_BOOKMARK_PAGE, bookmark?.toString() ?: "")
+        exactBookmark.write(bookmark, page.takeIf { b is MushafBook.Shamarly })
     }
+    val bookmarkHere = remember(bookmark, book) { bookmark?.let { m -> book?.let { b -> if (b is MushafBook.Shamarly) exactBookmark.read(m, b) else m } } }
     val scope = rememberCoroutineScope()
     val names = stringArrayResource(Res.array.surah_names)
     val quranFont = FontFamily(Font(Res.font.amiri_quran))
 
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.collect { platform.writePref(PREF_LAST_PAGE, (it + 1).toString()) }
+    LaunchedEffect(pager, book, ready) {
+        val b = book
+        if (!ready || b == null) return@LaunchedEffect
+        snapshotFlow { pager.currentPage }.collect {
+            val page = (it + 1).coerceAtMost(b.count)
+            platform.writePref(PREF_LAST_PAGE, b.toMadani(page).toString())
+            if (b is MushafBook.Shamarly) exactPage.write(b.toMadani(page), page)
+        }
     }
 
     // الصفحة التي تبقى مفتوحة نصف دقيقة تُحسب مقروءة: في سجل اليوم وورد الخطة وهدف القراءة والحساب.
     var readToday by remember { mutableIntStateOf(quranPagesToday(platform, khatmaDate(platform)).size) }
-    val reading = !showIndex && text != null
-    LaunchedEffect(pager.settledPage, reading) {
+    val reading = !showIndex && text != null && ready
+    LaunchedEffect(pager.settledPage, reading, book) {
         if (!reading) return@LaunchedEffect
-        val page = pager.settledPage + 1
+        val done = book!!.completes(pager.settledPage + 1)
         delay(READ_PAGE_MS)
         // التسجيل لا يُقطع إن قلّب القارئ الصفحة أثناءه.
-        scope.launch { readToday = recordMushafPage(platform, khatmaDate(platform), page) }
+        scope.launch { done.forEach { readToday = recordMushafPage(platform, khatmaDate(platform), it) } }
     }
 
     Scaffold(
@@ -195,7 +230,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 title = {
                     Text(
                         if (showIndex) stringResource(Res.string.mushaf_title)
-                        else stringResource(Res.string.mushaf_page_word) + " " + arabicDigits(pager.currentPage + 1),
+                        else stringResource(Res.string.mushaf_page_word) + " " + arabicDigits(book?.label(pager.currentPage + 1) ?: (pager.currentPage + 1)),
                         style = if (showIndex) androidx.compose.material3.LocalTextStyle.current else MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                     )
@@ -208,13 +243,10 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 actions = {
                     if (!showIndex) {
                         val here = pager.currentPage + 1
-                        TextButton(onClick = { setBookmark(if (bookmark == here) null else here) }) {
-                            Text(stringResource(if (bookmark == here) Res.string.mushaf_bookmark_remove else Res.string.mushaf_bookmark_set))
+                        TextButton(onClick = { setBookmark(if (bookmarkHere == here) null else here) }) {
+                            Text(stringResource(if (bookmarkHere == here) Res.string.mushaf_bookmark_remove else Res.string.mushaf_bookmark_set))
                         }
-                        TextButton(onClick = {
-                            madaniMode = !madaniMode
-                            platform.writePref(PREF_MADANI, if (madaniMode) "1" else "0")
-                        }) { Text(stringResource(if (madaniMode) Res.string.mushaf_mode_flow else Res.string.mushaf_mode_madani)) }
+                        TextButton(onClick = { showEditions = true }) { Text(stringResource(Res.string.mushaf_edition)) }
                     }
                 },
             )
@@ -223,14 +255,15 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
         val loaded = text
         Column(Modifier.fillMaxSize().padding(padding)) {
             when {
-                loaded == null -> Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                loaded == null || book == null || !ready -> Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.padding(end = 12.dp))
                     Text(stringResource(Res.string.mushaf_loading))
                 }
                 showIndex -> MushafIndex(
                     names = names,
                     resumePage = pager.currentPage + 1,
-                    bookmark = bookmark,
+                    bookmark = bookmarkHere,
+                    book = book,
                     sizeIndex = sizeIndex,
                     onSize = { sizeIndex = it; platform.writePref(PREF_SIZE, it.toString()) },
                     onOpen = { page -> scope.launch { pager.scrollToPage(page - 1) }; showIndex = false },
@@ -241,7 +274,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                 else -> Column(Modifier.fillMaxSize()) {
                   val focus = remember { androidx.compose.ui.focus.FocusRequester() }
                   LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-                  fun go(delta: Int) = scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, QuranIndex.pageCount - 1)) }
+                  fun go(delta: Int) = scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, book.count - 1)) }
                   // لوحة المفاتيح (الويب): السهم الأيسر للصفحة التالية والأيمن للسابقة، كاتجاه تقليب المصحف.
                   Box(
                       Modifier.weight(1f).fillMaxWidth().focusRequester(focus).focusable().onPreviewKeyEvent { e ->
@@ -256,16 +289,16 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                   val paper = MaterialTheme.colorScheme.background
                   HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
                     Box(Modifier.fillMaxSize().pageTurn(pager, index, paper)) {
-                    val layout = madani
-                    if (madaniMode && layout != null) {
+                    val layout = if (edition == MushafEdition.SHAMARLY) shamarly else madani
+                    if (edition != MushafEdition.FLOW && layout != null) {
                         MadaniPage(
-                            layout, loaded, index + 1, names, dkFont, quranFont, marks.keys, onSurah = { infoSurah = it },
+                            layout, loaded, signs ?: MushafMarks.NONE, index + 1, book.label(index + 1), names, dkFont, quranFont, marks.keys, onSurah = { infoSurah = it },
                             selected = playing?.ref ?: selected,
-                            bookmarked = bookmark == index + 1,
-                            onToggleBookmark = { setBookmark(if (bookmark == index + 1) null else index + 1) },
+                            bookmarked = bookmarkHere == index + 1,
+                            onToggleBookmark = { setBookmark(if (bookmarkHere == index + 1) null else index + 1) },
                         ) { selected = if (selected == it) null else it }
                     } else {
-                        MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }, selected = playing?.ref ?: selected) { selected = if (selected == it) null else it }
+                        MushafPage(loaded, signs ?: MushafMarks.NONE, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }, selected = playing?.ref ?: selected) { selected = if (selected == it) null else it }
                     }
                     }
                 }
@@ -285,7 +318,8 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                   } else if (playing == null) {
                   PageNav(
                       page = pager.currentPage + 1,
-                      bookmarked = bookmark == pager.currentPage + 1,
+                      last = book.count,
+                      bookmarked = bookmarkHere == pager.currentPage + 1,
                       readToday = readToday,
                       onPrev = { go(-1) },
                       onNext = { go(1) },
@@ -314,12 +348,26 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
             onSurah = { infoSurah = it },
             onOpen = {
                 infoSurah = null
-                scope.launch { pager.scrollToPage(QuranIndex.page(AyahRef(s, 1)) - 1) }
+                book?.let { b -> scope.launch { pager.scrollToPage(b.pageOf(AyahRef(s, 1)) - 1) } }
                 showIndex = false
             },
             onClose = { infoSurah = null },
         )
     }
+
+    if (showEditions) EditionDialog(
+        edition = edition,
+        font = dkFont,
+        onPick = { next ->
+            if (next != edition) {
+                pending = landed?.takeIf { it.first == pager.currentPage }?.second ?: book?.toMadani(pager.currentPage + 1) ?: saved
+                if (next == MushafEdition.SHAMARLY && edition != next) exactPage.write(null, null)
+                edition = next
+                saveEdition(platform, next)
+            }
+        },
+        onClose = { showEditions = false },
+    )
 
     if (showNotice) {
         val notice = text?.notice.orEmpty()
@@ -342,6 +390,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
 @Composable
 private fun MushafPage(
     text: QuranText,
+    signs: MushafMarks,
     page: Int,
     names: List<String>,
     font: FontFamily,
@@ -407,9 +456,10 @@ private fun MushafPage(
             val plain = TextLinkStyles(style = SpanStyle(), pressedStyle = SpanStyle(background = pressedBg))
             val markedColor = MaterialTheme.colorScheme.tertiary
             val selectedBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-            val annotated: AnnotatedString = remember(group, markerColor, marked, pressedBg, selected) {
+            val annotated: AnnotatedString = remember(group, markerColor, marked, pressedBg, selected, signs) {
                 buildAnnotatedString {
-                    group.forEach { (ref, ayah) ->
+                    group.forEach { (ref, plainAyah) ->
+                        val ayah = signs.decorate(ref, plainAyah)
                         withLink(LinkAnnotation.Clickable("ayah:${ref.surah}:${ref.ayah}", plain) { onAyah(ref) }) {
                             if (ref == selected) withStyle(SpanStyle(background = selectedBg)) { append(ayah) } else append(ayah)
                             val c = if (ref in marked) markedColor else markerColor
@@ -476,7 +526,7 @@ private fun AyahBar(label: String, marked: Boolean, onListen: () -> Unit, onTafs
 }
 
 @Composable
-private fun PageNav(page: Int, bookmarked: Boolean, readToday: Int, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun PageNav(page: Int, last: Int, bookmarked: Boolean, readToday: Int, onPrev: () -> Unit, onNext: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -492,6 +542,6 @@ private fun PageNav(page: Int, bookmarked: Boolean, readToday: Int, onPrev: () -
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onNext, enabled = page < QuranIndex.pageCount) { Text(stringResource(Res.string.mushaf_next_page)) }
+        TextButton(onClick = onNext, enabled = page < last) { Text(stringResource(Res.string.mushaf_next_page)) }
     }
 }

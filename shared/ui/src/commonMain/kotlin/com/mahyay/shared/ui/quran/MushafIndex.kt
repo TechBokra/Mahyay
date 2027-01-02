@@ -65,6 +65,8 @@ internal fun MushafIndex(
     names: List<String>,
     resumePage: Int,
     bookmark: Int?,
+    /** كل أرقام الصفحات هنا بصفحات الطبعة، والمعروض [MushafBook.label]. */
+    book: MushafBook,
     sizeIndex: Int,
     onSize: (Int) -> Unit,
     onOpen: (Int) -> Unit,
@@ -73,20 +75,20 @@ internal fun MushafIndex(
     onInfo: (Int) -> Unit,
 ) {
     // علامة الوقوف تظهر في الفهرسين معاً: على السور التي في صفحتها، وعلى جزئها.
-    val bookmarkSurahs = remember(bookmark) {
-        bookmark?.let { b -> QuranIndex.pageRange(b).let { r -> (r.first.surah..r.last.surah).toSet() } } ?: emptySet()
+    val bookmarkSurahs = remember(bookmark, book) {
+        bookmark?.let { b -> (book.first(b).surah..book.last(b).surah).toSet() } ?: emptySet()
     }
-    val bookmarkJuz = remember(bookmark) { bookmark?.let { b -> (1..30).last { juzStartPage(it) <= b } } }
+    val bookmarkJuz = remember(bookmark, book) { bookmark?.let { b -> (1..30).last { book.juzPage(it) <= b } } }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pageInput by rememberSaveable { mutableStateOf("") }
     val uri = LocalUriHandler.current
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Button(onClick = { onOpen(resumePage) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Text(stringResource(Res.string.mushaf_resume, resumePage))
+            Text(stringResource(Res.string.mushaf_resume, book.label(resumePage)))
         }
         if (bookmark != null) {
             OutlinedButton(onClick = { onOpen(bookmark) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.mushaf_bookmark_go, bookmark))
+                Text(stringResource(Res.string.mushaf_bookmark_go, book.label(bookmark)))
             }
         }
         Text(
@@ -107,7 +109,7 @@ internal fun MushafIndex(
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { pageInput.toIntOrNull()?.takeIf { it in 1..604 }?.let(onOpen) }) {
+            TextButton(onClick = { pageInput.toIntOrNull()?.let(book::pageOfLabel)?.let(onOpen) }) {
                 Text(stringResource(Res.string.mushaf_go))
             }
         }
@@ -125,17 +127,17 @@ internal fun MushafIndex(
         LazyColumn(Modifier.weight(1f)) {
             if (tab == 0) {
                 items((1..QuranIndex.surahCount).toList(), key = { it }) { s ->
-                    val page = QuranIndex.page(AyahRef(s, 1))
-                    IndexRow(names.getOrElse(s - 1) { "" }, page, number = s, marked = bookmark != null && s in bookmarkSurahs, markPage = bookmark, onInfo = { onInfo(s) }) { onOpen(page) }
+                    val page = book.pageOf(AyahRef(s, 1))
+                    IndexRow(names.getOrElse(s - 1) { "" }, book.label(page), number = s, marked = bookmark != null && s in bookmarkSurahs, markPage = bookmark?.let(book::label), onInfo = { onInfo(s) }) { onOpen(page) }
                 }
             } else if (tab == 2) {
                 if (marks.isEmpty()) item {
                     Text(stringResource(Res.string.marks_empty), modifier = Modifier.padding(vertical = 16.dp))
                 }
                 items(marks.entries.sortedBy { it.key }.toList(), key = { "${it.key.surah}:${it.key.ayah}" }) { (ref, note) ->
-                    val page = QuranIndex.page(ref)
+                    val page = book.pageOf(ref)
                     val label = names.getOrElse(ref.surah - 1) { "" } + " " + ref.ayah + if (note.isNotBlank()) " — " + note.lineSequence().first().take(60) else ""
-                    IndexRow(label, page) { onOpen(page) }
+                    IndexRow(label, book.label(page)) { onOpen(page) }
                 }
                 item {
                     Text(
@@ -147,8 +149,8 @@ internal fun MushafIndex(
                 }
             } else {
                 items((1..30).toList(), key = { it }) { j ->
-                    val page = juzStartPage(j)
-                    IndexRow(stringResource(Res.string.mushaf_juz, j), page, number = j, marked = bookmarkJuz == j, markPage = bookmark) { onOpen(page) }
+                    val page = book.juzPage(j)
+                    IndexRow(stringResource(Res.string.mushaf_juz, j), book.label(page), number = j, marked = bookmarkJuz == j, markPage = bookmark?.let(book::label)) { onOpen(page) }
                 }
             }
             item {

@@ -61,6 +61,11 @@ object QuranIndex {
 
     fun juz(of: AyahRef): Int = locate(of, juzStarts) { it }
 
+    fun juzStart(juz: Int): AyahRef = juzStarts[juz - 1]
+
+    /** رقم الربع (1..240) إن بدأ بهذه الآية، وإلا null. */
+    fun quarterStartingAt(ref: AyahRef): Int? = quarterStarts.binarySearch { it.compareTo(ref) }.takeIf { it >= 0 }?.plus(1)
+
     /** Global quarter number (1..240), four per hizb. */
     fun hizbQuarter(of: AyahRef): Int = locate(of, quarterStarts) { it }
 
