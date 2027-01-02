@@ -361,6 +361,8 @@
     <string name="mushaf_licenses">نص المصحف ومعلومات الصفحات: مشروع تنزيل، CC BY 3.0، منقول حرفياً.
 التفسير وبيانات السور ومقاصدها: مركز تفسير للدراسات القرآنية، CC BY 4.0.
 توزيع الكلمات على أسطر المصحف المدني (طبعة 1421هـ): Quranic Universal Library من Tarteel، CC BY 4.0، والكلمات نص تنزيل.
+علامات الوقف والسجدة والأرباع: مشروع تنزيل، CC BY 3.0.
+توزيع أسطر الشمرلي: Shamarly page layout by Tasmee (tasmee.net), CC BY 4.0 - https://github.com/HamzaFouad/shamarly-layout، بعد تحويل صيغته. النسخة تجريبية، وبلا صور المطبوع.
 الخطان: Amiri Quran، وDigitalKhatt (Amine Anane وTarteel)، SIL Open Font License 1.1.
 المتشابهات والآيات القريبة والموضوعات: Quranic Universal Library، CC BY 4.0. الوجيز للواحدي: ملكية عامة، من QUL.</string>
     <string name="close">إغلاق</string>
@@ -582,8 +584,29 @@
     <string name="goals_cancel">إلغاء</string>
     <string name="goals_minus">ناقص</string>
     <string name="goals_plus">زائد</string>
-    <string name="mushaf_mode_madani">صفحة المصحف</string>
     <string name="mushaf_mode_flow">نص متصل</string>
+    <string name="mushaf_edition">المصحف</string>
+    <string name="mushaf_edition_title">اختر المصحف</string>
+    <string name="edition_madani">مصحف المدينة</string>
+    <string name="edition_madani_body">٦٠٤ صفحات، بعلامات الوقف والأرباع والسجدات</string>
+    <string name="edition_shamarly">صفحات الشمرلي (تجريبي)</string>
+    <string name="edition_shamarly_body">٥٢١ صفحة بأسطر مصحف الشمرلي، بخط التطبيق. مواضع الأسطر قيد المراجعة على المطبوع، وبلا علامات وقف</string>
+    <string name="edition_flow_body">نص بلا أسطر ثابتة، ويمكنك تكبير خطه</string>
+    <string name="waqf_legend_title">علامات الوقف</string>
+    <string name="waqf_lazim">علامة الوقف اللازم</string>
+    <string name="waqf_la">علامة الوقف الممنوع</string>
+    <string name="waqf_jaiz">علامة الوقف الجائز جوازاً مستوي الطرفين</string>
+    <string name="waqf_sila">علامة الوقف الجائز مع كون الوصل أولى</string>
+    <string name="waqf_qila">علامة الوقف الجائز مع كون الوقف أولى</string>
+    <string name="waqf_muanaqa">علامة تعانق الوقف بحيث إذا وُقف على أحد الموضعين لا يصح الوقف على الآخر</string>
+    <string name="waqf_legend_source">المعاني من «معجم المصطلحات القرآنية». ومواضع العلامات من مشروع تنزيل (tanzil.net).</string>
+    <string name="margin_juz">جزء</string>
+    <string name="margin_juz_start">بداية الجزء %1$s</string>
+    <string name="margin_hizb">حزب</string>
+    <string name="margin_quarter">ربع</string>
+    <string name="margin_half">نصف</string>
+    <string name="margin_three_quarters">ثلاثة أرباع</string>
+    <string name="margin_sajda">سجدة</string>
     <string name="tafsir_mukhtasar">المختصر</string>
     <string name="tafsir_wajiz">الوجيز للواحدي</string>
     <string name="tafsir_wajiz_none">لم يعلّق الواحدي على هذه الآية في «الوجيز».</string>

@@ -138,5 +138,15 @@
     "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
     "commercialUse": "Allowed",
     "attribution": "الوجيز لأبي الحسن الواحدي (ت 468هـ)، ملكية عامة حسب QUL، والنص من Quranic Universal Library (https://qul.tarteel.ai). نُزعت وسوم HTML فقط، وأحيطت الألفاظ المقتبسة من الآية بشرطتين كعلامة تنسيق."
+  },
+  {
+    "id": "shamarly-layout",
+    "title": "توزيع كلمات مصحف الشمرلي على الأسطر (521 صفحة، تجريبي)",
+    "publisher": "Tasmee (tasmee.net)",
+    "url": "https://github.com/HamzaFouad/shamarly-layout",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "commercialUse": "Allowed",
+    "attribution": "Shamarly page layout by Tasmee (tasmee.net), CC BY 4.0 - https://github.com/HamzaFouad/shamarly-layout — أرقام كلمات فقط بعد تحويل الصيغة؛ النص المعروض نص Tanzil، وبلا صور المطبوع أو خطه."
   }
 ]

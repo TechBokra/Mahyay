@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mahyay.core.content.MadaniLayout
+import com.mahyay.core.content.MushafMarks
 import com.mahyay.core.content.Mutashabihat
 import com.mahyay.core.content.QuranSearch
 import com.mahyay.core.content.QuranTafsir
@@ -21,6 +22,8 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 /** آخر صفحة مفتوحة في المصحف. */
 internal const val PREF_LAST_PAGE = "mushaf.page"
+/** آية يفتح المصحف صفحتها "سورة:آية"، لمن يعرفها (الفهرس والبحث). تُستهلك عند الفتح. */
+internal const val PREF_TARGET = "mushaf.target"
 /** علامة الوقوف: صفحة يضعها القارئ بنفسه، مستقلة عن آخر صفحة فُتحت. */
 internal const val PREF_BOOKMARK_PAGE = "mushaf.bookmark"
 
@@ -49,6 +52,8 @@ internal class Bundled<T : Any>(private val path: String, private val parse: (St
 internal object QuranData {
     val text = Bundled("quran/quran-uthmani.txt", QuranText::parse)
     val madani = Bundled("quran/madani-lines.tsv", MadaniLayout::parse)
+    val shamarly = Bundled("quran/shamarly-lines.tsv") { MadaniLayout.parse(it, MadaniLayout.SHAMARLY_PAGES) }
+    val marks = Bundled("quran/quran-marks.tsv", MushafMarks::parse)
     val surahInfo = Bundled("quran/surah-info.jsonl", SurahInfo::parse)
     val search = Bundled("quran/quran-simple-clean.txt", QuranSearch::parse)
     val mukhtasar = Bundled("tafsir/mukhtasar-ar.jsonl") { QuranTafsir.parse(it) }
