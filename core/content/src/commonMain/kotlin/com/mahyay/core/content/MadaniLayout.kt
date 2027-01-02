@@ -44,8 +44,30 @@ class MadaniLayout private constructor(private val pages: List<List<Line>>) {
     fun pageOf(ref: AyahRef): Int =
         starts.indexOfLast { s -> AyahRef(s.surah, s.ayah).let { it < ref || (it == ref && s.word == 1) } } + 1
 
-    /** الصفحة التي تنتهي فيها الآية. */
-    fun pageOfEnd(ref: AyahRef): Int = starts.indexOfLast { s -> AyahRef(s.surah, s.ayah) <= ref } + 1
+    /** نهاية كل صفحة بعدد كلمات المصحف من أوله. */
+    private fun ends(text: QuranText): IntArray {
+        val before = HashMap<AyahRef, Int>()
+        var total = 0
+        for (s in 1..QuranIndex.surahCount) for (a in 1..QuranIndex.ayahCount(s)) {
+            val ref = AyahRef(s, a)
+            before[ref] = total
+            total += ayahWords(text, ref).size + 1
+        }
+        return IntArray(pageCount) { p -> starts.getOrNull(p + 1)?.let { before.getValue(AyahRef(it.surah, it.ayah)) + it.word - 1 } ?: total }
+    }
+
+    /**
+     * [read] صفحة قُرئت بهذا المصحف كم صفحة تساوي في [other]؟ أقرب نهاية صفحة إلى الموضع نفسه.
+     * ختمة كاملة تبقى كاملة، وما دونها لا يصير ختمة.
+     */
+    fun convertRead(read: Int, other: MadaniLayout, text: QuranText): Int {
+        val rest = read % pageCount
+        val whole = read / pageCount * other.pageCount
+        if (rest == 0) return whole
+        val at = ends(text)[rest - 1]
+        val nearest = other.ends(text).withIndex().minBy { (_, e) -> kotlin.math.abs(e - at) }.index + 1
+        return whole + nearest.coerceAtMost(other.pageCount - 1)
+    }
 
     companion object {
         const val SOURCE_ID = "qul-madani-layout"

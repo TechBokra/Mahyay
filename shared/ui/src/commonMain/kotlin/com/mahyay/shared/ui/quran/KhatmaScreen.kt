@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -54,7 +55,7 @@ import com.mahyay.core.domain.Hijri
 import com.mahyay.core.domain.khatma.Khatma
 import com.mahyay.core.domain.khatma.KhatmaState
 import com.mahyay.core.domain.khatma.KhatmaStore
-import com.mahyay.core.domain.khatma.MUSHAF_PAGES
+import com.mahyay.core.domain.khatma.MushafPages
 import com.mahyay.core.model.Prayer
 import com.mahyay.shared.ui.res.Res
 import com.mahyay.shared.ui.res.hijri_date
@@ -85,13 +86,16 @@ import com.mahyay.shared.ui.res.khatma_read_now
 import com.mahyay.shared.ui.res.khatma_save
 import com.mahyay.shared.ui.res.khatma_split_row
 import com.mahyay.shared.ui.res.khatma_split_title
-import com.mahyay.shared.ui.res.khatma_madani_note
 import com.mahyay.shared.ui.res.khatma_start
 import com.mahyay.shared.ui.res.khatma_title
 import com.mahyay.shared.ui.res.khatma_today_range
 import com.mahyay.shared.ui.res.khatma_up_to
 import com.mahyay.shared.ui.res.khatma_up_to_save
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -106,6 +110,28 @@ internal fun loadKhatma(platform: MahyayPlatform): KhatmaState? = KhatmaStore.de
 
 private fun saveKhatma(platform: MahyayPlatform, state: KhatmaState?) =
     platform.writePref(PREF_KHATMA, state?.let(KhatmaStore::encode) ?: "")
+
+private val aligning = Mutex()
+
+/**
+ * الخطة بصفحات المصحف المختار: إن كانت بالمصحف الآخر نُقلت إليه عند الموضع نفسه وحُفظت.
+ * لا تُستدعى إلا بفعل من القارئ (اختيار المصحف، فتح الورد، قراءة صفحة): جهازان بمصحفين مختلفين لا يتنازعان الخطة في المزامنة.
+ */
+internal suspend fun alignKhatma(platform: MahyayPlatform): KhatmaState? = withContext(NonCancellable) {
+    aligning.withLock {
+        val from = loadKhatma(platform)?.mushaf
+        if (from == null || from == mushafPages(platform)) return@withLock loadKhatma(platform)
+        val text = QuranData.text.load()
+        val madani = QuranData.madani.load()
+        val shamarly = QuranData.shamarly.load()
+        // من جديد بعد التحميل: قد تكون الخطة أو الاختيار تغيّرا أثناءه.
+        val state = loadKhatma(platform) ?: return@withLock null
+        val want = mushafPages(platform)
+        if (state.mushaf == want) return@withLock state
+        val (a, b) = if (want == MushafPages.SHAMARLY) madani to shamarly else shamarly to madani
+        Khatma.moveTo(state, want, a.convertRead(Khatma.readTotal(state), b, text)).also { saveKhatma(platform, it) }
+    }
+}
 
 internal fun khatmaDate(platform: MahyayPlatform): LocalDate =
     Clock.System.now().toLocalDateTime(platform.displayZone()).date
@@ -131,6 +157,10 @@ fun KhatmaScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf: () 
     var editing by remember { mutableStateOf(state == null) }
     val today = remember { khatmaDate(platform) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val book = readerBook(platform)
+    val mushaf = remember { mushafPages(platform) }
+    val ready = (mushaf == MushafPages.SHAMARLY) == (book is MushafBook.Shamarly) && state.let { it == null || it.mushaf == mushaf }
+    LaunchedEffect(Unit) { if (state != null) state = alignKhatma(platform) }
     fun update(next: KhatmaState?) {
         // صفحات جديدة اليوم تُسجَّل في الحساب أيضاً (dailyQuran بطريقة 1.3.1) إن سُجّل الدخول.
         val added = next?.log?.get(today).orEmpty() - state?.log?.get(today).orEmpty().toSet()
@@ -153,17 +183,19 @@ fun KhatmaScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf: () 
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val current = state
-                if (editing || current == null) {
-                    KhatmaEditor(platform, today, current, onCancel = if (current != null) ({ editing = false }) else null) {
+                if (!ready) {
+                    CircularProgressIndicator()
+                } else if (editing || current == null) {
+                    KhatmaEditor(platform, mushaf, today, current, onCancel = if (current != null) ({ editing = false }) else null) {
                         // تغيير الخطة يحتفظ بسجل القراءة.
-                        update(it.copy(log = current?.log ?: emptyMap()))
+                        update(it.copy(log = current?.log ?: emptyMap(), offset = current?.offset ?: 0, moved = current?.moved))
                         editing = false
                     }
                 } else {
                     KhatmaProgress(platform, current, today, onChange = ::update, onEdit = { editing = true }, onDelete = {
                         update(null); editing = true
                     }) { page ->
-                        platform.writePref(PREF_LAST_PAGE, page.toString())
+                        openMushafPage(platform, book, page)
                         onOpenMushaf()
                     }
                 }
@@ -175,6 +207,7 @@ fun KhatmaScreen(platform: MahyayPlatform, onBack: () -> Unit, onOpenMushaf: () 
 @Composable
 private fun KhatmaEditor(
     platform: MahyayPlatform,
+    mushaf: Int,
     today: LocalDate,
     existing: KhatmaState?,
     onCancel: (() -> Unit)?,
@@ -205,7 +238,7 @@ private fun KhatmaEditor(
         }
     }
 
-    val draft = KhatmaState(start, days, khatmas)
+    val draft = KhatmaState(start, days, khatmas, mushaf = mushaf)
     SectionCard(container = scheme.primaryContainer) {
         val perDay = (draft.totalPages + days - 1) / days
         Text(stringResource(Res.string.khatma_per_day, ar(perDay)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onPrimaryContainer)
@@ -312,18 +345,17 @@ private fun KhatmaProgress(
     } else if (t.pages.isNotEmpty()) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(Res.string.khatma_today_range, t.pages.first(), t.pages.last(), t.targetToday), style = MaterialTheme.typography.titleMedium)
-                if (loadEdition(platform) == MushafEdition.SHAMARLY) Text(stringResource(Res.string.khatma_madani_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.khatma_today_range, state.label(t.pages.first()), state.label(t.pages.last()), t.targetToday), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.khatma_split_title), style = MaterialTheme.typography.labelLarge)
                 val parts = remember(t) { Khatma.splitByPrayers(t.pages) }
                 Prayer.adhanPrayers.zip(parts).filter { it.second.isNotEmpty() }.forEach { (p, pages) ->
-                    Text(stringResource(Res.string.khatma_split_row, prayerName(p), pages.first(), pages.last()), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.khatma_split_row, prayerName(p), state.label(pages.first()), state.label(pages.last())), style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val next = Khatma.nextPage(state)
-                    Button(onClick = { onRead(next) }) { Text(stringResource(Res.string.khatma_read_now, next)) }
+                    Button(onClick = { onRead(next) }) { Text(stringResource(Res.string.khatma_read_now, state.label(next))) }
                     if (t.leftToday > 0) {
-                        OutlinedButton(onClick = { onChange(Khatma.record(state, today, t.pages)) }) { Text(stringResource(Res.string.khatma_mark_today)) }
+                        OutlinedButton(onClick = { onChange(Khatma.recordToday(state, today)) }) { Text(stringResource(Res.string.khatma_mark_today)) }
                     }
                 }
             }
@@ -340,8 +372,8 @@ private fun KhatmaProgress(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
-        val page = upTo.toIntOrNull()
-        Button(enabled = page != null && page in 1..MUSHAF_PAGES, onClick = {
+        val page = upTo.toIntOrNull()?.let { MushafPages.ofLabel(state.mushaf, it) }
+        Button(enabled = page != null, onClick = {
             onChange(Khatma.recordUpTo(state, today, page!!)); upTo = ""
         }) { Text(stringResource(Res.string.khatma_up_to_save)) }
     }

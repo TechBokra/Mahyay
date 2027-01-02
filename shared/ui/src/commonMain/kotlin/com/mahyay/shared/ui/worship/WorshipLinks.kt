@@ -3,6 +3,7 @@ package com.mahyay.shared.ui
 import com.mahyay.core.domain.account.AccountResult
 import com.mahyay.core.domain.khatma.Khatma
 import com.mahyay.core.domain.khatma.KhatmaStore
+import com.mahyay.core.domain.khatma.MushafPages
 import com.mahyay.core.domain.tracking.Goal
 import com.mahyay.core.domain.tracking.LocalNawafilLog
 import com.mahyay.core.domain.tracking.LocalQuranLog
@@ -34,18 +35,19 @@ internal fun quranGoalProgress(platform: MahyayPlatform, goal: Goal, date: Local
     return read to goal.quranPagesNeeded(wird)
 }
 
-/** صفحة بقيت مفتوحة [READ_PAGE_MS] في المصحف. يعيد عدد صفحات اليوم. */
+/** صفحة من المصحف المختار بقيت مفتوحة [READ_PAGE_MS]. يعيد عدد صفحات اليوم. */
 internal suspend fun recordMushafPage(platform: MahyayPlatform, date: LocalDate, page: Int): Int {
     val before = quranPagesToday(platform, date)
-    loadKhatma(platform)?.let { k ->
+    val id = MushafPages.id(mushafPages(platform), page)
+    alignKhatma(platform)?.let { k ->
         val next = Khatma.recordFromMushaf(k, date, page)
         if (next != k) platform.writePref(PREF_KHATMA, KhatmaStore.encode(next))
     }
-    if (page !in before) logQuranPages(platform, date, listOf(page))
+    if (id !in before) logQuranPages(platform, date, listOf(id))
     return quranPagesToday(platform, date).size
 }
 
-/** يسجّل صفحات اليوم في الجهاز والحساب، ثم يُنجز أهداف القراءة التي اكتملت. */
+/** يسجّل صفحات اليوم ([MushafPages.id]) في الجهاز والحساب، ثم يُنجز أهداف القراءة التي اكتملت. */
 internal suspend fun logQuranPages(platform: MahyayPlatform, date: LocalDate, pages: List<Int>) = withContext(NonCancellable) {
     val log = LocalQuranLog.decode(platform.readPref(PREF_QURAN_LOG)).with(date, pages)
     platform.writePref(PREF_QURAN_LOG, LocalQuranLog.encode(log))

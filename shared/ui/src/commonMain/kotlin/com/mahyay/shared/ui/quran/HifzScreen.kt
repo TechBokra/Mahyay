@@ -167,7 +167,8 @@ private fun inScope(scope: HifzScope, ref: AyahRef): Boolean = scope.contains(re
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HifzScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val engine = remember { HifzEngine(MadinahIndex, platform.hijriCalendar) }
+    val book = readerBook(platform)
+    val engine = remember(book) { HifzEngine(book.hifz, platform.hijriCalendar) }
     val today = remember { hifzToday(platform) }
     var state by remember { mutableStateOf(loadHifz(platform, engine, today)) }
     var editing by rememberSaveable { mutableStateOf(state == null) }
@@ -217,7 +218,7 @@ fun HifzScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier 
                         },
                     )
                 } else {
-                    WirdView(readerBook(platform), current, engine, today, platform.hijriOffset, onOpen = { open = it }, onEdit = { editing = true })
+                    WirdView(book, current, engine, today, platform.hijriOffset, onOpen = { open = it }, onEdit = { editing = true })
                 }
             }
         }
@@ -226,7 +227,7 @@ fun HifzScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifier 
     val current = state
     val part = open
     if (current != null && part != null) {
-        val wird = remember(current) { engine.today(current) }
+        val wird = remember(current, engine) { engine.today(current) }
         val refs = when (part) {
             Part.FRESH -> wird.fresh
             Part.RECENT -> wird.recent
@@ -383,8 +384,8 @@ private fun WirdView(
     onOpen: (Part) -> Unit,
     onEdit: () -> Unit,
 ) {
-    val wird = remember(state) { engine.today(state) }
-    val completion = remember(state) { runCatching { engine.completion(state, hijriOffset) }.getOrNull() }
+    val wird = remember(state, engine) { engine.today(state) }
+    val completion = remember(state, engine) { runCatching { engine.completion(state, hijriOffset) }.getOrNull() }
     val total = remember(state.plan.scope) {
         (1..QuranIndex.surahCount).sumOf { s -> (1..QuranIndex.ayahCount(s)).count { a -> inScope(state.plan.scope, AyahRef(s, a)) } }
     }

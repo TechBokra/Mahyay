@@ -216,10 +216,10 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
     val reading = !showIndex && text != null && ready
     LaunchedEffect(pager.settledPage, reading, book) {
         if (!reading) return@LaunchedEffect
-        val done = book!!.completes(pager.settledPage + 1)
+        val page = pager.settledPage + 1
         delay(READ_PAGE_MS)
         // التسجيل لا يُقطع إن قلّب القارئ الصفحة أثناءه.
-        scope.launch { done.forEach { readToday = recordMushafPage(platform, khatmaDate(platform), it) } }
+        scope.launch { readToday = recordMushafPage(platform, khatmaDate(platform), page) }
     }
 
     Scaffold(

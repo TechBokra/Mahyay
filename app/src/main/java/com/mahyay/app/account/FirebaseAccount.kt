@@ -164,7 +164,7 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
         @Suppress("UNCHECKED_CAST")
         val existing = ((ref.get(Source.SERVER).await().get("dailyQuran") as? Map<String, Any?>)?.get(key) as? List<Any?>)
             ?.mapNotNull { (it as? Number)?.toInt() }?.toSet().orEmpty()
-        val fresh = pages.filter { it in 1..604 && it !in existing }.distinct()
+        val fresh = pages.filter { com.mahyay.core.domain.khatma.MushafPages.valid(it) && it !in existing }.distinct()
         if (fresh.isEmpty()) return@guarded
         val points = com.mahyay.core.domain.tracking.Points.QURAN_PAGE.toLong() * fresh.size
         val updates = mutableMapOf<String, Any>(
@@ -173,10 +173,11 @@ class FirebaseAccount(private val activity: Activity) : AccountService {
             "stats.points" to FieldValue.increment(points),
             "monthlyHijriPoints.$hijriMonthKey" to FieldValue.increment(points),
             "stats.lastKnownHijriMonthKey" to hijriMonthKey,
-            "stats.lastQuranPage" to fresh.last(),
             "stats.quranPagesRead" to FieldValue.increment(fresh.size.toLong()),
             "stats.lastActivityDate" to FieldValue.serverTimestamp(),
         )
+        // رقم صفحة مصحف المدينة وحدها، كما كان في 1.3.1.
+        fresh.lastOrNull { it <= com.mahyay.core.domain.khatma.MushafPages.MADANI }?.let { updates["stats.lastQuranPage"] = it }
         fresh.forEach { updates["dailyRewardPoints.$key.quran_page_$it"] = 5 }
         ref.update(updates).await()
         updateStreak(ref)
