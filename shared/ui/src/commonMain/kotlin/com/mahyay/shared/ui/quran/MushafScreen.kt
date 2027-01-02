@@ -253,7 +253,9 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                           }
                       },
                   ) {
+                  val paper = MaterialTheme.colorScheme.background
                   HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
+                    Box(Modifier.fillMaxSize().pageTurn(pager, index, paper)) {
                     val layout = madani
                     if (madaniMode && layout != null) {
                         MadaniPage(
@@ -264,6 +266,7 @@ fun MushafScreen(platform: MahyayPlatform, onBack: () -> Unit, modifier: Modifie
                         ) { selected = if (selected == it) null else it }
                     } else {
                         MushafPage(loaded, index + 1, names, quranFont, SIZES[sizeIndex], marks.keys, showHint = tafsirOpens < HINT_UNTIL, onSurah = { infoSurah = it }, selected = playing?.ref ?: selected) { selected = if (selected == it) null else it }
+                    }
                     }
                 }
                   }
